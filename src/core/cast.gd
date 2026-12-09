@@ -740,7 +740,7 @@ const COAST_KID_NAMES := ["Jonte", "Smilla", "Hinnerk", "Lotta", "Bente"]
 
 ## The people of the Möwenbucht (doc/moewenbucht.md): the stands' vendors, the fisherwoman at
 ## the cutter, the boat rental, the lighthouse keeper, the lifeguard, the sandcastle master and
-## the bandmaster. They live at the coast ("coast") and never leave it. Not voiced yet.
+## the bandmaster. They live at the coast ("coast") and never leave it. Voiced since 2026-12-09.
 const COAST := [
 	{"id": "uwe", "name": "Fischbrötchen-Uwe", "desc": "Macht die besten Fischbrötchen der Küste. Sagt er. Die Möwen sagen das auch.", "role": "vendor", "coast": true,
 		"smalltalk": ["Hering, Zwiebel, Gurke. Mehr braucht ein Fischbrötchen nicht.", "Pass auf dein Brötchen auf, die Möwen sind frech.", "Ich kauf dir Heringe ab. Frisch geangelt ist am besten.", "Moin heißt hier auch Tschüss. Praktisch, oder?"],

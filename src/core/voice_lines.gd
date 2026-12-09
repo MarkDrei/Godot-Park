@@ -16,6 +16,8 @@ const CROWD_KIDS := ["volk_maedchen", "volk_junge"]
 ## Mia handing a dog over and getting it back.
 const WAVE_BACK := ["Hallo!", "Moin!", "Servus!", "Grüß Gott!", "Hi!"]
 const HONKED := ["Jaja, schon gut!", "Huch!", "Nicht so laut!", "Hallo auch!"]
+## Jumping aside from a car (Actor.dodge).
+const DODGE := ["Huch!", "Hoppla!", "Pass doch auf!", "Uiii!", "Langsam!"]
 const SERVED := ["Bitte schön!", "Guten Appetit!", "Lassen Sie's sich schmecken!", "Danke, beehren Sie uns wieder!"]
 const TREAT := "Hier, ein Leckerli!"
 const TAKE_CARE := "Pass gut auf %s auf!"
@@ -52,12 +54,17 @@ static func wave_back(a: Actor) -> String:
 
 static func of(id: String) -> Array[String]:
 	if id in CROWD_ADULTS or id in CROWD_KIDS:
-		return _clean(_crowd_lines(id in CROWD_KIDS))
+		var crowd := _crowd_lines(id in CROWD_KIDS)
+		if id in DriveIn.FAMILY_VOICES.values():   # the family on the drive-in's back seat
+			for f: String in Food.DRIVE_IN:
+				crowd.append(DriveIn.order_line(f))
+		return _clean(crowd)
 	var said: Array = []
 	var d := person(id)
 	if d.is_empty():
 		return [] as Array[String]
-	said.append_array(d.get("greet", []))
+	said.append_array(d.get("greet", []) if not d.get("greet", []).is_empty() else Conversations.GREET)
+	said.append_array(PlayerController.WAKE_LINES)   # when the player plays them and they sleep
 	said.append_array(d.get("work", {}).get("lines", []))
 	said.append_array(d.get("smalltalk", []))
 	for shop: String in Shop.SHOPS:
@@ -74,7 +81,7 @@ static func of(id: String) -> Array[String]:
 
 ## The common lines a named person says in speech bubbles, by what they do.
 static func _reactions(id: String, d: Dictionary) -> Array:
-	var said := [one_of(id, Activities.Watch.CHEERS), one_of(id, HONKED)]
+	var said := [one_of(id, Activities.Watch.CHEERS), one_of(id, HONKED), one_of(id, DODGE)]
 	if d.get("greet", []).is_empty():
 		said.append(one_of(id, WAVE_BACK))
 	var likes: Dictionary = d.get("likes", {})
@@ -103,6 +110,17 @@ static func _reactions(id: String, d: Dictionary) -> Array:
 				said.append(Shop.WRAPPED)
 			if shop == "dwarf_office":
 				said.append(Shop.GNOME)
+	if id == "esmeralda":   # where Lia's teddy is
+		for h: String in FairStories.TEDDY_HINTS:
+			said.append(FairStories.TEDDY_HINT % h)
+	if id == "zambini":   # the number tricks' reveals
+		for n in range(1, 32):
+			said.append(FairStories.REVEAL_CARDS % n)
+		for n in range(1, 11):
+			said.append(FairStories.REVEAL_GUESS % n)
+	if id == "peggy":   # the holiday photo (PhotoGame)
+		for place: String in PhotoGame.PLACES:
+			said.append(PhotoGame.ask_line(place, ""))
 	if id == "petra":
 		said.append_array(Traffic.RED_LINES)
 	if id == "lothar":
@@ -120,6 +138,9 @@ static func _crowd_lines(kid: bool) -> Array:
 	said.append_array(Activities.Watch.CHEERS)
 	said.append_array(WAVE_BACK)
 	said.append_array(HONKED)
+	said.append_array(DODGE)
+	said.append_array(Conversations.GREET)
+	said.append_array(PlayerController.WAKE_LINES)
 	said.append_array(AlmondShift.RIGHT_LINES)
 	said.append_array(AlmondShift.WRONG_LINES)
 	if kid:

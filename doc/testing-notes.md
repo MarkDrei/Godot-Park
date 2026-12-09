@@ -546,6 +546,12 @@ All options are in `src/game/dev_options.gd`. They work as URL query or CLI args
 - `tests/voice_lines_dump.tscn` (for `scripts/voices.py sync`) must run as a scene: with `-s`
   the autoloads are missing, every script that names one fails to compile, and `VoiceLines.of`
   quietly loses the lines from those classes (Shop, TaxiJob …) while still printing JSON.
+- A dialog with a voiced line stays silent when its title names nobody `Voice.speaker_of` knows
+  (anonymous "Kind Lia", a ghost, "Drive-in …"): `VOICE_DIALOG` logs an empty speaker. Add the
+  title to `Voice.SPEAKERS`, or the person registers their crowd voice (`Voice.register`).
+- Talking to a vendor at their stand (the coast's Uwe): `press("talk")`, not `interact` (that
+  opens nothing or the shop); enter the area first (`await coast()`), else `present()` asserts
+  "unknown actor".
 - `dialog_text()` (scenario.gd) returns the title and the body; compare with `in`, not `==`.
 - In headless runs the dummy audio driver plays nothing: check `Voice.last_played` (the clip
   that started) rather than sounds; `Voice.is_speaking()` is reliable only while lines are

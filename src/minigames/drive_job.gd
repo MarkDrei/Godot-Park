@@ -28,6 +28,7 @@ var order_line := ""          # what the host says when handing out the order
 var order_hint := ""          # toast: where the vehicle is
 var bump_lines: Array = []    # the host over the radio after a hard bump
 var radio_name := "Zentrale"  # who is on the radio when the job has no host
+var radio_voice := ""          # … and whose voice speaks then (a crowd voice)
 var on_radio := true          # false: the host is there in person (Friedrich sits beside you)
 var _bump_quiet := 0.0
 var _radio: Array[Dictionary] = []   # lines waiting for the panel: {text, secs}
@@ -89,7 +90,7 @@ func radio(text: String) -> void:
 	if h:
 		h.last_said = text
 	panel_line("Funk · %s" % (h.display_name if h else radio_name), text)
-	Voice.radio(host_id, text)
+	Voice.radio(host_id if host_id != "" else radio_voice, text)
 
 
 ## A passenger in the car speaks: in the panel and with their voice (after the radio's line).

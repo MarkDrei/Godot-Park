@@ -33,6 +33,16 @@ func goal_done() -> bool:
 	return GameState.stat("perfect_photos") > 0
 
 
+
+## Peggy's wish: "Mach ein Foto von mir vor dem Brunnen!" (voiced for these places).
+const PLACES := {"pavilion": "dem Musikpavillon", "fountain": "dem Brunnen", "statue": "dem Entendenkmal",
+	"donut": "dem Riesendonut", "pier": "dem Bootssteg", "bridge_Steinbrücke": "der Steinbrücke"}
+
+
+static func ask_line(id: String, place_name: String) -> String:
+	return "Mach ein Foto von mir vor %s!" % PLACES.get(id, "dem Ort %s" % place_name)
+
+
 func begin() -> void:
 	tourist = host()
 	shots = 0
@@ -68,7 +78,7 @@ func begin() -> void:
 	actor.set_item("camera")
 	actor.anim = "photo"
 	actor.rig.visible = false
-	tourist.say("Mach ein Foto von mir vor dem Ort „%s“!" % landmark["name"], 4.0)
+	tourist.say(ask_line(landmark["id"], landmark["name"]), 4.0)
 	_build_frame()
 	set_info("Zielen: WASD/Pfeile oder Ziehen · Zoom: Mausrad oder +/- · Aktion/Klick: auslösen")
 	add_button("-", func() -> void: fov = clampf(fov + 6.0, 25.0, 75.0), 80)

@@ -7,6 +7,9 @@ signal actor_changed(actor: Actor)
 signal prompt_changed(text: String)          # what "Aktion" does (things) …
 signal talk_prompt_changed(text: String)     # … and "Ansprechen" (the person in front)
 
+## Waking up (a morning on a bench, a night in bed, a nap), spoken with the voice of whoever
+## the player plays (VoiceLines).
+const WAKE_LINES := ["Guten Morgen!", "Herrlich geschlafen!", "Ausgeschlafen!", "Hm? Bin wach!"]
 const SWITCH_RANGE := 25.0
 
 var world: World
@@ -674,7 +677,7 @@ func _sleep_through_night() -> void:
 	await get_tree().create_timer(0.8, false).timeout
 	if is_napping():
 		wake_up(true)
-		actor.say("Guten Morgen!", 2.5)
+		actor.say(WAKE_LINES[0], 2.5)
 	GameState.add_stat("nights_on_bench")
 	tw = shade.create_tween()
 	tw.tween_property(shade, "color:a", 0.0, 1.5)
@@ -706,7 +709,7 @@ func sleep_in_bed(night: bool) -> void:
 	actor.needs.cheer(8.0)
 	GameState.add_stat("inn_nights" if night else "inn_naps")
 	await get_tree().create_timer(0.6, false).timeout
-	actor.say("Herrlich geschlafen!", 2.5)
+	actor.say(WAKE_LINES[1], 2.5)
 	tw = shade.create_tween()
 	tw.tween_property(shade, "color:a", 0.0, 1.2)
 	await tw.finished
@@ -732,7 +735,7 @@ func _send_home_for_the_night() -> void:
 
 func wake_up(rested := false) -> void:
 	actor.anim = "idle"
-	actor.say("Ausgeschlafen!" if rested else "Hm? Bin wach!", 2.0)
+	actor.say(WAKE_LINES[2] if rested else WAKE_LINES[3], 2.0)
 	actor.needs.cheer(4.0 if rested else 0.0)
 
 

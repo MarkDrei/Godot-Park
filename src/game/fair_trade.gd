@@ -54,7 +54,7 @@ static func open_prizes(a: Actor) -> void:
 	options.append({"text": "Nichts, danke.", "id": ""})
 	var host := a.world.find_actor("sascha")
 	var who := host.display_name if host else "Gewinnausgabe"
-	UI.dialog(who, "Du hast %d Tickets. Hier gibt's nur Nützliches – versprochen! Na gut, und das Einhorn. Die Kinder wollten es unbedingt." % GameState.tickets, options,
+	UI.dialog(who, "„Hier gibt's nur Nützliches – versprochen! Na gut, und das Einhorn. Die Kinder wollten es unbedingt.“\n\n(Du hast %d Tickets.)" % GameState.tickets, options,
 		func(choice: String) -> void:
 			if choice != "":
 				redeem(a, choice))

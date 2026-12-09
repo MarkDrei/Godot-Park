@@ -20,6 +20,7 @@ func _init() -> void:
 	host_id = ""
 	vehicle_kind = "garbage"
 	radio_name = "Betriebshof"
+	radio_voice = "volk_frau_mittel"
 	bump_lines = ["Betriebshof an Müllwagen: Das war ein Laternenmast, oder?", "Vorsicht! Der Wagen muss noch bis Freitag halten."]
 
 

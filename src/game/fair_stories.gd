@@ -18,6 +18,10 @@ extends QuestModule
 const TEDDY_SPOTS := [Vector2(-297.5, 70.5), Vector2(-149.5, -47.5), Vector2(-179.0, 71.0), Vector2(-327.0, 70.0)]
 const TEDDY_HINTS := ["unter einem Schiff, das nie ins Wasser fährt", "im Schilf am Seerosenteich",
 	"neben der Bühne, auf der gezaubert wird", "unter den Linden, wo es ganz ruhig ist"]
+## Esmeralda's hint for the teddy and Zambini's reveals (voiced for every hint and number).
+const TEDDY_HINT := "Ein kleines Mädchen weint … ich sehe ihren Teddy – %s."
+const REVEAL_CARDS := "Deine Zahl ist … die %d!"    # 1 to 31
+const REVEAL_GUESS := "Deine Zahl war … die %d!"    # 1 to 10
 const DUCK_SPOTS := [Vector2(-160, -52), Vector2(-257, -1.5), Vector2(-184, 11.5), Vector2(-156.5, 49.5),
 	Vector2(-236, -75), Vector2(-371, 77), Vector2(-191.5, -73.5), Vector2(-337, -45.5)]
 const HOPPEL_AT := Vector2(-189.0, -74.6)
@@ -265,7 +269,7 @@ func tasks() -> Array:
 func hints() -> Array:
 	var teddy: String = TEDDY_HINTS[GameState.stat("teddy_spot") % TEDDY_HINTS.size()]
 	return [
-		[GameState.stage("teddy") != ACTIVE, "Ein kleines Mädchen weint … ich sehe ihren Teddy – %s." % teddy],
+		[GameState.stage("teddy") != ACTIVE, TEDDY_HINT % teddy],
 		[GameState.stage("ghost") != ACTIVE or _player_has("pocket_watch"), "Der Geist sucht, was er oben verlor. Ganz oben, wo man die ganze Gegend sieht."],
 		[GameState.stat("gnomes") >= 7, "Ich sehe rote Mützen im Grünen. Sieben kleine Herren, die sich gern verstecken – bei Steinen, am Wasser und unter Brücken."],
 		[GameState.is_unlocked("troll"), "Unter der Steinbrücke wohnt einer, der Rätsel liebt. Aber er kommt nur in der Nacht heraus."],
@@ -362,7 +366,7 @@ func _card(npc: Actor, card: int, total: int) -> void:
 		if total == 0:
 			UI.dialog_then(npc.display_name, "„Auf keiner Karte? Dann hast du dich verzählt, mein Freund!“", [{"text": "Hoppla.", "id": ""}])
 			return
-		_reveal(npc, "cards", "Deine Zahl ist … die %d!" % total)
+		_reveal(npc, "cards", REVEAL_CARDS % total)
 		return
 	var nums: Array[String] = []
 	for n in range(1, 32):
@@ -385,7 +389,7 @@ func _guess(npc: Actor) -> void:
 				opts.append({"text": str(n), "id": str(n)})
 			UI.dialog_then(npc.display_name, "„Welche Zahl genau?“", opts, func(n: String) -> void:
 				if n != "":
-					_reveal(npc, "guess", "Deine Zahl war … die %d!" % (int(n) - 5))))
+					_reveal(npc, "guess", REVEAL_GUESS % (int(n) - 5))))
 
 
 func _reveal(npc: Actor, id: String, text: String) -> void:

@@ -92,6 +92,8 @@ func setup(definition: Dictionary, w: World) -> void:
 	world = w
 	actor_id = def["id"]
 	display_name = def["name"]
+	if def.has("voice"):
+		Voice.register(display_name, def["voice"])
 	description = def.get("desc", "")
 	species = def.get("species", "human")
 	playable = def.get("playable", true)
@@ -773,7 +775,7 @@ func dodge(car_dir: Vector3, side: float) -> void:
 	_dodge = lateral.normalized() * 4.5
 	_dodge_time = 0.45
 	if is_human() and randf() < 0.5:
-		say(["Huch!", "Hoppla!", "Pass doch auf!", "Uiii!", "Langsam!"][randi() % 5], 1.6)
+		say(VoiceLines.pick(self, VoiceLines.DODGE), 1.6)
 	elif not is_human():
 		play_anim("flap" if is_bird() else "idle", 0.5)
 

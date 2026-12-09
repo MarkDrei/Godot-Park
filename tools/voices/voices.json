@@ -1066,6 +1066,144 @@
         "similarity_boost": 0.75
       },
       "voice_id": "2HDQZbLZn0MJCgru92h7"
+    },
+    "uwe": {
+      "name": "Bank frei – Fischbrötchen-Uwe",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "kHfXYCwbOq00KgBegten",
+      "library": "Fiete Waterkant – natural, witty, dry northern humour (library, de)"
+    },
+    "giulia": {
+      "name": "Bank frei – Eis-Giulia",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "NE7AIW5DoJ7lUosXV2KR",
+      "library": "Ela – cheerful and happy (library, de)",
+      "direction": "[cheerful, Italian accent]"
+    },
+    "inge": {
+      "name": "Bank frei – Kiosk-Inge",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "2u6kiLUHZQyWv9FSjahn",
+      "library": "Barbel – older, warm (library, de)",
+      "direction": "[chatty]"
+    },
+    "soenke": {
+      "name": "Bank frei – Souvenir-Sönke",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "pjvu5b1KMIka2bL61Exv",
+      "library": "Nik – chill (library, de)"
+    },
+    "piet": {
+      "name": "Bank frei – Strandbar-Piet",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "p7FTKB9DAMyyHRrRupXc",
+      "library": "Ole – chill, relaxed (library, de)",
+      "direction": "[laid-back]"
+    },
+    "gesche": {
+      "name": "Bank frei – Fischerin Gesche",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "gVOibprogMfmHVVyo5r6",
+      "library": "Corinna Core – smoky, gravelly, honest (library, de)"
+    },
+    "ole": {
+      "name": "Bank frei – Bootsverleiher Ole",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "iNmg5TuXskrU3jUtYXW5",
+      "library": "Tommy – calm North German (library, de)"
+    },
+    "hinnerk": {
+      "name": "Bank frei – Leuchtturmwärter Hinnerk",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "xTKpeAf5MDgnOmAFEywI",
+      "library": "Reinhardt – old, raspy (library, de)",
+      "direction": "[old sea dog]"
+    },
+    "svenja": {
+      "name": "Bank frei – Rettungsschwimmerin Svenja",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "iiABcyfvsoqbxubwCKFM",
+      "library": "Victoria – young, competent (library, de)"
+    },
+    "fietje": {
+      "name": "Bank frei – Opa Fietje",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "GtvrBPZOsCHv7plFvX8i",
+      "library": "Grandpa – familiar and warm (library, de)",
+      "direction": "[cheerful old man]"
+    },
+    "klaus": {
+      "name": "Bank frei – Kapellmeister Klaus",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "he4iF6V8tdCa0FGloXxE",
+      "library": "Heiner – deep, masculine (library, de)",
+      "direction": "[hearty]"
+    },
+    "gisbert": {
+      "name": "Bank frei – Kirmesgeist Gisbert",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "Lbm7qDmJUxIxpWx9qhZO",
+      "library": "Eldric – eccentric character voice (library, de)",
+      "direction": "[ghostly, hollow, old-fashioned]"
+    },
+    "hedwig": {
+      "name": "Bank frei – Burggespenst Hedwig",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "voice_id": "XNYSrtboH10kulPETnVC",
+      "library": "Celestine Hohenstein – high, aristocratic (library, de)",
+      "direction": "[ghostly, delicate old lady]"
     }
   },
   "lines": {
@@ -1147,6 +1285,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "kemal": [
@@ -1233,6 +1386,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "jens": [
@@ -1274,6 +1442,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "herbert": [
@@ -1315,6 +1498,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "peggy": [
@@ -1395,6 +1593,36 @@
       },
       {
         "text": "Ist das der Central Park?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Mach ein Foto von mir vor dem Musikpavillon!"
+      },
+      {
+        "text": "Mach ein Foto von mir vor dem Brunnen!"
+      },
+      {
+        "text": "Mach ein Foto von mir vor dem Entendenkmal!"
+      },
+      {
+        "text": "Mach ein Foto von mir vor dem Riesendonut!"
+      },
+      {
+        "text": "Mach ein Foto von mir vor dem Bootssteg!"
+      },
+      {
+        "text": "Mach ein Foto von mir vor der Steinbrücke!"
       }
     ],
     "heinz": [
@@ -1463,6 +1691,21 @@
       },
       {
         "text": "Schön warm eingepackt!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "dora": [
@@ -1528,6 +1771,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "enzo": [
@@ -1593,6 +1851,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "paula": [
@@ -1658,6 +1931,21 @@
       },
       {
         "text": "Schön warm eingepackt!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "mia": [
@@ -1745,6 +2033,21 @@
       },
       {
         "text": "Danke! Terrier Fiffi sieht glücklich aus."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "boris": [
@@ -1822,6 +2125,21 @@
       },
       {
         "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "thorsten": [
@@ -1884,6 +2202,21 @@
       },
       {
         "text": "Ich hab nur kurz Mittagspause …"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "gertrud": [
@@ -1934,6 +2267,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "sabine": [
@@ -1972,6 +2320,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "kalle": [
@@ -2019,6 +2382,21 @@
       },
       {
         "text": "Pfand gehört nicht ins Gebüsch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "lukas": [
@@ -2057,6 +2435,18 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
       }
     ],
     "jacques": [
@@ -2133,6 +2523,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "harry": [
@@ -2218,6 +2623,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "ricarda": [
@@ -2265,6 +2685,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "yvonne": [
@@ -2303,6 +2738,21 @@
       },
       {
         "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "anna": [
@@ -2341,6 +2791,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "ben": [
@@ -2379,6 +2844,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "nico": [
@@ -2426,6 +2906,21 @@
       },
       {
         "text": "Tanzt mit!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "bruno": [
@@ -2528,6 +3023,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "mika": [
@@ -2611,6 +3121,25 @@
       },
       {
         "text": "Moin!"
+      },
+      {
+        "text": "Kennen wir uns?",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "finja": [
@@ -2682,6 +3211,24 @@
       },
       {
         "text": "Moin!"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "lena": [
@@ -2724,6 +3271,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "holger": [
@@ -2822,6 +3384,31 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Hallo!",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "sepp": [
@@ -2888,6 +3475,31 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Hallo!",
+        "where": "quest"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "waltraud": [
@@ -2954,6 +3566,31 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Kennen wir uns?",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "ilse": [
@@ -3020,6 +3657,31 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Hallo!",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "berta": [
@@ -3086,6 +3748,27 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "hanna": [
@@ -3125,6 +3808,30 @@
       },
       {
         "text": "Hi!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "willi": [
@@ -3164,6 +3871,31 @@
       },
       {
         "text": "Hi!"
+      },
+      {
+        "text": "Ich genieße einfach den Park.",
+        "where": "quest"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "grimbart": [
@@ -3261,6 +3993,24 @@
       },
       {
         "text": "Ein GARTENZWERG?! Raus damit! Das ist eine Beleidigung!"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "brakka": [
@@ -3325,6 +4075,27 @@
       },
       {
         "text": "Hi!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "nori": [
@@ -3389,6 +4160,28 @@
       },
       {
         "text": "Moin!"
+      },
+      {
+        "text": "Hallo!",
+        "where": "quest"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "thrain": [
@@ -3477,6 +4270,28 @@
       },
       {
         "text": "Grüß Gott!"
+      },
+      {
+        "text": "Ich genieße einfach den Park.",
+        "where": "quest"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "zora": [
@@ -3542,6 +4357,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "manni": [
@@ -3608,6 +4438,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "bernd": [
@@ -3670,6 +4515,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "claudette": [
@@ -3732,6 +4592,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "doris": [
@@ -3811,6 +4686,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "erna": [
@@ -3874,6 +4764,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "rita": [
@@ -3938,6 +4843,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "dieter": [
@@ -4005,6 +4925,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "moritz": [
@@ -4056,6 +4991,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "gisela": [
@@ -4104,6 +5054,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "lothar": [
@@ -4170,6 +5135,21 @@
       },
       {
         "text": "Das Hauptgewinn-Los! Fünfzig Tickets!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "max": [
@@ -4249,6 +5229,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "karl": [
@@ -4304,6 +5299,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "aylin": [
@@ -4351,6 +5361,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "geistgustav": [
@@ -4410,6 +5435,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "sascha": [
@@ -4457,6 +5497,25 @@
       },
       {
         "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Hier gibt's nur Nützliches – versprochen! Na gut, und das Einhorn. Die Kinder wollten es unbedingt.",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "esmeralda": [
@@ -4520,6 +5579,33 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Ein kleines Mädchen weint … ich sehe ihren Teddy – unter einem Schiff, das nie ins Wasser fährt."
+      },
+      {
+        "text": "Ein kleines Mädchen weint … ich sehe ihren Teddy – im Schilf am Seerosenteich."
+      },
+      {
+        "text": "Ein kleines Mädchen weint … ich sehe ihren Teddy – neben der Bühne, auf der gezaubert wird."
+      },
+      {
+        "text": "Ein kleines Mädchen weint … ich sehe ihren Teddy – unter den Linden, wo es ganz ruhig ist."
       }
     ],
     "zambini": [
@@ -4664,6 +5750,144 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Deine Zahl ist … die 1!"
+      },
+      {
+        "text": "Deine Zahl ist … die 2!"
+      },
+      {
+        "text": "Deine Zahl ist … die 3!"
+      },
+      {
+        "text": "Deine Zahl ist … die 4!"
+      },
+      {
+        "text": "Deine Zahl ist … die 5!"
+      },
+      {
+        "text": "Deine Zahl ist … die 6!"
+      },
+      {
+        "text": "Deine Zahl ist … die 7!"
+      },
+      {
+        "text": "Deine Zahl ist … die 8!"
+      },
+      {
+        "text": "Deine Zahl ist … die 9!"
+      },
+      {
+        "text": "Deine Zahl ist … die 10!"
+      },
+      {
+        "text": "Deine Zahl ist … die 11!"
+      },
+      {
+        "text": "Deine Zahl ist … die 12!"
+      },
+      {
+        "text": "Deine Zahl ist … die 13!"
+      },
+      {
+        "text": "Deine Zahl ist … die 14!"
+      },
+      {
+        "text": "Deine Zahl ist … die 15!"
+      },
+      {
+        "text": "Deine Zahl ist … die 16!"
+      },
+      {
+        "text": "Deine Zahl ist … die 17!"
+      },
+      {
+        "text": "Deine Zahl ist … die 18!"
+      },
+      {
+        "text": "Deine Zahl ist … die 19!"
+      },
+      {
+        "text": "Deine Zahl ist … die 20!"
+      },
+      {
+        "text": "Deine Zahl ist … die 21!"
+      },
+      {
+        "text": "Deine Zahl ist … die 22!"
+      },
+      {
+        "text": "Deine Zahl ist … die 23!"
+      },
+      {
+        "text": "Deine Zahl ist … die 24!"
+      },
+      {
+        "text": "Deine Zahl ist … die 25!"
+      },
+      {
+        "text": "Deine Zahl ist … die 26!"
+      },
+      {
+        "text": "Deine Zahl ist … die 27!"
+      },
+      {
+        "text": "Deine Zahl ist … die 28!"
+      },
+      {
+        "text": "Deine Zahl ist … die 29!"
+      },
+      {
+        "text": "Deine Zahl ist … die 30!"
+      },
+      {
+        "text": "Deine Zahl ist … die 31!"
+      },
+      {
+        "text": "Deine Zahl war … die 1!"
+      },
+      {
+        "text": "Deine Zahl war … die 2!"
+      },
+      {
+        "text": "Deine Zahl war … die 3!"
+      },
+      {
+        "text": "Deine Zahl war … die 4!"
+      },
+      {
+        "text": "Deine Zahl war … die 5!"
+      },
+      {
+        "text": "Deine Zahl war … die 6!"
+      },
+      {
+        "text": "Deine Zahl war … die 7!"
+      },
+      {
+        "text": "Deine Zahl war … die 8!"
+      },
+      {
+        "text": "Deine Zahl war … die 9!"
+      },
+      {
+        "text": "Deine Zahl war … die 10!"
       }
     ],
     "tanja": [
@@ -4756,6 +5980,31 @@
       },
       {
         "text": "Hi!"
+      },
+      {
+        "text": "Kennen wir uns?",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "kurt": [
@@ -4848,6 +6097,27 @@
       },
       {
         "text": "Hallo!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "toni": [
@@ -4930,6 +6200,30 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "bodo": [
@@ -5032,6 +6326,37 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Hallo!",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!",
+        "where": "quest"
+      },
+      {
+        "text": "Knister … Herzlich willkommen! Was darf's sein?",
+        "where": "quest",
+        "say": "[through a crackly drive-in intercom] Herzlich willkommen! Was darf's sein?"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "karla": [
@@ -5080,6 +6405,31 @@
       },
       {
         "text": "Servus!"
+      },
+      {
+        "text": "Ich genieße einfach den Park.",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "friedrich": [
@@ -5169,6 +6519,22 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Kennen wir uns?",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
       }
     ],
     "siggi": [
@@ -5257,6 +6623,31 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Schöner Tag heute!",
+        "where": "quest"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "gianni": [
@@ -5345,6 +6736,31 @@
       },
       {
         "text": "Hi!"
+      },
+      {
+        "text": "Kennen wir uns?",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "kerstin": [
@@ -5411,6 +6827,31 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Hallo!",
+        "where": "quest"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "conny": [
@@ -5474,6 +6915,31 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Kennen wir uns?",
+        "where": "quest"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "deniz": [
@@ -5540,6 +7006,30 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "petra": [
@@ -5588,6 +7078,30 @@
       },
       {
         "text": "Das gibt … ach, diesmal nur eine Verwarnung!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "egon": [
@@ -5736,6 +7250,31 @@
       },
       {
         "text": "Servus!"
+      },
+      {
+        "text": "Schöner Tag heute!",
+        "where": "quest"
+      },
+      {
+        "text": "Hallo!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "kunibert": [
@@ -5795,6 +7334,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "adelheid": [
@@ -5866,6 +7420,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "eckhard": [
@@ -5913,6 +7482,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "till": [
@@ -6000,6 +7584,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "jolanda": [
@@ -6079,6 +7678,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
       }
     ],
     "gernot": [
@@ -6138,6 +7752,21 @@
       },
       {
         "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "walburga": [
@@ -6215,6 +7844,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "quirin": [
@@ -6280,6 +7924,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "brunhild": [
@@ -6335,6 +7994,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "wirtin": [
@@ -6408,6 +8082,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "ferkelsepp": [
@@ -6473,6 +8162,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "mechthild": [
@@ -6535,6 +8239,21 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "fiete": [
@@ -6600,6 +8319,25 @@
       },
       {
         "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Meine Flaschenpost! Die hab ich als Junge vom Strand geworfen … Und Onkel Fietje baut immer noch Sandburgen?\n\nIch vermisse die Küste, weißt du. Bring ihm meinen besten Räucherfisch. Und sag ihm: Sonntags komme ich ihn besuchen. Moin, Onkel!",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "wuerfelfritz": [
@@ -6655,6 +8393,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "hannes": [
@@ -6710,6 +8463,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "ludwig": [
@@ -6781,6 +8549,18 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
       }
     ],
     "jo": [
@@ -6828,6 +8608,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "wendelin": [
@@ -6875,6 +8670,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
       }
     ],
     "liesel": [
@@ -6924,6 +8734,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "morwen": [
@@ -7003,6 +8828,18 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
       }
     ],
     "ottilie": [
@@ -7054,6 +8891,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
       }
     ],
     "gunther": [
@@ -7092,6 +8944,21 @@
       },
       {
         "text": "Nicht so laut!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "irmela": [
@@ -7130,6 +8997,21 @@
       },
       {
         "text": "Hallo auch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
       }
     ],
     "kasimir": [
@@ -7168,6 +9050,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "hiltrud": [
@@ -7206,6 +9103,21 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
       }
     ],
     "volk_frau_jung": [
@@ -7427,6 +9339,60 @@
       },
       {
         "text": "Zum Südring, bitte!"
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hamburger!"
+      },
+      {
+        "text": "Cheeseburger!"
+      },
+      {
+        "text": "Pommes!"
+      },
+      {
+        "text": "Durchfahrer-Menü (Burger, Pommes, Cola)!"
+      },
+      {
+        "text": "Kindermenü (mit Spielzeugauto)!"
+      },
+      {
+        "text": "Milchshake!"
+      },
+      {
+        "text": "Cola!"
       }
     ],
     "volk_frau_mittel": [
@@ -7648,6 +9614,90 @@
       },
       {
         "text": "Zum Südring, bitte!"
+      },
+      {
+        "text": "Betriebshof hier. Acht Tonnen stehen raus, die Route ist auf dem Display. Los geht's!",
+        "where": "quest/radio",
+        "say": "[over a crackly radio] Betriebshof hier. Acht Tonnen stehen raus, die Route ist auf dem Display. Los geht's!"
+      },
+      {
+        "text": "Halbzeit! Die Hälfte der Tonnen ist leer.",
+        "where": "quest/radio",
+        "say": "[over a crackly radio] Halbzeit! Die Hälfte der Tonnen ist leer."
+      },
+      {
+        "text": "Noch eine Tonne, dann ist Feierabend!",
+        "where": "quest/radio",
+        "say": "[over a crackly radio] Noch eine Tonne, dann ist Feierabend!"
+      },
+      {
+        "text": "Noch eine Minute! Gib Gas, aber vorsichtig.",
+        "where": "quest/radio",
+        "say": "[over a crackly radio] Noch eine Minute! Gib Gas, aber vorsichtig."
+      },
+      {
+        "text": "Betriebshof an Müllwagen: Das war ein Laternenmast, oder?",
+        "where": "quest/radio",
+        "say": "[over a crackly radio] Betriebshof an Müllwagen: Das war ein Laternenmast, oder?"
+      },
+      {
+        "text": "Vorsicht! Der Wagen muss noch bis Freitag halten.",
+        "where": "quest/radio",
+        "say": "[over a crackly radio] Vorsicht! Der Wagen muss noch bis Freitag halten."
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hamburger!"
+      },
+      {
+        "text": "Cheeseburger!"
+      },
+      {
+        "text": "Pommes!"
+      },
+      {
+        "text": "Durchfahrer-Menü (Burger, Pommes, Cola)!"
+      },
+      {
+        "text": "Kindermenü (mit Spielzeugauto)!"
+      },
+      {
+        "text": "Milchshake!"
+      },
+      {
+        "text": "Cola!"
       }
     ],
     "volk_frau_alt": [
@@ -7869,6 +9919,60 @@
       },
       {
         "text": "Zum Südring, bitte!"
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hamburger!"
+      },
+      {
+        "text": "Cheeseburger!"
+      },
+      {
+        "text": "Pommes!"
+      },
+      {
+        "text": "Durchfahrer-Menü (Burger, Pommes, Cola)!"
+      },
+      {
+        "text": "Kindermenü (mit Spielzeugauto)!"
+      },
+      {
+        "text": "Milchshake!"
+      },
+      {
+        "text": "Cola!"
       }
     ],
     "volk_mann_jung": [
@@ -8090,6 +10194,39 @@
       },
       {
         "text": "Zum Südring, bitte!"
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
       }
     ],
     "volk_mann_mittel": [
@@ -8311,6 +10448,60 @@
       },
       {
         "text": "Zum Südring, bitte!"
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hamburger!"
+      },
+      {
+        "text": "Cheeseburger!"
+      },
+      {
+        "text": "Pommes!"
+      },
+      {
+        "text": "Durchfahrer-Menü (Burger, Pommes, Cola)!"
+      },
+      {
+        "text": "Kindermenü (mit Spielzeugauto)!"
+      },
+      {
+        "text": "Milchshake!"
+      },
+      {
+        "text": "Cola!"
       }
     ],
     "volk_mann_alt": [
@@ -8532,6 +10723,60 @@
       },
       {
         "text": "Zum Südring, bitte!"
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hamburger!"
+      },
+      {
+        "text": "Cheeseburger!"
+      },
+      {
+        "text": "Pommes!"
+      },
+      {
+        "text": "Durchfahrer-Menü (Burger, Pommes, Cola)!"
+      },
+      {
+        "text": "Kindermenü (mit Spielzeugauto)!"
+      },
+      {
+        "text": "Milchshake!"
+      },
+      {
+        "text": "Cola!"
       }
     ],
     "volk_maedchen": [
@@ -8645,6 +10890,70 @@
       },
       {
         "text": "Danke, Eismann!"
+      },
+      {
+        "text": "Ich hab meinen Teddy verloren! Er heißt Brummi. Ich war überall auf der Kirmes … Madame Esmeralda weiß bestimmt, wo er ist!",
+        "where": "quest",
+        "say": "[sobbing] Ich hab meinen Teddy verloren! Er heißt Brummi. Ich war überall auf der Kirmes … Madame Esmeralda weiß bestimmt, wo er ist!"
+      },
+      {
+        "text": "BRUMMI! Danke, danke, danke! Du bist der Beste!",
+        "where": "quest",
+        "say": "[overjoyed] BRUMMI! Danke, danke, danke! Du bist der Beste!"
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hamburger!"
+      },
+      {
+        "text": "Cheeseburger!"
+      },
+      {
+        "text": "Pommes!"
+      },
+      {
+        "text": "Durchfahrer-Menü (Burger, Pommes, Cola)!"
+      },
+      {
+        "text": "Kindermenü (mit Spielzeugauto)!"
+      },
+      {
+        "text": "Milchshake!"
+      },
+      {
+        "text": "Cola!"
       }
     ],
     "volk_junge": [
@@ -8758,6 +11067,1133 @@
       },
       {
         "text": "Danke, Eismann!"
+      },
+      {
+        "text": "Der Kasper? Den hab ich gefunden! … Na gut, er gehört mir nicht. Aber kriege ich dafür eine Fahrt mit dem Karussell? Die kostet 1,50 €.",
+        "where": "quest",
+        "say": "Der Kasper? Den hab ich gefunden! … Na gut, er gehört mir nicht. Aber kriege ich dafür eine Fahrt mit dem Karussell? Die kostet einen Euro fünfzig."
+      },
+      {
+        "text": "Juhu! Hier ist Kasper. Tschüss, Kasper!",
+        "where": "quest"
+      },
+      {
+        "text": "Hoppla!"
+      },
+      {
+        "text": "Pass doch auf!"
+      },
+      {
+        "text": "Uiii!"
+      },
+      {
+        "text": "Langsam!"
+      },
+      {
+        "text": "Schöner Tag heute!"
+      },
+      {
+        "text": "Kennen wir uns?"
+      },
+      {
+        "text": "Ich genieße einfach den Park."
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hamburger!"
+      },
+      {
+        "text": "Cheeseburger!"
+      },
+      {
+        "text": "Pommes!"
+      },
+      {
+        "text": "Durchfahrer-Menü (Burger, Pommes, Cola)!"
+      },
+      {
+        "text": "Kindermenü (mit Spielzeugauto)!"
+      },
+      {
+        "text": "Milchshake!"
+      },
+      {
+        "text": "Cola!"
+      },
+      {
+        "text": "Wer das findet: Ich heiße Fiete und bin neun. Ich baue die größte Sandburg der Welt. Wenn ich groß bin, räuchere ich Fisch auf einer echten Burg! Bitte bring diesen Brief zu meinem Onkel Fietje.\n– Fiete, Möwenbucht",
+        "say": "[reading a letter aloud, proudly] Wer das findet: Ich heiße Fiete und bin neun. Ich baue die größte Sandburg der Welt. Wenn ich groß bin, räuchere ich Fisch auf einer echten Burg! Bitte bring diesen Brief zu meinem Onkel Fietje. Fiete, Möwenbucht.",
+        "where": "quest"
+      }
+    ],
+    "uwe": [
+      {
+        "text": "Moin!"
+      },
+      {
+        "text": "Fischbrötchen?"
+      },
+      {
+        "text": "Hering, Zwiebel, Gurke. Mehr braucht ein Fischbrötchen nicht."
+      },
+      {
+        "text": "Pass auf dein Brötchen auf, die Möwen sind frech."
+      },
+      {
+        "text": "Ich kauf dir Heringe ab. Frisch geangelt ist am besten."
+      },
+      {
+        "text": "Moin heißt hier auch Tschüss. Praktisch, oder?"
+      },
+      {
+        "text": "Fischbrötchen! Mit Zwiebeln!"
+      },
+      {
+        "text": "Backfisch, frisch aus dem Fett!"
+      },
+      {
+        "text": "Moin! Hunger?"
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Zugabe!"
+      },
+      {
+        "text": "Nicht so laut!"
+      },
+      {
+        "text": "Lassen Sie's sich schmecken!"
+      },
+      {
+        "text": "Bitte schön!"
+      },
+      {
+        "text": "Danke schön!"
+      },
+      {
+        "text": "Du schon wieder? Nein!"
+      },
+      {
+        "text": "Na gut, weil du so lieb guckst …"
+      },
+      {
+        "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Pass auf meine Brötchen auf! Die Möwen sind frech!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Ey! Mein Brötchen!",
+        "where": "quest/minigame",
+        "say": "[annoyed, shouting] Ey! Mein Brötchen!"
+      },
+      {
+        "text": "Diese Diebe!",
+        "where": "quest/minigame",
+        "say": "[annoyed] Diese Diebe!"
+      },
+      {
+        "text": "Schon wieder eins weg!",
+        "where": "quest/minigame",
+        "say": "[groaning] Schon wieder eins weg!"
+      },
+      {
+        "text": "Alle weg! Die Möwen feiern heute.",
+        "where": "quest/minigame",
+        "say": "[sighs] Alle weg! Die Möwen feiern heute."
+      },
+      {
+        "text": "Eins ist übrig. Immerhin.",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Zwei gerettet, gut aufgepasst!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Alle drei! Du bist der beste Möwenschreck der Küste!",
+        "where": "quest/minigame",
+        "say": "[excited] Alle drei! Du bist der beste Möwenschreck der Küste!"
+      },
+      {
+        "text": "Mir gehen die Heringe aus! Fünf frische, von der Seebrücke oder der Mole. Dann gibt's wieder Fischbrötchen.",
+        "where": "quest"
+      },
+      {
+        "text": "Fünf Prachtheringe! Die Möwen werden neidisch. Danke dir!",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
+      }
+    ],
+    "giulia": [
+      {
+        "text": "Ciao! Ein Eis?"
+      },
+      {
+        "text": "Buongiorno!"
+      },
+      {
+        "text": "Spaghettieis ist kein Witz. Das ist Kunst."
+      },
+      {
+        "text": "Mein Cousin Gianni macht auch Eis. Nicht so gutes."
+      },
+      {
+        "text": "Bei Sonne verkaufe ich alles. Bei Regen nur an Möwen."
+      },
+      {
+        "text": "Erdbeersoße, Vanilleeis, weiße Schokolade. Perfetto."
+      },
+      {
+        "text": "Spaghettieis! Wie in Italien, nur mit Möwen!"
+      },
+      {
+        "text": "Softeis, so hoch wie der Leuchtturm!"
+      },
+      {
+        "text": "Eis gegen die Sonne!"
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Bravo!"
+      },
+      {
+        "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Bitte schön!"
+      },
+      {
+        "text": "Danke schön!"
+      },
+      {
+        "text": "Du schon wieder? Nein!"
+      },
+      {
+        "text": "Na gut, weil du so lieb guckst …"
+      },
+      {
+        "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Für mein Spaghettieis brauche ich Beeren. Echte Waldbeeren! Sechs Stück. Im Nordwald wachsen die besten.",
+        "where": "quest"
+      },
+      {
+        "text": "Perfetto! Die Soße wird ein Traum. Sag Gianni nichts davon, ja?",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
+      }
+    ],
+    "inge": [
+      {
+        "text": "Na, mien Jung?"
+      },
+      {
+        "text": "Moin moin!"
+      },
+      {
+        "text": "Die Flut kommt um drei. Oder um vier. Irgendwann kommt sie."
+      },
+      {
+        "text": "Angeln verkaufe ich auch. Für Anfänger."
+      },
+      {
+        "text": "Wer Bernstein findet, hat Glück. Oder gute Augen."
+      },
+      {
+        "text": "Hast du schon Svenja gesehen? Die passt auf alle auf."
+      },
+      {
+        "text": "Angeln gibt's hier!"
+      },
+      {
+        "text": "Was zu trinken für den Strand?"
+      },
+      {
+        "text": "Sonnencreme? Nee, die ist aus."
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Bravo!"
+      },
+      {
+        "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Bitte schön!"
+      },
+      {
+        "text": "Danke schön!"
+      },
+      {
+        "text": "Du schon wieder? Nein!"
+      },
+      {
+        "text": "Na gut, weil du so lieb guckst …"
+      },
+      {
+        "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
+      }
+    ],
+    "soenke": [
+      {
+        "text": "Moin! Ein Andenken?"
+      },
+      {
+        "text": "Schau dich ruhig um!"
+      },
+      {
+        "text": "Echter Bernstein schwimmt in Salzwasser. Probier's mal."
+      },
+      {
+        "text": "Eine Muschelkette braucht Geduld. Und Muscheln."
+      },
+      {
+        "text": "Die Leute kaufen Leuchttürme aus Plastik. Ich versteh's auch nicht."
+      },
+      {
+        "text": "Der Strand verschenkt Schätze. Man muss sich nur bücken."
+      },
+      {
+        "text": "Bernstein! Echt aus der Bucht!"
+      },
+      {
+        "text": "Ich kaufe Muscheln und Bernstein!"
+      },
+      {
+        "text": "Ein Andenken an die Möwenbucht?"
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Zugabe!"
+      },
+      {
+        "text": "Nicht so laut!"
+      },
+      {
+        "text": "Lassen Sie's sich schmecken!"
+      },
+      {
+        "text": "Bitte schön!"
+      },
+      {
+        "text": "Danke schön!"
+      },
+      {
+        "text": "Du schon wieder? Nein!"
+      },
+      {
+        "text": "Na gut, weil du so lieb guckst …"
+      },
+      {
+        "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Ein Kunde will eine Bernsteinkette. Zwei Stücke fehlen mir. Das Meer spült sie mit den Muscheln an, wenn man Glück hat.",
+        "where": "quest"
+      },
+      {
+        "text": "Zwei! Und so klar! Die Kette wird wunderschön. Hier, du hast es dir verdient.",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
+      }
+    ],
+    "piet": [
+      {
+        "text": "Hey! Was zu trinken?"
+      },
+      {
+        "text": "Moin! Chill mal."
+      },
+      {
+        "text": "Ein Shake ohne Schirmchen ist nur Milch."
+      },
+      {
+        "text": "Beachvolleyball? Gern. Nach Feierabend."
+      },
+      {
+        "text": "Der Sonnenuntergang hier ist gratis. Die Shakes nicht."
+      },
+      {
+        "text": "Sand im Schuh gehört dazu."
+      },
+      {
+        "text": "Kokos-Shake mit Schirmchen!"
+      },
+      {
+        "text": "Füße in den Sand, Getränk in die Hand!"
+      },
+      {
+        "text": "Sonnenuntergang inklusive!"
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Wie macht der das?"
+      },
+      {
+        "text": "Hallo auch!"
+      },
+      {
+        "text": "Danke, beehren Sie uns wieder!"
+      },
+      {
+        "text": "Bitte schön!"
+      },
+      {
+        "text": "Danke schön!"
+      },
+      {
+        "text": "Du schon wieder? Nein!"
+      },
+      {
+        "text": "Na gut, weil du so lieb guckst …"
+      },
+      {
+        "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Ich schlag auf! Baggern, wenn er grün leuchtet!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Punkt für mich!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Hab ich!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Nächstes Mal!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Respekt! Der Shake geht auf mich. Also, fast.",
+        "where": "quest/minigame",
+        "say": "[laughs] Respekt! Der Shake geht auf mich. Also, fast."
+      },
+      {
+        "text": "Gutes Spiel! Revanche, wann du willst.",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Uiii!"
+      }
+    ],
+    "gesche": [
+      {
+        "text": "Moin."
+      },
+      {
+        "text": "Fisch? Hab ich. Kauf ich."
+      },
+      {
+        "text": "Um vier raus, um zehn zurück. So geht Fischen."
+      },
+      {
+        "text": "Ein Hummer im Netz, das ist ein Festtag."
+      },
+      {
+        "text": "Die Möwe ist mein Kutter. Die anderen Möwen sind Diebe."
+      },
+      {
+        "text": "Bring mir Fisch, ich zahl ehrlich."
+      },
+      {
+        "text": "Fisch frisch vom Kutter!"
+      },
+      {
+        "text": "Ich kauf dir jeden Fisch ab!"
+      },
+      {
+        "text": "Brandungsangeln! Für die großen Brocken!"
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Bravo!"
+      },
+      {
+        "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Bitte schön!"
+      },
+      {
+        "text": "Danke schön!"
+      },
+      {
+        "text": "Du schon wieder? Nein!"
+      },
+      {
+        "text": "Na gut, weil du so lieb guckst …"
+      },
+      {
+        "text": "Nix da, das ist für die Kundschaft!"
+      },
+      {
+        "text": "Anderthalb Minuten! Wer mehr fängt, gewinnt. Los geht's!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Na sowas! Du angelst ja wie eine Fischerin.",
+        "where": "quest/minigame",
+        "say": "[impressed] Na sowas! Du angelst ja wie eine Fischerin."
+      },
+      {
+        "text": "Unentschieden – noch eine Runde?",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Übung macht den Fischer. Komm wieder!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
+      }
+    ],
+    "ole": [
+      {
+        "text": "Moin! Boot fahren?"
+      },
+      {
+        "text": "Ahoi!"
+      },
+      {
+        "text": "Tretboote! Ruderboote!"
+      },
+      {
+        "text": "Heute ist das Meer ganz ruhig!"
+      },
+      {
+        "text": "Bitte innerhalb der Bojen bleiben!"
+      },
+      {
+        "text": "Innerhalb der Bojen ist alles erlaubt. Fast alles."
+      },
+      {
+        "text": "Die Schwäne sind Tretboote. Die echten beißen."
+      },
+      {
+        "text": "Ruderboote sind schneller. Wenn man rudern kann."
+      },
+      {
+        "text": "Acht Boote hab ich. Abends zähl ich bis acht."
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Toll!"
+      },
+      {
+        "text": "Huch!"
+      },
+      {
+        "text": "Um die gelben Bojen, eins, zwei, drei – und zurück zu mir!",
+        "where": "quest/minigame",
+        "say": "[calling out] Um die gelben Bojen, eins, zwei, drei – und zurück zu mir!"
+      },
+      {
+        "text": "Erster! Du trittst ja wie ein Weltmeister!",
+        "where": "quest/minigame",
+        "say": "[excited] Erster! Du trittst ja wie ein Weltmeister!"
+      },
+      {
+        "text": "Zweiter! Knapp war's!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Dritter. Beim nächsten Mal schneller treten!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Mir ist heute Nacht ein Tretboot abgetrieben! Es liegt am Strand bei den Felsen. Fährst du es zurück zum Steg?",
+        "where": "quest"
+      },
+      {
+        "text": "Da ist es ja! Acht Boote, alle da. Danke, Kapitän!",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
+      }
+    ],
+    "hinnerk": [
+      {
+        "text": "Moin."
+      },
+      {
+        "text": "Na, Landratte?"
+      },
+      {
+        "text": "Ein schöner Tag zum Rausschauen."
+      },
+      {
+        "text": "Hm. Wind aus West."
+      },
+      {
+        "text": "Da hinten, die Robben!"
+      },
+      {
+        "text": "Der Leuchtturm hat schon hundert Stürme gesehen. Ich sechzig davon."
+      },
+      {
+        "text": "Nachts dreht sich das Licht. Ich dreh mich dann um."
+      },
+      {
+        "text": "Die Robben auf der Sandbank grüßen jeden Morgen."
+      },
+      {
+        "text": "Früher sind hier Piraten gesegelt. Sagt meine Oma."
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Bravo!"
+      },
+      {
+        "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Hundertsechzehn Stufen. Halt dich am Geländer fest!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "An meiner Wand fehlt ein Foto von den Robben. Fahr mit einem Boot zur Sandbank und knips sie. Aber leise!",
+        "where": "quest"
+      },
+      {
+        "text": "Da liegen sie ja, die Faulpelze. Das kommt an die Wand, gleich neben den Sturm von achtundsiebzig.",
+        "where": "quest"
+      },
+      {
+        "text": "Die Linse hat einen Sprung. Seit dem letzten Sturm. Nachts bleibt mein Turm dunkel, und die Kutter finden den Hafen nicht.\n\nOben auf der Burg gibt's eine Schmiedin, Brunhild. Die kann alles. Bring ihr die Linse – und ein Stück Bernstein, für den Glanz. Erz hat sie bestimmt.",
+        "where": "quest"
+      },
+      {
+        "text": "Die passt! Heute Nacht dreht sich das Licht wieder. Die Kutter werden sich freuen – und die Robben auch, die gucken immer so gern.",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Langsam!"
+      }
+    ],
+    "svenja": [
+      {
+        "text": "Hey!"
+      },
+      {
+        "text": "Alles klar bei dir?"
+      },
+      {
+        "text": "Alles im Blick!"
+      },
+      {
+        "text": "Nicht hinter die Bojen!"
+      },
+      {
+        "text": "Schön im Flachen bleiben!"
+      },
+      {
+        "text": "Nicht hinter die Bojen. Auch nicht mit dem Tretboot."
+      },
+      {
+        "text": "Wer viel Sonne tankt, braucht viel Wasser. Zum Trinken."
+      },
+      {
+        "text": "Ich hab noch nie jemanden retten müssen. Und so soll es bleiben."
+      },
+      {
+        "text": "Die Flagge ist gelb heute. Alles gut."
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Bravo!"
+      },
+      {
+        "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Ich hab meine Sonnenbrille in den Dünen verloren, beim Joggen. Ohne sie sehe ich bei der Sonne fast nichts!",
+        "where": "quest"
+      },
+      {
+        "text": "Meine Brille! Jetzt hab ich wieder alles im Blick. Danke!",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Huch!"
+      }
+    ],
+    "fietje": [
+      {
+        "text": "Moin, mien Deern! Moin, mien Jung!"
+      },
+      {
+        "text": "Schippe dabei?"
+      },
+      {
+        "text": "Noch ein Turm …"
+      },
+      {
+        "text": "Der Graben muss tiefer!"
+      },
+      {
+        "text": "Schön, schön."
+      },
+      {
+        "text": "Nasser Sand hält, trockener rieselt."
+      },
+      {
+        "text": "Eine Sandburg braucht einen Graben. Gegen die Flut."
+      },
+      {
+        "text": "Mein Rekord: einen Meter zwanzig. Neunzehnhundertachtundsiebzig."
+      },
+      {
+        "text": "Die Kinder bauen schneller. Ich baue schöner."
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Bravo!"
+      },
+      {
+        "text": "Jaja, schon gut!"
+      },
+      {
+        "text": "Nasser Sand hält! Genau drauf stülpen, mien Jung.",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Schön, schön!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Noch einen Turm!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "So wird das was!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Donnerwetter! So hoch hab ich das seit achtundsiebzig nicht gesehen!",
+        "where": "quest/minigame",
+        "say": "[amazed] Donnerwetter! So hoch hab ich das seit achtundsiebzig nicht gesehen!"
+      },
+      {
+        "text": "Eine stattliche Burg!",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Nächstes Mal wird sie höher.",
+        "where": "quest/minigame"
+      },
+      {
+        "text": "Fiete … Das ist mein Neffe! Die Flasche hat er vor vierzig Jahren geworfen, hier vom Strand. Die größte Sandburg hat er nie gebaut. Aber den Fisch – den räuchert er heute auf der Ritterburg, hab ich gehört.\n\nBring ihm seinen Brief. Er soll wissen, dass sein alter Onkel noch Sandburgen baut.",
+        "where": "quest"
+      },
+      {
+        "text": "Räucherfisch von Fiete! Und er kommt sonntags? Dann bauen wir zusammen die größte Sandburg der Welt. Vierzig Jahre zu spät – aber was macht das schon.\n\nDanke, mien Jung. Danke.",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Pass doch auf!"
+      }
+    ],
+    "klaus": [
+      {
+        "text": "Moin! Musik?"
+      },
+      {
+        "text": "Ahoi!"
+      },
+      {
+        "text": "Und nun ein Shanty!"
+      },
+      {
+        "text": "Hey ho, und hoch die Limo!"
+      },
+      {
+        "text": "Noch eine Strophe!"
+      },
+      {
+        "text": "Ein Shanty geht immer."
+      },
+      {
+        "text": "Mein Akkordeon ist in Reparatur. Seit drei Jahren."
+      },
+      {
+        "text": "In der Kurmuschel klingt alles schöner."
+      },
+      {
+        "text": "Hörst du die Möwen? Die singen mit. Falsch, aber mit."
+      },
+      {
+        "text": "Ich hab so einen Hunger!",
+        "say": "[whining] Ich hab so einen Hunger!"
+      },
+      {
+        "text": "Ach, mir geht's heute nicht so gut.",
+        "say": "[sad] Ach, mir geht's heute nicht so gut."
+      },
+      {
+        "text": "Seufz …",
+        "say": "[sighs] Hach …"
+      },
+      {
+        "text": "Toll!"
+      },
+      {
+        "text": "Huch!"
+      },
+      {
+        "text": "Mein Akkordeon ist kaputt, aber ein Shanty braucht Takt! Sechs Muscheln, dann bastle ich mir eine Rassel.",
+        "where": "quest"
+      },
+      {
+        "text": "Hörst du das? Das ist Rhythmus! Heute Nachmittag spiele ich nur für dich.",
+        "where": "quest"
+      },
+      {
+        "text": "Guten Morgen!"
+      },
+      {
+        "text": "Herrlich geschlafen!"
+      },
+      {
+        "text": "Ausgeschlafen!"
+      },
+      {
+        "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Hoppla!"
+      }
+    ],
+    "gisbert": [
+      {
+        "text": "Ein Brief? Für MICH? Von einem Burgfräulein?",
+        "where": "quest"
+      },
+      {
+        "text": "Bring ihr meine Antwort, ja? Ich warte jede Nacht oben auf dem Riesenrad. Um Mitternacht. Pünktlich – ich hab ja meine Uhr wieder!",
+        "where": "quest"
+      },
+      {
+        "text": "Ist sie … in der Laterne? Schnell, aufs Riesenrad! Ganz nach oben!",
+        "where": "quest"
+      },
+      {
+        "text": "Hedwig sagt, du bist der netteste Mensch, den sie kennt. Seit dreihundert Jahren!",
+        "where": "quest"
+      },
+      {
+        "text": "Huuuh! … Oh, Verzeihung, das ist Gewohnheit. Ich bin Gisbert, der Kirmesgeist.\n\nVor hundert Jahren habe ich meine Taschenuhr verloren – ganz oben auf dem Riesenrad. Seitdem weiß ich nie, wann Geisterstunde ist. Würdest du nach ihr suchen?",
+        "where": "quest"
+      },
+      {
+        "text": "Meine Uhr! Sie tickt sogar noch! Endlich weiß ich wieder, wann Geisterstunde ist.\n\nZum Dank ein Geheimnis: Eine goldene Ente versteckt sich jeden Tag an einem anderen Ort im Westpark. Halt die Augen offen!",
+        "where": "quest"
+      },
+      {
+        "text": "Ganz oben auf dem Riesenrad muss sie sein … Huuuh, hoffentlich.",
+        "where": "quest"
+      },
+      {
+        "text": "Huuuh! … Hach, das tut gut.",
+        "where": "quest"
+      },
+      {
+        "text": "Grüß die Wahrsagerin von mir.",
+        "where": "quest"
+      }
+    ],
+    "hedwig": [
+      {
+        "text": "Huch! Ein Besucher, so spät? Ich bin Hedwig, das Burgfräulein. Seit dreihundert Jahren. Niemand bleibt wach für mich …\n\nMan erzählt sich von einem Herrn Gespenst auf der Kirmes, der seine Uhr verloren hat. Ein Herr mit Uhr! Wie elegant.",
+        "where": "quest"
+      },
+      {
+        "text": "Huch! Ein Besucher! Ich bin Hedwig, das Burgfräulein.\n\nMan sagt, der Herr Kirmesgeist hat seine Uhr wieder. Ein Herr, der pünktlich ist! Würdest du ihm einen Brief bringen? Nachts natürlich, tagsüber schlafen wir.",
+        "where": "quest"
+      },
+      {
+        "text": "Er schreibt, er wartet jede Nacht oben auf dem Riesenrad! Aber ich kann die Burg nicht verlassen … Es sei denn – in einer Geisterlaterne! Schmiedin Brunhild kann so etwas.",
+        "where": "quest"
+      },
+      {
+        "text": "Eine Laterne! Wie hübsch.",
+        "where": "quest"
+      },
+      {
+        "text": "Zum Riesenrad, bitte! Ganz nach oben. Und nachts, sonst sehe ich nichts.",
+        "where": "quest"
+      },
+      {
+        "text": "Huuh … oh, du bist es.",
+        "where": "quest"
+      },
+      {
+        "text": "Hörst du die Fackeln knistern? Ich liebe das.",
+        "where": "quest"
+      },
+      {
+        "text": "Grüß den Herrn Kirmesgeist von mir.",
+        "where": "quest"
+      },
+      {
+        "text": "Ich bin doch in der Laterne!",
+        "where": "quest"
       }
     ]
   }

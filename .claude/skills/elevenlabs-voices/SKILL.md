@@ -86,6 +86,19 @@ scripts/test.sh unit && scripts/scenario.sh voices
   conversational …), `description`. Pick by the person's Cast description; the table with each
   person's voice is voices.json (`library` = name, accent, age).
 
+## Möwenbucht and gap round (2026-12-09)
+
+- Coast voices from `shared-voices?language=de`: the library has no `accent` value for North
+  German; search the names and descriptions instead ("Fiete Waterkant – dry northern humour",
+  "Tommy – calm North German"). Ghosts: an eccentric character voice and a high aristocratic one
+  with a `[ghostly …]` direction.
+- Finding silent lines across the game: one full `VOICE_LOG=1 VOICE_SAY_LOG=1 VERBOSE=1
+  scripts/scenario.sh` run, then list `VOICE_DIALOG` rows with an empty speaker or a part without
+  a clip and `VOICE_SAY` rows with `false` (minigame results log twice: first with an empty
+  speaker from `UI.dialog`, then with the host from `Voice.dialog`; only the second counts).
+- ~1 110 clips, 34 000 characters: 11 800 credits. Short lines cost 2–10 credits each.
+- `generate > file` buffers its output: count the new mp3s (`git status -uall`) for progress.
+
 ## Crowd voices (2026-10-20)
 
 - Eight library voices for anonymous people (`volk_*` in voices.json, doc/voices.md). The

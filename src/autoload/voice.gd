@@ -15,12 +15,17 @@ extends Node
 
 const DIR := "res://assets/voice"
 const QUOTES := "„“”\" \n\t"
+## Speakers that are not Cast people: the ghosts, the drive-in's intercom (Burger-Bodo), little
+## Fiete's message in a bottle (a boy's crowd voice reads it).
+const SPEAKERS := {"Kirmesgeist Gisbert": "gisbert", "Burggespenst Hedwig": "hedwig", "Drive-in „Zum Durchfahrer“": "bodo",
+	"Flaschenpost": "volk_junge"}
 const HEAR := 40.0               # metres from the camera: farther, a bubble is neither shown nor heard
 
 var last_played := ""            # path of the last clip that started (tests)
 var _player: AudioStreamPlayer   # dialog lines, one after the other
 var _queue: Array[String] = []
 var _speaker_ids := {}           # display name -> actor id
+var _crowd_names := {}           # display name -> crowd voice of an anonymous person (register)
 var _bubbles: Array = []         # AudioStreamPlayer3D, freed with their speaker
 
 
@@ -61,10 +66,18 @@ func in_hearing(a: Node3D) -> bool:
 
 func speaker_of(display_name: String) -> String:
 	if _speaker_ids.is_empty():
+		_speaker_ids = SPEAKERS.duplicate()
 		for list: Array in [Cast.PEOPLE, Cast.FOREST, Cast.CITY, Cast.FAIR, Cast.BURG, Cast.COAST]:
 			for d: Dictionary in list:
 				_speaker_ids[d["name"]] = d["id"]
-	return _speaker_ids.get(display_name, "")
+	return _speaker_ids.get(display_name, _crowd_names.get(display_name, ""))
+
+
+## An anonymous person (no Cast entry) with a crowd voice: dialogs with their name as the
+## title (Kind Lia's teddy) speak with that voice.
+func register(display_name: String, voice: String) -> void:
+	if voice != "" and voice.begins_with("volk_"):
+		_crowd_names[display_name] = voice
 
 
 ## A dialog opened: speak its lines if the speaker (the person named by the title, or
@@ -114,6 +127,19 @@ func _next() -> void:
 	_player.volume_db = volume_db()
 	_player.play()
 	last_played = p
+
+
+## Lines of several speakers, one after the other ([speaker, text] pairs), after what is
+## queued: the family on the drive-in's back seat calling out their orders.
+func lines(pairs: Array) -> void:
+	for pair: Array in pairs:
+		if OS.has_environment("VOICE_LOG"):
+			print("VOICE_DIALOG\t%s\t%s" % [pair[0], JSON.stringify("„%s“" % pair[1])])
+		if not muted() and has_clip(pair[0], pair[1]):
+			_queue.append(path(pair[0], pair[1]))
+	if not _queue.is_empty() and not _player.playing:
+		_stop_bubbles()
+		_next()
 
 
 ## A line over the radio (a driving job's host, DriveJob.radio): as loud as a dialog, after the

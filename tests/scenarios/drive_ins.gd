@@ -57,10 +57,14 @@ func test_reach_the_order_post_by_driving() -> void:
 func test_family_order_memory_game() -> void:
 	var car := await _at_order_post()
 	await press("interact")
+	check_eq(Voice.last_played, Voice.path("bodo", "Knister … Herzlich willkommen! Was darf's sein?"), "Bodo speaks from the intercom")
 	check(await choose("Familienbestellung"), "family order offered")
 	var text := dialog_text()
 	var dw: DriveIn = world.city.drive_in
 	check(dw.family.size() >= 3, "the family calls out at least three dishes")
+	var first: Array = dw.family[0]
+	check_eq(Voice.last_played, Voice.path(DriveIn.FAMILY_VOICES[first[0]], DriveIn.order_line(first[1])), "%s calls it out with their voice" % first[0])
+	check(Voice.is_speaking(), "the others call out after")
 	check(text.contains(dw.family[0][0]), "the dialog lists who wants what")
 	var wanted: Array = dw.family.duplicate(true)
 	await choose("gemerkt")

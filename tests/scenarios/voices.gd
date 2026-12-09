@@ -143,3 +143,50 @@ func test_robin_speaks_the_wish() -> void:
 	await wait(0.2)
 	check_eq(Voice.last_played, Voice.path("robin", PlaygroundQuests.LINES["robin"][0]), "the wish is spoken")
 	check(Voice.is_speaking(), "the hint comes next")
+
+
+## The Möwenbucht's people speak (Cast.COAST, voiced 2026-12): Uwe greets, the quest is spoken.
+func test_coast_people_speak() -> void:
+	for d: Dictionary in Cast.COAST:
+		for g: String in d["greet"]:
+			check(Voice.has_clip(d["id"], g), "%s has a clip for „%s“" % [d["name"], g])
+	await coast()
+	var uwe := present("uwe")
+	uwe.brain.suspend()
+	await next_to("uwe")
+	Voice.last_played = ""
+	await press("talk")
+	await wait(0.3)
+	check(Voice.last_played.begins_with("res://assets/voice/uwe/"), "Uwe's greeting is spoken (got '%s')" % Voice.last_played)
+	UI.close_dialog("")
+
+
+## Speakers without a Cast entry: the ghosts, the drive-in's intercom, the message in a bottle
+## and anonymous people in a quest (Kind Lia at the Kirmes speaks with her crowd voice).
+func test_speakers_outside_the_cast() -> void:
+	check_eq(Voice.speaker_of("Kirmesgeist Gisbert"), "gisbert", "Gisbert")
+	check_eq(Voice.speaker_of("Burggespenst Hedwig"), "hedwig", "Hedwig")
+	Voice.last_played = ""
+	UI.dialog("Kirmesgeist Gisbert", "„Grüß die Wahrsagerin von mir.“", [{"text": "Gute Nacht, Gisbert.", "id": ""}])
+	check_eq(Voice.last_played, Voice.path("gisbert", "Grüß die Wahrsagerin von mir."), "Gisbert's line is spoken")
+	UI.close_dialog("")
+	await fair()
+	var lia := present("fairkid_1")
+	check(lia != null and lia.voice() == "volk_maedchen", "Lia has a girl's crowd voice (%s)" % (lia.voice() if lia else "none"))
+	check_eq(Voice.speaker_of(lia.display_name), lia.voice(), "her name finds her voice")
+	Voice.last_played = ""
+	UI.dialog(lia.display_name, "„BRUMMI! Danke, danke, danke! Du bist der Beste!“", [{"text": "Gern geschehen!", "id": ""}])
+	check_eq(Voice.last_played, Voice.path("volk_maedchen", "BRUMMI! Danke, danke, danke! Du bist der Beste!"), "Lia speaks")
+	UI.close_dialog("")
+
+
+## Jumping aside from a car and waking up: a named person always says the same voiced line.
+func test_dodge_and_wake_lines_are_voiced() -> void:
+	for id: String in ["kemal", "uwe", "kunibert"]:
+		var line := VoiceLines.one_of(id, VoiceLines.DODGE)
+		check(Voice.has_clip(id, line), "%s jumps aside with „%s“" % [id, line])
+		for w: String in PlayerController.WAKE_LINES:
+			check(Voice.has_clip(id, w), "%s wakes up with „%s“" % [id, w])
+	for crowd: String in VoiceLines.CROWD_ADULTS + VoiceLines.CROWD_KIDS:
+		for g: String in Conversations.GREET:
+			check(Voice.has_clip(crowd, g), "%s greets with „%s“" % [crowd, g])

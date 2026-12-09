@@ -216,6 +216,7 @@ func test_garbage_round() -> void:
 	await press("interact")
 	var job: GarbageJob = Gameplay.minigames["garbage"]
 	check(job.active and job.bins.size() == GarbageJob.BINS, "eight bins on the round")
+	check(Voice.last_played.contains("/%s/" % job.radio_voice), "the depot speaks on the radio (%s)" % Voice.last_played)
 	for i in GarbageJob.BINS:
 		await car_to(job.bins[i]["curb"], NAN, 2.4)
 	check(not job.active, "round done")

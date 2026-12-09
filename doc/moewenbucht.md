@@ -15,8 +15,7 @@ phases. Update it when a phase ships or a decision changes.
 - Access: **only the Südtor of the city park**. Its own area (`"coast"`), loaded on its own on
   phones ("Bereiche: Getrennt") and added when the player comes near on PCs, like the others.
 - Fishing, beach stands, minigames and small attractions as in the other areas; normal money.
-- **No voices yet** (the ElevenLabs credits are almost used up). Lines are written so they can
-  be voiced later.
+- No voices at first (the ElevenLabs credits were used up); voiced on 2026-12-09 (phase 5).
 - Ship in phases, each live.
 
 ## Map
@@ -201,7 +200,7 @@ Every game follows the `minigame-design` skill.
 
 ## Phases
 
-Status: phases 1–4 shipped (2026-10-22); the voices are still to come. The south of the city park (its street and the tall houses)
+Status: phases 1–4 shipped (2026-10-22), the voices (phase 5) on 2026-12-09. The south of the city park (its street and the tall houses)
 gave way to the bay; the houses south of the Westpark end at a cliff west of the bay, a little
 harbour town lies east of it; the sea is on the horizon from every area.
 
@@ -211,4 +210,10 @@ harbour town lies east of it; the sea is on the horizon from every area.
    to the horizon with surf, pedal and rowing boats to drive, gulls, visitors, the map.
 2. Fishing, gathering, stands and food (done).
 3. Minigames and attractions (done, in two parts).
-4. People, quests, stories, achievements (done). Voices later, when there are credits.
+4. People, quests, stories, achievements (done).
+5. Voices (done, 2026-12-09, doc/voices.md): the eleven people with native German library voices
+   (Uwe a dry North German, Giulia with an Italian accent, Inge an older woman, Hinnerk an old
+   raspy sea dog, Opa Fietje a warm grandpa, Klaus deep and hearty, Gesche smoky, Ole calm North
+   German, Svenja, Sönke, Piet laid-back): everyday lines, small talk, shop calls, quests, the
+   Flaschenpost and Leuchtfeuer stories and the hosts' lines in the games; the message in a
+   bottle is read by a boy's voice.

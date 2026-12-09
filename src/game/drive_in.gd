@@ -6,6 +6,9 @@ extends Node
 
 const OPEN := [7, 24]
 const FAMILY := ["Papa", "Mama", "Oma", "Opa", "Lotta", "Ben", "Tante Inge"]
+## Their crowd voices (doc/voices.md).
+const FAMILY_VOICES := {"Papa": "volk_mann_mittel", "Mama": "volk_frau_mittel", "Oma": "volk_frau_alt", "Opa": "volk_mann_alt",
+	"Lotta": "volk_maedchen", "Ben": "volk_junge", "Tante Inge": "volk_frau_jung"}
 
 var world: World
 var order: Array[String] = []      # waiting at the window (food ids)
@@ -87,6 +90,11 @@ func _order(a: Actor) -> void:
 			GameState.toast.emit("%s bestellt. Bitte am Fenster abholen!" % Food.ITEMS[choice]["name"], "info"))
 
 
+## What a family member calls out for a dish (spoken with their crowd voice).
+static func order_line(food: String) -> String:
+	return "%s!" % Food.ITEMS[food]["name"]
+
+
 ## The family calls out 3–6 dishes (more after each perfect order); remember them.
 func _start_family() -> void:
 	family.clear()
@@ -97,10 +105,13 @@ func _start_family() -> void:
 		var person: String = who.pop_at(rng.randi() % who.size())
 		family.append([person, Food.DRIVE_IN[rng.randi() % Food.DRIVE_IN.size()]])
 	var lines := []
+	var spoken := []
 	for f: Array in family:
 		lines.append("%s: „%s!“" % [f[0], Food.ITEMS[f[1]]["name"]])
+		spoken.append([FAMILY_VOICES[f[0]], order_line(f[1])])
 	UI.dialog("Auf dem Rücksitz", "Alle rufen durcheinander – merk dir die Reihenfolge!\n" + "\n".join(lines),
 		[{"text": "Alles klar, gemerkt!", "id": "ok"}])
+	Voice.lines(spoken)
 
 
 func _window(a: Actor) -> void:

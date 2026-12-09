@@ -26,8 +26,13 @@ How to make and remake clips (API, voices, prompts, costs, pitfalls): the skill
 ## In the game
 
 - `UI.dialog(title, text)` calls `Voice.dialog`: the speaker is the Cast person whose display
-  name is the title; every quoted part „…“ of the text with a clip is played in turn, a text
-  without quotes as a whole. Narration in brackets has no clip and stays silent. Closing or
+  name is the title (`Voice.speaker_of`); every quoted part „…“ of the text with a clip is played in turn, a text
+  without quotes as a whole. Titles that are not Cast people: `Voice.SPEAKERS` (the ghosts
+  Gisbert and Hedwig, the drive-in's intercom = Burger-Bodo, the message in a bottle = a boy's
+  crowd voice); an anonymous person registers their name with their crowd voice
+  (`Voice.register`, from `Actor.setup`), so "Kind Lia" and "Besucherin Klara" speak in dialogs.
+- Several speakers in one dialog: `Voice.lines([[speaker, text], …])` queues them (the family on
+  the drive-in's back seat, `DriveIn.FAMILY_VOICES`). Narration in brackets has no clip and stays silent. Closing or
   replacing the dialog stops the voice.
 - `Actor.say` calls `Voice.say`: the clip plays from an `AudioStreamPlayer3D` on the speaker
   (unit size 10 m, silent beyond `Voice.HEAR` = 40 m), not while a dialog is speaking. Beyond
@@ -42,7 +47,8 @@ How to make and remake clips (API, voices, prompts, costs, pitfalls): the skill
   dogs, the vendors' thanks and the dog begging) are in `VoiceLines._reactions`.
 - `DriveJob.radio` (a driving job's host, wherever they are) calls `Voice.radio`: played like a
   dialog line, queued after the line before it; the text goes into the job's panel
-  ("Funk · Taxi-Tanja: „…“"). These lines are tagged `"where": "radio/minigame"` in voices.json.
+  ("Funk · Taxi-Tanja: „…“"); a job without a host speaks with `DriveJob.radio_voice` (the
+  garbage round's depot: `volk_frau_mittel`). These lines are tagged `"where": "radio/minigame"` in voices.json.
   A taxi passenger in the back seat speaks the same way (`DriveJob.passenger_line`) with their
   crowd voice; getting in they name the street („Zur Lindenstraße, bitte!“, `TaxiJob.to_street`),
   the house number is on the map. A radio line waits for a bubble that is speaking.
@@ -56,9 +62,9 @@ How to make and remake clips (API, voices, prompts, costs, pitfalls): the skill
 - Everybody: greetings, work lines, small talk, shop calls, hungry/sad, quest dialogs and the
   hosts' lines in the minigames (voices.json has who has which voice: `premade` or `library`;
   `direction` adds an audio tag for the voice itself, e.g. Bruno's troll voice, Claudette's
-  French and Gianni's Italian accent). Not voiced: Pantomime Pierre, the Kirmes ghost
-  Gisbert, the castle ghost Hedwig, the lost child, the animals and the player's own sleep lines
-  ("Zzz …", "Guten Morgen!"). Random visitors and customers speak with the crowd voices.
+  French and Gianni's Italian accent). Not voiced: Pantomime Pierre (a mime), the animals,
+  "Zzz …", narration in brackets, machines (the vending machine) and lines with changing numbers.
+  Random visitors and customers speak with the crowd voices.
 - Crowd voices (2026-10-20): the owner heard speech bubbles without a voice and silent taxi
   passengers. A 4-minute park run showed 112 of 174 bubbles without a clip: common lines
   (applause, chat replies, waving, a horn, the vendors' thanks), Thorsten's phone calls and the
@@ -69,6 +75,19 @@ How to make and remake clips (API, voices, prompts, costs, pitfalls): the skill
   narrator, Fiete North German, Sepp Austrian, Walburga a witch voice, Kasimir a helium
   character voice for the child), 345 clips for 6 474 credits on the Starter plan; Zambini's and
   Esmeralda's new story lines too.
+- The Möwenbucht and the gaps (2026-12-09, new month's credits): the coast's eleven people
+  (Cast.COAST, native German library voices, see doc/moewenbucht.md) with everyday lines, quests,
+  stories and their games' lines; the ghosts Gisbert (an eccentric character voice) and Hedwig
+  (a high aristocratic one), both with a `[ghostly …]` direction. A full scenario run with
+  `VOICE_LOG=1 VOICE_SAY_LOG=1` found the silent rest: the generic greetings of people without own
+  ones (`Conversations.GREET`, also for every crowd voice), anonymous people in quests (Lia's
+  teddy, Finn's Kasper: dialogs found no speaker for "Kind Lia"), jumping aside from a car
+  (`VoiceLines.DODGE`, a named person always the same one), waking up
+  (`PlayerController.WAKE_LINES`, for everybody the player can play), Peggy's photo wish (now
+  "Mach ein Foto von mir vor dem Brunnen!", `PhotoGame.ask_line`), Esmeralda's teddy hints,
+  Zambini's revealed numbers (1–31, 1–10), Sascha's prize counter (the ticket count moved into
+  brackets), the drive-in's intercom and the family's orders, the garbage depot's radio and the
+  message in a bottle. About 1 110 clips for ~11 800 credits (coast and ghosts 5 552, the rest 6 254).
 - Kemal got two new greetings, Robin four (Robin's lines are in voices.json without a voice yet).
 - Small talk ("Plaudern", chats between people): every named person in all areas has four own
   lines (Cast `smalltalk`, `Cast.smalltalk`; visitors keep the common ones).

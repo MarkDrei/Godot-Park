@@ -722,6 +722,11 @@ Plan and phases: [kirmes.md](kirmes.md).
 | A minigame's result dialog speaks the host's quoted words (Peggy after the photos) | 🔶 | `test_minigame_host_speaks_the_result` (opens the result dialog directly, as `Minigame.end` does) |
 | "Plaudern": the person answers with their own small talk (four lines each for every named person in all areas), spoken where voiced | ✅ | `test_chat_is_their_own_small_talk` |
 | Robin (a child, library cartoon voice) speaks the greeting, then the wish and the hint | ✅ | `test_robin_speaks_the_wish` |
+| The Möwenbucht's people speak (every greeting has a clip, Uwe's greeting is spoken) | ✅ | `test_coast_people_speak` |
+| Speakers outside the Cast: the ghosts by their title, an anonymous person in a quest with their crowd voice (Kind Lia) | 🔶 | `test_speakers_outside_the_cast` (opens the dialogs directly) |
+| Jumping aside from a car and waking up are voiced for named people; every crowd voice has the generic greetings | 🔶 | `test_dodge_and_wake_lines_are_voiced` (checks the clips) |
+| The drive-in: Bodo on the intercom, the family calls out its orders with their voices | ✅ | `drive_ins.gd::test_family_order_memory_game` |
+| The garbage round's depot speaks on the radio | ✅ | `mg_city2.gd::test_garbage_round` |
 | voices.json, clips and the game's lines match (every line of a voiced speaker has a clip, every voiced line still in src/) | 🔶 | unit `test_voices.gd` |
 | How the voices sound | ⬜ | Listen: `build/voices/*.wav` from `scripts/voices.py say`, or in the browser |
 

@@ -4,6 +4,8 @@ extends RefCounted
 ## options for specific characters: provider(player: Actor, npc: Actor) -> Array
 ## of {"text": String, "action": Callable}. What people say when greeted is in Cast ("greet").
 
+## What somebody without own greetings says when you talk to them.
+const GREET := ["Schöner Tag heute!", "Hallo!", "Kennen wir uns?", "Ich genieße einfach den Park."]
 const HUNGRY := "Ich hab so einen Hunger!"
 const SAD := ["Ach, mir geht's heute nicht so gut.", "Seufz …"]
 
@@ -55,7 +57,7 @@ static func _greeting(npc: Actor) -> String:
 	var lines: Array = npc.def.get("greet", [])
 	if lines.is_empty():
 		if npc.is_human():
-			lines = ["Schöner Tag heute!", "Hallo!", "Kennen wir uns?", "Ich genieße einfach den Park."]
+			lines = GREET
 		else:
 			lines = {"dog": ["Wuff!", "*wedelt mit dem Schwanz*"], "cat": ["Miau.", "*schnurrt*"], "duck": ["Quak?", "Quak!"],
 				"duckling": ["Piep!"], "goose": ["Schnatter!", "Zisch!"], "squirrel": ["*knabbert*", "*schaut neugierig*"],
