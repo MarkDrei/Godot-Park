@@ -61,6 +61,7 @@ func _lumber_camp() -> void:
 	_station("Campfire", Vector3(-40, 0, -157.4), "Am Lagerfeuer kochen", "campfire")
 	put(ForestModels.campfire(), Vector2(-40, -159))
 	put(ForestModels.campfire_flames(), Vector2(-40, -159))
+	world.fires.append(Vector3(-40, gy(Vector2(-40, -159)) + 0.9, -159))
 	map.add_obstacle_circle(Vector2(-40, -159), 0.9)
 	put(ForestModels.chopping_block(), Vector2(-31, -158))
 	map.add_obstacle_circle(Vector2(-31, -158), 0.5)
@@ -159,8 +160,11 @@ func _quarry() -> void:
 		map.add_obstacle_circle(p, s * 0.45)
 
 
+var _spots := InstanceBatcher.new(65.0)
+
+
 ## Things to gather (Gathering): placed after the vegetation so trees do not grow on them.
-## Each spot: {id, kind, pos, nodes (hidden while it regrows)}.
+## Each spot: {id, kind, pos, batch and insts (hidden while it regrows)}.
 func gather_spots() -> void:
 	root = Node3D.new()
 	root.name = "GatherSpots"
@@ -223,29 +227,25 @@ func gather_spots() -> void:
 		var p := c + Vector2(cos(a) * (r.x + 2.6), sin(a) * (r.y + 2.6))
 		world.gather_spots.append({"id": "fish_%d" % i, "kind": "fishing", "pos": Vector3(p.x, gy(p), p.y), "nodes": [],
 			"face": Vector3(c.x, 0, c.y)})
+	_spots.build(root, "Spots")
 
 
-## Adds a gather spot with its meshes; `obstacle` > 0 blocks walking.
+## Adds a gather spot with its meshes (instances of `_spots`); `obstacle` > 0 blocks walking.
 ## `fruit` meshes are hidden while it regrows, the base meshes stay (bushes, trees).
 func _spot(id: String, kind: String, p: Vector2, meshes: Array, obstacle: float, fruit: Array = []) -> void:
-	var hide: Array[Node3D] = []
-	var yaw := rng.randf() * TAU
+	var hide: Array[int] = []
+	if kind in ["twigs", "pebbles", "mushroom"]:
+		world.land.mow(p, 1.3)   # small things must not drown in the grass
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, gy(p) - 0.05, p.y))
 	for m: Mesh in meshes:
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) - 0.05, p.y))
-		root.add_child(mi)
+		var handle := _spots.add(m, xf, true, 200.0)
 		if fruit.is_empty():
-			hide.append(mi)
+			hide.append(handle)
 	for m: Mesh in fruit:
-		var fi := MeshInstance3D.new()
-		fi.mesh = m
-		fi.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) - 0.05, p.y))
-		root.add_child(fi)
-		hide.append(fi)
+		hide.append(_spots.add(m, xf, true, 90.0))
 	if obstacle > 0.0:
 		map.add_obstacle_circle(p, obstacle)
-	world.gather_spots.append({"id": id, "kind": kind, "pos": Vector3(p.x, gy(p), p.y), "nodes": hide})
+	world.gather_spots.append({"id": id, "kind": kind, "pos": Vector3(p.x, gy(p), p.y), "nodes": [], "batch": _spots, "insts": hide})
 
 
 func _orchard() -> void:

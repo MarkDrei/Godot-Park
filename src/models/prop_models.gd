@@ -199,6 +199,8 @@ static func pavilion() -> Mesh:
 static func fountain() -> Mesh:
 	return cached("fountain", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 2.4
 		kit.lathe(PackedVector2Array([Vector2(3.6, 0.0), Vector2(3.7, 0.55), Vector2(3.95, 0.62),
 			Vector2(3.95, 0.72), Vector2(3.3, 0.72), Vector2(3.3, 0.1), Vector2(0.0, 0.1)]), 16, STONE, 0.0,
 			[STONE, STONE_LIGHT, STONE_LIGHT, STONE_LIGHT, STONE_DARK, STONE_DARK])
@@ -216,6 +218,8 @@ static func fountain() -> Mesh:
 static func duck_statue() -> Mesh:
 	return cached("duck_statue", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.box(Vector3(0, 0.6, 0), Vector3(1.6, 1.2, 1.6), STONE, STONE_LIGHT)
 		kit.box(Vector3(0, 1.25, 0), Vector3(1.8, 0.1, 1.8), STONE_LIGHT)
 		kit.box(Vector3(0, 0.62, 0.81), Vector3(1.0, 0.4, 0.02), Color("b08d3c"))
@@ -400,6 +404,8 @@ static func giant_donut() -> Mesh:
 static func food_cart(kind: String) -> Mesh:
 	return cached("cart_" + kind, func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var red := Color("d8402e")
 		var yellow := Color("f4c542")
 		var c1: Color = {"hotdog_stand": red, "icecream_cart": Color("f7a8c8"), "fries_stand": Color("e8402e"),
@@ -613,6 +619,8 @@ static func seesaw() -> Mesh:
 static func spring_duck() -> Mesh:
 	return cached("spring_duck", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.cylinder(Vector3.ZERO, 0.08, 0.3, 0.3, 8, Color("555555"))
 		for i in 6:
 			kit.torus(Vector3(0, 0.12 + i * 0.07, 0), 0.12, 0.02, 8, 3, Color("aaaaaa"))
@@ -657,6 +665,8 @@ static func chess_table() -> Mesh:
 static func chess_piece(kind: String, white: bool) -> Mesh:
 	return cached("chess_%s_%s" % [kind, white], func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var col := Color("f1ebdc") if white else Color("2c2a28")
 		kit.lathe(PackedVector2Array([Vector2(0.32, 0.0), Vector2(0.3, 0.12), Vector2(0.18, 0.2), Vector2(0.12, 0.7),
 			Vector2(0.2, 0.8), Vector2(0.0, 0.85)]), 10, col)
@@ -718,6 +728,8 @@ static func boule_border() -> Mesh:
 static func ball(color: Color, radius: float) -> Mesh:
 	return cached("ball_%s_%.2f" % [color.to_html(), radius], func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("nosnow")
 		kit.sphere(Vector3.ZERO, Vector3(radius, radius, radius), color, 4, 8)
 		return kit.commit())
@@ -822,7 +834,17 @@ static func building_into(kit: MeshKit, pos: Vector3, size: Vector3, color: Colo
 	rng.seed = seed
 	kit.translate(pos)
 	kit.use("solid")
-	kit.box(Vector3(0, size.y * 0.5, 0), size, color, color.darkened(0.25))
+	# Four walls with rows of windows (window.gdshader draws them), a roof.
+	for side in 4:
+		var w := size.x if side % 2 == 0 else size.z
+		var out := (size.z if side % 2 == 0 else size.x) * 0.5
+		kit.push(Transform3D(Basis(Vector3.UP, side * PI / 2), Vector3.ZERO))
+		kit.use("facade")
+		var off := fmod(w, 2.6) * 0.5   # the windows sit symmetrically
+		kit.quad_uv(Vector3(-w * 0.5, 0, out), Vector3(w * 0.5, 0, out), Vector3(w * 0.5, size.y, out), Vector3(-w * 0.5, size.y, out), color,
+			Vector2(-off, 0), Vector2(w - off, 0), Vector2(w - off, size.y), Vector2(-off, size.y))
+		kit.pop()
+	kit.use("solid")
 	kit.box(Vector3(0, size.y + 0.25, 0), Vector3(size.x + 0.3, 0.5, size.z + 0.3), color.darkened(0.15))
 	# Ground floor shop band.
 	kit.box(Vector3(0, 2.0, 0), Vector3(size.x + 0.1, 4.0, size.z + 0.1), color.darkened(0.35))
@@ -834,24 +856,6 @@ static func building_into(kit: MeshKit, pos: Vector3, size: Vector3, color: Colo
 			kit.beam(p + Vector3(cos(a), 0, sin(a)) * 0.9, p + Vector3(cos(a), 0, sin(a)) * 0.9 + Vector3(0, 2.0, 0), Vector2(0.12, 0.12), Color("3a3a3a"))
 		kit.cylinder(p + Vector3(0, 2.0, 0), 2.2, 1.2, 1.2, 8, Color("8a6040"))
 		kit.cylinder(p + Vector3(0, 4.2, 0), 0.8, 1.25, 0.0, 8, Color("5a4030"))
-	kit.use("glow")
-	var floors := int(size.y / 3.2)
-	for side in 4:
-		var w := size.x if side % 2 == 0 else size.z
-		var cols := maxi(1, int(w / 2.6))
-		for f in range(2, floors):
-			for c in cols:
-				if rng.randf() < 0.5:
-					continue
-				var u := -w * 0.5 + (c + 0.5) * w / cols
-				var y := f * 3.2 + 0.4
-				var col := Color("ffd98a") if rng.randf() < 0.8 else Color("bfe0ff")
-				match side:
-					0: kit.box(Vector3(u, y, size.z * 0.5 + 0.03), Vector3(1.1, 1.5, 0.04), col)
-					1: kit.box(Vector3(size.x * 0.5 + 0.03, y, u), Vector3(0.04, 1.5, 1.1), col)
-					2: kit.box(Vector3(u, y, -size.z * 0.5 - 0.03), Vector3(1.1, 1.5, 0.04), col)
-					3: kit.box(Vector3(-size.x * 0.5 - 0.03, y, u), Vector3(0.04, 1.5, 1.1), col)
-	kit.use("solid")
 	kit.pop()
 
 
@@ -879,6 +883,8 @@ static func item(id: String) -> Mesh:
 	return cached("item_" + id, func() -> Mesh:
 		var kit := MeshKit.new()
 		kit.use("nosnow")
+		kit.smooth = true
+		kit.detail = 1.7
 		match id:
 			"donut":
 				kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
@@ -957,14 +963,25 @@ static func item(id: String) -> Mesh:
 			"phone":
 				kit.box(Vector3.ZERO, Vector3(0.07, 0.14, 0.012), Color("1a1a1a"))
 			"umbrella":
-				kit.cylinder(Vector3(0, -0.9, 0), 1.0, 0.01, 0.01, 4, Color("333333"))
-				var n := 8
-				for i in n:
-					var a0 := TAU * i / n
-					var a1 := TAU * (i + 1) / n
-					var col := Color("2b5f9e") if i % 2 == 0 else Color("e8e8e8")
-					kit.tri(Vector3(0, 0.25, 0), Vector3(cos(a1) * 0.75, 0.0, sin(a1) * 0.75), Vector3(cos(a0) * 0.75, 0.0, sin(a0) * 0.75), col)
-					kit.tri(Vector3(0, 0.24, 0), Vector3(cos(a0) * 0.75, -0.01, sin(a0) * 0.75), Vector3(cos(a1) * 0.75, -0.01, sin(a1) * 0.75), col.darkened(0.3))
+				# Eight domed panels, hollowed between the ribs, a stick with a crook.
+				kit.rod(Vector3(0, -0.84, 0), Vector3(0, 0.33, 0), 0.009, 0.007, 5, Color("3a3a3e"))
+				for i in 7:
+					var a := PI * i / 6.0
+					var b := PI * (i + 1) / 6.0
+					if i < 6:
+						kit.rod(Vector3(0.05 - cos(a) * 0.05, -0.84 - sin(a) * 0.05, 0), Vector3(0.05 - cos(b) * 0.05, -0.84 - sin(b) * 0.05, 0), 0.014, 0.014, 5, Color("7a4a28"))
+				var dome := func(a: float, t: float) -> Vector3:
+					var between := absf(sin(a * 4.0))
+					var r := 0.76 * t * (1.0 - 0.07 * between * t)
+					return Vector3(cos(a) * r, 0.3 * (1.0 - t * t) - 0.03 * between * t + 0.02, sin(a) * r)
+				for i in 16:
+					var a0 := TAU * i / 16.0
+					var a1 := TAU * (i + 1) / 16.0
+					var col := Color("2b5f9e") if (i / 2) % 2 == 0 else Color("e8e8e8")
+					for j in 4:
+						var p := [dome.call(a0, j / 4.0), dome.call(a1, j / 4.0), dome.call(a1, (j + 1) / 4.0), dome.call(a0, (j + 1) / 4.0)]
+						kit.quad(p[0], p[1], p[2], p[3], col)
+						kit.quad(p[3] - Vector3(0, 0.008, 0), p[2] - Vector3(0, 0.008, 0), p[1] - Vector3(0, 0.008, 0), p[0] - Vector3(0, 0.008, 0), col.darkened(0.3))
 			"newspaper":
 				kit.box(Vector3.ZERO, Vector3(0.32, 0.4, 0.01), Color("eeeae0"))
 				kit.box(Vector3(0, 0.12, 0.006), Vector3(0.26, 0.06, 0.002), Color("333333"))
@@ -990,8 +1007,20 @@ static func item(id: String) -> Mesh:
 				kit.beam(Vector3(-0.1, -0.1, 0), Vector3(0, 0, 0), Vector2(0.01, 0.01), Color("8a6a3a"))
 				kit.beam(Vector3(0.1, -0.1, 0), Vector3(0, 0, 0), Vector2(0.01, 0.01), Color("8a6a3a"))
 			"guitar":
-				kit.sphere(Vector3(0, -0.15, 0), Vector3(0.2, 0.24, 0.07), Color("b5722e"), 3, 8)
-				kit.beam(Vector3(0, 0.05, 0), Vector3(0, 0.55, 0), Vector2(0.05, 0.03), Color("4a2e1e"))
+				kit.sphere(Vector3(0, -0.12, 0), Vector3(0.185, 0.165, 0.055), Color("b8752f"), 4, 9)
+				kit.sphere(Vector3(0, 0.08, 0), Vector3(0.135, 0.125, 0.052), Color("b8752f"), 4, 9)
+				kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.02, 0.053)))
+				kit.cylinder(Vector3.ZERO, 0.004, 0.05, 0.05, 10, Color("2a1a12"))
+				kit.torus(Vector3.ZERO, 0.054, 0.005, 10, 3, Color("e8d2a0"))
+				kit.pop()
+				kit.box(Vector3(0, -0.17, 0.058), Vector3(0.12, 0.018, 0.014), Color("3a2216"))
+				kit.box(Vector3(0, 0.36, 0.036), Vector3(0.046, 0.5, 0.02), Color("4a2e1e"))
+				kit.box(Vector3(0, 0.66, 0.03), Vector3(0.07, 0.12, 0.018), Color("5a3826"))
+				for i in 4:
+					kit.rod(Vector3(-0.014 + i * 0.0095, -0.17, 0.066), Vector3(-0.014 + i * 0.0095, 0.62, 0.049), 0.0012, 0.0012, 3, Color("e8e6e0"), false)
+				for side: float in [-1.0, 1.0]:
+					for i in 3:
+						kit.rod(Vector3(side * 0.035, 0.625 + i * 0.03, 0.03), Vector3(side * 0.055, 0.625 + i * 0.03, 0.03), 0.006, 0.006, 4, Color("d8d4c8"))
 			"trumpet":
 				kit.rod(Vector3(0, 0, -0.2), Vector3(0, 0, 0.15), 0.015, 0.015, 5, Color("e2b84a"))
 				kit.rod(Vector3(0, 0, 0.15), Vector3(0, 0, 0.3), 0.02, 0.07, 8, Color("e2b84a"))
@@ -1041,6 +1070,8 @@ static func picnic_blanket(color: Color) -> Mesh:
 static func gnome(v: int) -> Mesh:
 	return cached("gnome_%d" % v, func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var shirts := [Color("2e6fbf"), Color("3a8a3a"), Color("8e44ad"), Color("e0752d"), Color("2a9a9a"), Color("c0392b"), Color("6b4a32")]
 		var shirt: Color = shirts[v % shirts.size()]
 		var skin := Color("f2c8a8")
@@ -1075,6 +1106,8 @@ static func gnome(v: int) -> Mesh:
 static func nessie() -> Mesh:
 	return cached("nessie", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("nosnow")
 		var green := Color("3f7a5a")
 		var belly := Color("8fbf8a")
@@ -1092,6 +1125,8 @@ static func nessie() -> Mesh:
 static func ufo() -> Mesh:
 	return cached("ufo", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("nosnow")
 		kit.lathe(PackedVector2Array([Vector2(0.0, -0.4), Vector2(2.2, -0.1), Vector2(3.2, 0.0), Vector2(2.2, 0.25), Vector2(1.2, 0.4)]),
 			16, Color("b8c0c8"), 0.0, [Color("8a9098"), Color("b8c0c8"), Color("d8dee4"), Color("b8c0c8")])
@@ -1108,6 +1143,8 @@ static func ufo() -> Mesh:
 static func snowman() -> Mesh:
 	return cached("snowman", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("nosnow")
 		var white := Color("f4f6fa")
 		kit.sphere(Vector3(0, 0.45, 0), Vector3(0.5, 0.45, 0.5), white, 4, 8)
@@ -1127,6 +1164,8 @@ static func snowman() -> Mesh:
 static func pumpkin(v: int) -> Mesh:
 	return cached("pumpkin_%d" % v, func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("nosnow")
 		var s := 0.25 + 0.08 * (v % 3)
 		var col := Color("e8862a") if v % 2 == 0 else Color("d9702a")
@@ -1134,17 +1173,4 @@ static func pumpkin(v: int) -> Mesh:
 			var a := TAU * i / 6.0
 			kit.sphere(Vector3(cos(a) * s * 0.35, s * 0.7, sin(a) * s * 0.35), Vector3(s * 0.6, s * 0.7, s * 0.6), col, 3, 6)
 		kit.rod(Vector3(0, s * 1.3, 0), Vector3(0.03, s * 1.6, 0), 0.04, 0.025, 4, Color("4c6a2a"))
-		return kit.commit())
-
-
-static func leaf_pile() -> Mesh:
-	return cached("leaf_pile", func() -> Mesh:
-		var kit := MeshKit.new()
-		kit.use("nosnow")
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 77
-		for i in 6:
-			var a := rng.randf() * TAU
-			kit.sphere(Vector3(cos(a) * 0.4, 0.15, sin(a) * 0.4), Vector3(0.5, 0.25, 0.5),
-				[Color("d9702a"), Color("c9452a"), Color("e8b03a")][i % 3], 3, 6, 0.2, i)
 		return kit.commit())

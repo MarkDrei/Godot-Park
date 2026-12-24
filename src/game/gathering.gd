@@ -103,7 +103,8 @@ func show_spot(s: Dictionary, on: bool) -> void:
 	for n: Node3D in s.get("nodes", []):
 		n.visible = on
 	if s.has("batch"):
-		(s["batch"] as InstanceBatcher).set_instance_visible(s["inst"], on)
+		for handle: int in s.get("insts", [s.get("inst", -1)]):
+			(s["batch"] as InstanceBatcher).set_instance_visible(handle, on)
 	if s.has("tree"):
 		var t: Dictionary = s["tree"]
 		world.tree_batch.set_instance_visible(t["inst"], on)

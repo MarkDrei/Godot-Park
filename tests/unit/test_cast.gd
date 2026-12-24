@@ -47,7 +47,7 @@ func test_rigs_build() -> void:
 	for d: Dictionary in Cast.PEOPLE.slice(0, 4):
 		var r := HumanRig.new()
 		r.build(d["look"])
-		check_eq(r.skel.get_bone_count(), 19, "human skeleton bones")
+		check_eq(r.skel.get_bone_count(), 21, "human skeleton bones")
 		r.free()
 	for p: String in QuadrupedRig.PRESETS:
 		var q := QuadrupedRig.new()

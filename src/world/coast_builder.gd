@@ -322,6 +322,7 @@ func _campfire() -> void:
 	var fire := CoastLayout.place("campfire")
 	_put(ForestModels.campfire(), fire)
 	_put(ForestModels.campfire_flames(), fire)
+	world.fires.append(Vector3(fire.x, gy(fire) + 0.9, fire.y))
 	map.add_obstacle_circle(fire, 0.9)
 	for off: Vector2 in [Vector2(0, -2.4), Vector2(-2.3, 0.8), Vector2(2.3, 0.8)]:
 		var p := fire + off

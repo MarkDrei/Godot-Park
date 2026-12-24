@@ -165,6 +165,34 @@ func quad_uv(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color,
 	tri_uv(a, c, d, color, ua, uc, ud)
 
 
+## A window pane (surface "window", window.gdshader) facing +Z in the current transform: `kind` 0
+## a home's, 0.5 a shop's, 1 an office's; `random` 0..1 tells the rooms apart. Leaves the kit on
+## the surface "solid".
+func pane(center: Vector3, size: Vector2, kind: float, random: float) -> void:
+	use("window")
+	var data := Color(size.x / 10.0, size.y / 10.0, kind, random)
+	var h := size * 0.5
+	var n := (_nb * Vector3(0, 0, 1)).normalized()
+	for k: Array in [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]:
+		var q := Vector2(h.x * float(k[0]), h.y * float(k[1]))
+		_st.set_color(data)
+		_st.set_normal(n)
+		_st.set_uv(q)
+		_st.add_vertex(_xf * (center + Vector3(q.x, q.y, 0)))
+	use("solid")
+
+
+## A flame standing at `foot` (surface "flame": it moves by itself). Leaves the kit on "solid".
+func flame(foot: Vector3, width: float, height: float, color: Color) -> void:
+	use("flame")
+	for k in 3:
+		var a := PI * k / 3.0 + 0.3
+		var d := Vector3(cos(a), 0, sin(a)) * width * 0.5
+		var up := Vector3(0, height, 0)
+		quad_uv(foot - d, foot + d, foot + d + up, foot - d + up, color, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+	use("solid")
+
+
 ## Axis-aligned box (in the current transform) centred at `center`.
 func box(center: Vector3, size: Vector3, color: Color, top_color := Color(0, 0, 0, 0)) -> void:
 	var h := size * 0.5

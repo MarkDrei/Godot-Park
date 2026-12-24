@@ -272,15 +272,17 @@ func test_people_are_smooth_and_friendly() -> void:
 		var mesh := (rig.skel.get_node("Body") as MeshInstance3D).mesh
 		var arrays := mesh.surface_get_arrays(0)
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var smooth := 0
-		for t in normals.size() / 3:
-			if normals[t * 3].dot(normals[t * 3 + 1]) < 0.999:
+		for t in corners.size() / 3:
+			if normals[corners[t * 3]].dot(normals[corners[t * 3 + 1]]) < 0.999:
 				smooth += 1
-		check(smooth > normals.size() / 6, "%s: smooth-shaded (%d of %d triangles)" % [id, smooth, normals.size() / 3])
+		check(smooth > corners.size() / 6, "%s: smooth-shaded (%d of %d triangles)" % [id, smooth, corners.size() / 3])
 		var verts := 0
 		for i in mesh.get_surface_count():
 			verts += mesh.surface_get_array_len(i)
-		check(verts < 14000, "%s: %d vertices (budget 14 000)" % [id, verts])
+		check(verts < 7000, "%s: %d vertices (budget 7 000)" % [id, verts])   # shared by the faces (BodyKit)
+		check_eq(mesh.get_surface_count(), 1, "%s is one draw call" % id)
 	var rig := present("herbert").rig as HumanRig
 	var skin = rig.look.get("skin")
 	for tone: Color in HumanRig.SKIN_TONES:

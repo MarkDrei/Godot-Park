@@ -7,6 +7,7 @@ var world: World
 var camera: CameraRig
 var player: PlayerController
 var dev: DevOptions
+var graphics: GraphicsQuality
 var title_mode := true
 var _title_angle := 0.0
 
@@ -36,6 +37,7 @@ func _ready() -> void:
 	Clock.day_changed.connect(func(_d: int) -> void: rest_animals_at_midnight())
 	world.area_loaded.connect(func(id: String) -> void: _spawn(world.area(id).cast(), true))
 	Gameplay.setup(self)
+	world.land.upload()   # what it hid lies in short grass
 	world.seal_park()
 	world.split_areas = split_areas()
 	UI.attach_game(self)
@@ -46,7 +48,11 @@ func _ready() -> void:
 			a.load_state()
 	dev.apply_world(self)
 	world.env.settle()
+	graphics = GraphicsQuality.new()
+	add_child(graphics)
+	graphics.setup(self)
 	apply_quality()
+	await ShaderWarmup.run(self, ShaderWarmup.PARK)
 	UI.hide_loading()
 	print("BANKFREI READY in %d ms, %d actors" % [Time.get_ticks_msec() - t0, world.actors.size()])
 	if dev.control != "":
@@ -209,13 +215,4 @@ func apply_areas() -> void:
 
 
 func apply_quality() -> void:
-	var q: String = GameState.settings.get("quality", "auto")
-	if q == "auto":
-		q = "medium" if (OS.has_feature("mobile") or OS.has_feature("web")) else "high"
-	var vp := get_viewport()
-	vp.msaa_3d = Viewport.MSAA_2X if q == "high" else Viewport.MSAA_DISABLED
-	vp.scaling_3d_scale = 0.75 if q == "low" else 1.0
-	world.env.set_quality(q)
-	if camera:
-		camera.far = 400.0 if q == "low" else 900.0
-		camera.sensitivity = GameState.settings.get("camera_sensitivity", 1.0)
+	graphics.apply()

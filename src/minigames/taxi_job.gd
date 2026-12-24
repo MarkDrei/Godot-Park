@@ -90,7 +90,7 @@ func _pick_passenger() -> Actor:
 ## A sidewalk spot 50–200 m from the car, at a house front.
 func _roadside_spot() -> Vector2:
 	var c := car().pos2()
-	var houses := CityLayout.houses()
+	var houses := CityLayout.houses_by_road()
 	for i in 60:
 		var h: Dictionary = houses[rng.randi() % houses.size()]
 		var d := (h["curb"] as Vector2).distance_to(c)

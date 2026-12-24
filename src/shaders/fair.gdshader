@@ -6,8 +6,9 @@
 // The web renderer has no reflection probes: shiny finishes add a cheap sky reflection instead.
 // Canvas whose vertex alpha is below 1 flutters in the wind (0 = free edge, 1 = fixed).
 shader_type spatial;
-render_mode diffuse_lambert;
+render_mode ambient_light_disabled, fog_disabled;
 #include "res://src/shaders/common.gdshaderinc"
+#include "res://src/shaders/light.gdshaderinc"
 
 global uniform float wind_strength;
 
@@ -15,12 +16,13 @@ uniform int pattern = 0;
 
 varying vec3 v_local;
 varying vec3 v_local_n;
-varying float v_up;
+varying vec3 v_n;
+varying vec3 v_world;
 
 void vertex() {
 	v_local = VERTEX;
 	v_local_n = NORMAL;
-	v_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+	v_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (pattern == 1 && COLOR.a < 0.99) {
 		vec3 wp = MODEL_MATRIX[3].xyz;
 		float w = 1.0 - COLOR.a;
@@ -28,6 +30,7 @@ void vertex() {
 		VERTEX.z += w * s * (0.025 + wind_strength * 0.06);
 		VERTEX.y += w * abs(s) * 0.01;
 	}
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 // Vertical boards on walls, boards along x on floors and counters; grooves, tone per board,
@@ -71,29 +74,26 @@ void fragment() {
 	vec3 n_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 r = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	float rough = 0.85;
-	float spec = 0.3;
+	float gloss = 20.0;
+	float shine = 0.03;
 	vec3 glint = vec3(0.0);
 	if (pattern == 0) {
 		c = boards(c, v_local, v_local_n);
-		rough = 0.75;
 	} else if (pattern == 1) {
 		c = canvas(c, v_local, v_local_n);
-		rough = 0.95;
-		spec = 0.15;
+		shine = 0.0;
 	} else if (COLOR.a > 0.5) {
-		rough = 0.28;
-		spec = 0.6;
+		gloss = 90.0;
+		shine = 0.5;
 		glint = sky_env(r) * mix(0.04, 0.5, fres);
 	} else {
-		rough = 0.3;
-		spec = 0.7;
+		gloss = 60.0;
+		shine = 0.9;
 		glint = sky_env(r) * c * mix(0.45, 0.9, fres) + c * 0.06;
 		c *= 0.65;
 	}
-	c = apply_snow(c, v_up, 1.0);
-	ALBEDO = apply_wet(c);
-	ROUGHNESS = mix(rough, 0.35, wetness);
-	SPECULAR = spec;
-	EMISSION = glint * (1.0 - smoothstep(0.45, 0.85, n_world.y) * snow_amount);
+	c = apply_snow(c, v_n.y, 1.0, v_world.xz);
+	c = apply_wet(c);
+	glint *= 1.0 - smoothstep(0.45, 0.85, n_world.y) * snow_amount;
+	LIGHT_UP(c, v_n, v_world, 1.0, glint, vec4(0.15, gloss, shine, pattern == 1 ? 0.25 : 0.0))
 }

@@ -39,6 +39,7 @@ func _build() -> void:
 	builder.build_ground()
 	await step(0.5, "Baue die Häuser …")
 	builder.build_props()
+	world.land.refresh(world.map, ParkMap.CITY_X0, ParkMap.W, 0, ParkMap.COAST_Z0)
 	await step(0.7, "Plane die Gehwege …")
 	world.map.build_city_navigation()
 	MapImage.add_city(world.map)

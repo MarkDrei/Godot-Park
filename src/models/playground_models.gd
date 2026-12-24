@@ -266,6 +266,8 @@ static func spring_base() -> Mesh:
 static func spring_animal(kind: String) -> Mesh:
 	return cached("spring_animal_" + kind, func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var y := SPRING_SEAT
 		if kind == "horse":
 			var brown := Color("8a5a34")
@@ -459,6 +461,8 @@ static func toy_digger() -> Mesh:
 static func water_pump() -> Mesh:
 	return cached("water_pump", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var iron := Color("2f6b45")
 		kit.box(Vector3(0, 0.1, -0.1), Vector3(0.4, 0.2, 0.4), PropModels.STONE)
 		kit.cylinder(Vector3(0, 0.2, -0.1), 0.85, 0.1, 0.085, 8, iron)

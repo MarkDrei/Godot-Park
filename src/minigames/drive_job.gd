@@ -260,7 +260,7 @@ func cleanup() -> void:
 
 ## A house between min_dist and max_dist from p (taxi and delivery destinations).
 func house_away_from(p: Vector2, min_dist: float, rng: RandomNumberGenerator, max_dist := INF) -> Dictionary:
-	var houses := CityLayout.houses()
+	var houses := CityLayout.houses_by_road()
 	for i in 80:
 		var h: Dictionary = houses[rng.randi() % houses.size()]
 		var d := (h["curb"] as Vector2).distance_to(p)

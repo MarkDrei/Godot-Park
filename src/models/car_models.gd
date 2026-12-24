@@ -483,14 +483,19 @@ static func _oldtimer(kit: MeshKit, sp: Dictionary, col: Color) -> void:
 	kit.box(Vector3(0, 1.0, -0.85), Vector3(w * 2.0 - 0.2, 0.06, 1.1), Color("2a2220"))
 	kit.box(Vector3(0, 1.0, -1.05), Vector3(w * 2.0 - 0.3, 0.16, 0.5), Color("6b3e26"))
 	kit.box(Vector3(0, 1.25, -1.32), Vector3(w * 2.0 - 0.3, 0.45, 0.14), Color("6b3e26"))
-	kit.push(Transform3D(Basis(Vector3.RIGHT, -0.9), Vector3(-0.32, 1.2, -0.25)))
-	kit.torus(Vector3.ZERO, 0.17, 0.02, 12, 4, Color("2a2a2a"))
+	kit.rod(Vector3(0.32, 0.98, -0.2), Vector3(0.32, 1.24, -0.46), 0.018, 0.018, 5, Color("2a2a2a"))
+	kit.push(Transform3D(Basis(Vector3.RIGHT, -0.9), Vector3(0.32, 1.25, -0.47)))
+	kit.torus(Vector3.ZERO, 0.17, 0.016, 14, 5, Color("5a3a22"))
+	kit.box(Vector3.ZERO, Vector3(0.3, 0.012, 0.03), RIM)
 	kit.pop()
-	# Windscreen in a chrome frame.
+	# The windscreen's chrome frame with two low racing screens (the shader's glass is opaque: a
+	# whole pane hid the driver).
 	kit.use("car", GLASS)
-	kit.box(Vector3(0, 1.22, -0.05), Vector3(w * 2.0 - 0.1, 0.36, 0.03), Color("6f8090"))
+	for s: float in [-1.0, 1.0]:
+		kit.box(Vector3(s * 0.34, 1.12, -0.05), Vector3(0.5, 0.13, 0.02), Color("6f8090"))
 	kit.use("car", CHROME)
 	kit.box(Vector3(0, 1.41, -0.05), Vector3(w * 2.0 - 0.06, 0.03, 0.05), RIM)
+	kit.box(Vector3(0, 1.04, -0.05), Vector3(w * 2.0 - 0.06, 0.03, 0.05), RIM)
 	for s: float in [-1.0, 1.0]:
 		kit.box(Vector3(s * (w - 0.03), 1.22, -0.05), Vector3(0.03, 0.4, 0.05), RIM)
 	# Grille, round lamps, bumpers.

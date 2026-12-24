@@ -10,8 +10,7 @@ extends RefCounted
 
 const AREA := 90.0              # metres per merged decor mesh
 const GARDEN := ["shed", "washing", "trampoline", "set", "beds", "greenhouse", "compost", "sandpit"]
-## Trees whose crowns are on the foliage surface (cherry has its own blossom material, and every
-## material is one more draw call per area).
+## Trees of the back gardens.
 const YARD_TREES := ["apple", "birch", "maple", "apple", "oak", "chestnut"]
 
 var b: CityBuilder
@@ -47,6 +46,7 @@ func build() -> void:
 	_gardens()
 	_yard_trees()
 	_street_furniture()
+	_tree_beds()
 	_bus_stops()
 	_lot_margins()
 	_street_benches()
@@ -99,7 +99,7 @@ func _bench(p: Vector2, yaw: float) -> void:
 func _tree(kind: String, p: Vector2, scale: float) -> void:
 	var mesh := ForestModels.apple_tree() if kind == "apple" else NatureModels.tree(kind, rng.randi() % int(NatureModels.TREES[kind]["variants"]))
 	var yaw := rng.randf() * TAU
-	mesh_at(mesh, p, yaw, scale, -0.05)
+	b.batch.add(mesh, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), Vector3(p.x, map.walk_height(p.x, p.y) - 0.05, p.y)))
 	if kind == "apple":
 		mesh_at(ForestModels.apples(), p, yaw, scale, -0.05)
 	map.add_obstacle_circle(p, 0.4, ParkMap.BLOCK_WALKERS)
@@ -266,7 +266,7 @@ func _orchard() -> void:
 ## An apple tree whose apples can be picked (Gathering), like the Nordwald's orchard.
 func _apple_spot(id: String, p: Vector2) -> void:
 	var y := map.walk_height(p.x, p.y) - 0.05
-	mesh_at(ForestModels.apple_tree(), p, 0.0, 1.0, -0.05)
+	b.batch.add(ForestModels.apple_tree(), Transform3D(Basis(), Vector3(p.x, y, p.y)))
 	var fruit := MeshInstance3D.new()
 	fruit.mesh = ForestModels.apples()
 	fruit.transform = Transform3D(Basis(), Vector3(p.x, y, p.y))
@@ -499,6 +499,17 @@ func _bus_stops() -> void:
 			break
 
 
+## Beds round the street trees (CityBuilder._street_trees) and planters at the market.
+func _tree_beds() -> void:
+	var i := 0
+	for bay: Dictionary in CityLayout.parking_bays():
+		if bay.get("tree", false):
+			i += 1
+			put(bay["pos"], bay["yaw"], func(kit: MeshKit) -> void: kit.add_mesh(CityModels.tree_bed(i % 2), Transform3D()))
+	for p: Vector2 in [Vector2(216.2, -66.0), Vector2(216.2, -36.0)]:
+		put(p, 0.0, func(kit: MeshKit) -> void: kit.add_mesh(CityModels.planter(), Transform3D()))
+
+
 ## Benches at the edge of the blocks facing the street, about one per 30 m of block side, on
 ## lawn or square where nothing else stands and no other bench is near; some with a bin.
 func _street_benches() -> void:
@@ -688,5 +699,6 @@ func _planter_tree(p: Vector2) -> void:
 	put(p, 0.0, func(kit: MeshKit) -> void:
 		kit.cylinder(Vector3.ZERO, 0.5, 1.1, 1.15, 12, Color("b8b2a6"))
 		kit.cylinder(Vector3(0, 0.5, 0), 0.02, 1.0, 1.0, 12, Color("4a3424")))
-	mesh_at(NatureModels.tree(["maple", "birch"][rng.randi() % 2], rng.randi() % 3), p, rng.randf() * TAU, 0.7, 0.45)
+	var mesh := NatureModels.tree(["maple", "birch"][rng.randi() % 2], rng.randi() % 3)
+	b.batch.add(mesh, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 0.7), Vector3(p.x, map.walk_height(p.x, p.y) + 0.45, p.y)))
 	map.add_obstacle_circle(p, 1.1, ParkMap.BLOCK_ALL)

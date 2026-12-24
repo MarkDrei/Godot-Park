@@ -208,10 +208,12 @@ func test_surface_patterns() -> void:
 	var tree_surfaces := []
 	for i in oak.get_surface_count():
 		tree_surfaces.append(oak.surface_get_name(i))
-	check("bark" in tree_surfaces and "foliage" in tree_surfaces, "trees have bark and leaves (%s)" % [tree_surfaces])
-	check(Materials.get_material("foliage").get_shader_parameter("leaf_pattern") == 1, "leaf clusters on crowns and bushes")
-	check(Materials.get_material("evergreen").get_shader_parameter("leaf_pattern") == 2, "needles on conifers")
-	check(Materials.get_material("grass").get_shader_parameter("leaf_pattern") in [null, 0], "no pattern on grass tufts")
+	check(tree_surfaces == ["plant"], "wood and leaves of a tree are one draw call (%s)" % [tree_surfaces])
+	var leaves: PackedVector2Array = oak.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	check(Array(leaves).any(func(q: Vector2) -> bool: return q.x >= 2.0) and Array(leaves).any(func(q: Vector2) -> bool: return q.x <= 1.0),
+		"it has bark (u from 2 on) and leaf cards")
+	var light := NatureModels.tree("oak", 0, true).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	check(light.size() * 3 < leaves.size(), "far trees are much lighter (%d of %d vertices)" % [light.size(), leaves.size()])
 	var a := player()
 	await put_player(Vector3(-27, 0, 12), Vector3(-32, 0, 8))
 	await shot("pavers", {"player": head(a)})

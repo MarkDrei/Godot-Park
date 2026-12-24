@@ -263,6 +263,7 @@ without money; "(… ist nicht da)" when the host is away).
 |---|---|---|
 | Taxi: get into a taxi at the taxi company, start a shift, four fares, paid by way and time; Tanja on the radio (panel and voice), the fare talks from the back seat with a crowd voice („Zur Lindenstraße, bitte!“), Tanja's last word in the result | 🔶 | `test_taxi_shift_from_the_taxi_company` (getting in played; the car is placed at each stop) |
 | Driving jobs go with their vehicle: a taxi shift starts anywhere in a taxi, whatever Tanja does (at home); "Aktion" starts it, getting out moves to the other button; a spot of its own (drive-in counter) wins over it; the host keeps their day | ✅ | `test_taxi_shift_anywhere_without_tanja`, `test_drive_in_before_the_taxi_shift` |
+| Fares, deliveries and other targets at a house are only given where a street runs past it (some houses on the town's edge look down a street that ends before them) | ✅ | `test_fares_wait_by_a_road` |
 | Taxi only in a taxi; getting out ends the shift; fare and tip | ✅ | `test_taxi_only_in_a_taxi`, `test_taxi_ends_when_getting_out`, `test_taxi_fare_and_tip` |
 | Tow truck: start in the tow truck, hook a broken car, tow it, unhook in the yard, three cars; Kurt on the radio | 🔶 | `test_tow_three_cars` (truck placed at the car and in the yard; towing a stretch is driven) |
 | Parking practice: Friedrich puts you into the driving school car, three boxes, stars | 🔶 | `test_parking_by_talking_to_friedrich` (car placed in the boxes), `test_parking_forward_by_driving` (driven), `test_parking_rating` |
@@ -432,11 +433,11 @@ without money; "(… ist nicht da)" when the host is away).
 | Sad smileys above sad characters | ⬜ | joy 10, wait 12 s, check a "sad" emote on the rig |
 | Storm: lightning, thunder (`Sound`), louder wind | ✅ | `test_storm_lightning_and_thunder` |
 | Night animals: owl, hedgehog, fox appear; squirrels go to their dreys | ✅ | `test_night_animals` |
-| Seasonal decorations (snowmen, pumpkins) | ⬜ | Visual: `scripts/web_test.sh winter`; or check group visibility `season_3` |
+| Seasonal decorations | ✅ | `graphics.gd::test_seasonal_decorations` |
 | Bridge ends rest on the ground over the whole width, no step from path to bridge; walk over the Holzsteg | ✅ | `test_bridge_ends_on_ground` (visual: `web_test.sh bridge bridge_wood bridge_duck`) |
 | Smooth path edges: cells under the path strips drawn as grass, yards keep gravel | ✅ | `test_smooth_path_edges` (visual: `web_test.sh path_edges`) |
 | Main paths lie over side paths, side paths over trails (park, Nordwald, Ritterburg, Kirmes): a trail ends under the paving instead of cutting through it (`TerrainBuilder.path_lifts`) | ✅ | `burg.gd::test_main_paths_over_trails` (all areas; fails with the old order) (visual: `web_test.sh path_cross path_cross_burg path_cross_fair`) |
-| Surface patterns without textures: pavers on main paths, gravel, forest earth, curb joints, planks, cobbles and masonry on bridges, stone rings on plazas, paved sidewalks, asphalt, grass blades, bark, leaf clusters and needles; pattern follows the path | ✅ | `test_surface_patterns` (visual: `web_test.sh path_edges path_gravel path_trail bridge_wood bridge_duck plaza sidewalk trees_close`) |
+| Surface patterns: pavers on main paths, gravel, forest earth, curb joints, planks, cobbles and masonry on bridges, stone rings on plazas, paved sidewalks, asphalt; bark and leaves of a tree on one surface, far trees much lighter; pattern follows the path | ✅ | `test_surface_patterns` (visual: `web_test.sh path_edges path_gravel path_trail bridge_wood bridge_duck plaza sidewalk trees_close`) |
 | Weather changes over time | ⬜ | Short `weather_minutes_left`, check `weather_changed` |
 
 ## 10a. Nordwald — `nordwald.gd`
@@ -610,6 +611,25 @@ The forest north of the park (plan and phases: `doc/nordwald.md`).
 | Path searches keep to a budget per physics tick (`Navigator.busy`): when it is spent, people decide in a later tick | ✅ | `test_path_budget_per_tick` |
 | Rain: people notice it one by one (0–12 s), not all in the same quarter second | ✅ | `test_rain_reaction_spread` |
 | Frame time on a real phone (Pixel 7) after visiting the town | ⬜ | Settings → "Leistung anzeigen", walk Park → Oststadt → Park, read the overlay |
+
+## 10ka. Graphics — `graphics.gd` (doc/graphics.md)
+
+How it looks is checked with pictures (`scripts/gallery.py`, `scripts/web_test.sh`); the colours of
+the year, the plant meshes and the textures' import settings are unit tests (`tests/unit/test_graphics.gd`), so
+are the people's bodies: every look and everybody of the cast builds, fists reach their goal, umbrellas
+and ice cream are held upright (`tests/unit/test_people.gd`).
+
+| Feature | Status | Test / how to test |
+|---|---|---|
+| Decorations of the season only: egg trees, sunflowers, pumpkins and leaf piles, lit firs, icicles and snowmen | ✅ | `test_seasonal_decorations` |
+| What falls and flies by season, hour and weather: petals, leaves, snow, rain with splashes, butterflies, fireflies; ice on the pond | ✅ | `test_what_falls_and_flies` |
+| Balloons on fine days, kites over the meadow in autumn | ✅ | `test_balloons_and_kites` |
+| Lamps and fires light the ground at night and have halos, also an area's lamps once it is loaded; the world is drawn again after loading | ✅ | `test_lamps_light_the_ground` |
+| Grass grows on lawns, not on ways and squares; gnomes stand in short grass | ✅ | `test_grass_only_where_it_may_grow` |
+| Trees near the camera in full, the others in light versions; none in full on "Niedrig"; a felled tree is gone in both | ✅ | `test_trees_near_and_far`, `test_felled_tree_is_gone_near_and_far` |
+| Quality levels switch shadows, glow, mirrors, rain | ✅ | `test_quality_levels` |
+| "Automatisch" steps down when it is too slow and up when there is room, not back to what was too much, and leaves the picture alone where less does not help | 🔶 | `test_automatic_quality` (the frame rate is given: headless runs have none) |
+| No holes in the ground between the areas, none in the sea | ✅ | `test_backdrops_reach_the_neighbours`, `test_sea_has_no_gaps` |
 
 ## 10l. Areas: park and Oststadt — `areas.gd`
 

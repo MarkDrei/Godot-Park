@@ -15,6 +15,7 @@ var state := "show"             # show, input, done
 var t := 0.0
 var shown := 0
 var ball: MeshInstance3D
+var _shine: OmniLight3D
 var ball_pos := Vector3.ZERO
 var best := 0
 
@@ -47,9 +48,15 @@ func begin() -> void:
 	ball = MeshInstance3D.new()
 	var kit := MeshKit.new()
 	kit.use("glow")
-	kit.sphere(Vector3.ZERO, Vector3(0.24, 0.24, 0.24), Color.WHITE, 4, 9)
+	kit.smooth = true
+	kit.sphere(Vector3.ZERO, Vector3(0.22, 0.22, 0.22), Color.WHITE, 9, 18)
 	ball.mesh = kit.commit()
 	add_child(ball)
+	_shine = OmniLight3D.new()   # its colour falls on the table and the magician
+	_shine.omni_range = 4.0
+	_shine.light_energy = 1.6
+	_shine.position = Vector3(0, 0.35, 0)
+	ball.add_child(_shine)
 	ball.global_position = ball_pos
 	ball.visible = false
 	var front := ball_pos + Vector3(0, 0, 2.0).rotated(Vector3.UP, PI * 0.25)
@@ -97,7 +104,12 @@ func _process(delta: float) -> void:
 		return
 	ball.visible = phase < ON
 	if ball.visible:
-		ball.material_override = _mat(COLORS[row[i]])
+		_light_up(COLORS[row[i]])
+
+
+func _light_up(c: Color) -> void:
+	ball.material_override = _mat(c)
+	_shine.light_color = c
 
 
 static var _mats := {}
@@ -119,7 +131,7 @@ func press_color(c: String) -> void:
 	if state != "input":
 		return
 	ball.visible = true
-	ball.material_override = _mat(COLORS[c])
+	_light_up(COLORS[c])
 	var s := session
 	get_tree().create_timer(0.25, false).timeout.connect(func() -> void:
 		if still_running(s) and state == "input":

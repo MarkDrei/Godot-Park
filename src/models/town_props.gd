@@ -11,8 +11,6 @@ const IRON := Color("3e444a")
 const STEEL := Color("9aa0a6")
 const WHITE := Color("f1eee6")
 const GLASSY := Color("cfe2e8")
-const LEAF := Color("4f8a3a")
-const HEDGE := Color("3a6a32")
 
 
 # --- Gardens --------------------------------------------------------------------------
@@ -75,7 +73,7 @@ static func raised_bed(kit: MeshKit, rng: RandomNumberGenerator) -> void:
 	kit.box(Vector3(0, 0.5, 0), Vector3(1.85, 0.04, 0.75), Color("4a3424"))
 	for i in 5:
 		var p := Vector3(-0.75 + i * 0.37, 0.65, rng.randf_range(-0.15, 0.15))
-		kit.sphere(p, Vector3(0.18, 0.18, 0.18), LEAF.lightened(rng.randf_range(0.0, 0.2)), 2, 6)
+		kit.add_mesh(NatureModels.leaf_ball("herb", Vector3(0.15, 0.13, 0.15), ["ovate", "birch", "oak"][i % 3], 0.24, i % 3), Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, 0.2) * 30.0), p))
 		if rng.randf() < 0.5:
 			kit.sphere(p + Vector3(0.08, 0.05, 0.12), Vector3(0.06, 0.06, 0.06), Color("d8402e"), 2, 5)
 
@@ -91,7 +89,7 @@ static func greenhouse(kit: MeshKit) -> void:
 	for z: float in [-1.5, 1.5]:
 		kit.box(Vector3(0, 1.9, z), Vector3(2.4, 0.05, 0.05), WHITE)
 	for i in 3:
-		kit.sphere(Vector3(-0.6 + i * 0.6, 0.6, 0.5), Vector3(0.25, 0.5, 0.25), LEAF, 2, 6)
+		kit.add_mesh(NatureModels.leaf_ball("herb", Vector3(0.22, 0.45, 0.22), "ovate", 0.3, i), Transform3D(Basis(), Vector3(-0.6 + i * 0.6, 0.6, 0.5)))
 
 
 static func compost(kit: MeshKit) -> void:
@@ -120,18 +118,11 @@ static func fence(kit: MeshKit, a: Vector3, b: Vector3, col := WHITE) -> void:
 		kit.beam(a + Vector3(0, y, 0), b + Vector3(0, y, 0), Vector2(0.04, 0.08), col.darkened(0.08))
 
 
-## Hedge from a to b (leafy, on the foliage surface the trees of an area share).
+## Hedge from a to b.
 static func hedge(kit: MeshKit, a: Vector3, b: Vector3, h := 1.3) -> void:
-	kit.use("foliage")
-	var d := b - a
-	var length := d.length()
-	kit.push(Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), (a + b) * 0.5))
-	kit.box(Vector3(0, h * 0.5, 0), Vector3(0.9, h, length), HEDGE)
-	var n := maxi(1, int(length / 1.2))
-	for i in n:
-		kit.sphere(Vector3(0, h * 0.62, -length * 0.5 + (i + 0.5) * length / n), Vector3(0.6, h * 0.62, length / n * 0.7), HEDGE.lightened(0.06), 2, 6)
-	kit.pop()
-	kit.use("solid")
+	var leaves := PlantKit.new("hedge", int(absf(a.x) * 10.0 + absf(a.z)))
+	NatureModels.hedge_into(leaves, a, b, h, 0.85)
+	kit.add_mesh(leaves.commit(), Transform3D.IDENTITY)
 
 
 # --- Street furniture -------------------------------------------------------------------
@@ -201,11 +192,10 @@ static func street_bin(kit: MeshKit) -> void:
 
 static func flower_tub(kit: MeshKit, rng: RandomNumberGenerator) -> void:
 	kit.cylinder(Vector3.ZERO, 0.55, 0.55, 0.62, 10, Color("b8b2a6"))
-	kit.sphere(Vector3(0, 0.62, 0), Vector3(0.55, 0.3, 0.55), LEAF, 3, 8)
-	var cols := [Color("d8402e"), Color("f28db2"), Color("f2c230"), Color("f4f0e6"), Color("8e44ad")]
-	for i in 7:
+	kit.add_mesh(NatureModels.leaf_ball("flower_bush", Vector3(0.52, 0.3, 0.52), "ovate", 0.4, 1), Transform3D(Basis(), Vector3(0, 0.62, 0)))
+	for i in 7:   # which flowers: the season's (wild_flowers.gdshader)
 		var a := TAU * i / 7.0
-		kit.sphere(Vector3(cos(a) * 0.35, 0.8, sin(a) * 0.35), Vector3(0.1, 0.08, 0.1), cols[rng.randi() % cols.size()], 2, 5)
+		kit.add_mesh(NatureModels.flower(rng.randi() % 5), Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * 0.8), Vector3(cos(a) * 0.32, 0.55, sin(a) * 0.32)))
 
 
 ## Park lamp with a round glowing head (the light comes from World.lamps).

@@ -138,6 +138,17 @@ func test_route_along_the_streets() -> void:
 
 ## Following only the arrow over the taxi's roof (real input, no traffic in the way) brings the
 ## car to the waving fare; the panel shows the metres and the next turn.
+## Fares and deliveries only wait where a car gets: some houses on the town's edge look down a street
+## that ends before them.
+func test_fares_wait_by_a_road() -> void:
+	await city()
+	var houses := CityLayout.houses_by_road()
+	check(houses.size() > 200, "enough houses by a road (%d)" % houses.size())
+	for h: Dictionary in houses:
+		var lane: Vector2 = h["curb"] + (h["front"] as Vector2) * 3.0   # beside the strip: a tree may stand in the bay
+		check(world.map.is_drivable(lane), "%s: a car can stop by %s" % [h["id"], h["curb"]])
+
+
 func test_arrow_leads_to_the_target() -> void:
 	await city()
 	traffic_off()

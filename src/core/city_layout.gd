@@ -513,6 +513,19 @@ static func houses() -> Array:
 	return _houses
 
 
+static var _by_road: Array = []
+
+
+## The houses a car can stop at: those on the town's edge whose front looks down a street that ends
+## before it are left out (their `curb` lies on the pavement).
+static func houses_by_road() -> Array:
+	if _by_road.is_empty():
+		var ways := roads()
+		_by_road = houses().filter(func(h: Dictionary) -> bool:
+			return ways.any(func(r: Rect2) -> bool: return r.has_point(h["curb"])))
+	return _by_road
+
+
 ## Point on the parking strip in front of a house (where a car stops for it).
 static func _curb_point(c: Vector2, front: Vector2, block: Rect2) -> Vector2:
 	if front == Vector2.UP:

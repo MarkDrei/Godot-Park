@@ -1,17 +1,13 @@
 class_name WestBackdrop
 extends RefCounted
 ## The park as seen from the Oststadt or the Westpark while the park sleeps (World.enter_area): a coarse
-## ground (grass, forest floor, paths, water), low-poly trees where the real trees stand and
-## the fences with their two gates. A few thousand triangles instead of the park's 1.5 million.
+## ground (grass, paths, water), trees where the real trees stand and the fences with their two
+## gates. A fraction of the park's triangles.
 
 const STEP := 4.0
-const WATER := Color("3f7fa8")
-const LEAVES := Color("4f8a3a")
-const NEEDLES := Color("2f5f34")
 const TRUNK := Color("6b4f36")
 const FENCE := Color("2b2f2c")
 const STONE := Color("cfc3a8")
-const HEDGE := Color("3e6b32")
 
 
 static func build(world: World) -> Node3D:
@@ -27,13 +23,10 @@ static func build(world: World) -> Node3D:
 	fence.mesh = _fence()
 	root.add_child(fence)
 	var batch := InstanceBatcher.new(130.0)
-	var leafy := _tree(false)
-	var conifer := _tree(true)
 	for t: Dictionary in world.trees:
 		var p: Vector2 = t["pos"]
-		var s: float = t["height"] / 8.0
-		var mesh := conifer if t["kind"] in ["pine", "fir"] else leafy
-		batch.add(mesh, Transform3D(Basis(Vector3.UP, p.x * 0.7 + p.y).scaled(Vector3(s, s, s)), Vector3(p.x, t["ground"] - 0.05, p.y)), false)
+		var s: float = t["height"] / float(TreePlanter.HEIGHT[t["kind"]])
+		batch.add(NatureModels.tree(t["kind"], 0), Transform3D(Basis(Vector3.UP, p.x * 0.7 + p.y).scaled(Vector3(s, s, s)), Vector3(p.x, t["ground"] - 0.05, p.y)))
 	batch.build(root, "Trees")
 	return root
 
@@ -51,11 +44,11 @@ static func _ground(map: ParkMap) -> ArrayMesh:
 			var col: Color
 			var kind := map.ground_at(c)
 			if kind == ParkMap.Ground.WATER:
-				col = WATER
-			elif kind == ParkMap.Ground.GRASS:
-				col = TerrainBuilder.FOREST_GRASS if ParkLayout.in_forest(c) else TerrainBuilder.GROUND_COLORS[kind]
+				kit.use("water")
+				col = Color.WHITE
 			else:
-				col = TerrainBuilder.GROUND_COLORS.get(kind, TerrainBuilder.GROUND_COLORS[ParkMap.Ground.GRASS])
+				kit.use("ground", 1.0 if kind == ParkMap.Ground.GRASS else 0.0)   # 1: lawn in the season's colour
+				col = TerrainBuilder.GROUND_COLORS.get(kind, TerrainBuilder.GROUND_COLORS[ParkMap.Ground.PLAZA])
 			var h := func(px: float, pz: float) -> float:
 				return ParkLayout.WATER_Y if kind == ParkMap.Ground.WATER else map.height_at(px, pz)
 			var xe := minf(x + STEP, x1)
@@ -65,6 +58,10 @@ static func _ground(map: ParkMap) -> ArrayMesh:
 			x += STEP
 		z += STEP
 	return kit.commit()
+
+
+static func _hedge(kit: MeshKit, x: float, z: float, span: float) -> void:
+	kit.add_mesh(NatureModels.hedge(6.0), Transform3D(Basis(Vector3.UP, PI / 2).scaled(Vector3(1, 0.85, span / 6.0)), Vector3(x, 0, z)))
 
 
 ## The fences between park and town and between park and Westpark like the real ones (stone
@@ -99,7 +96,7 @@ static func _fence() -> ArrayMesh:
 		while b < z1 - 0.1:
 			kit.box(Vector3(x, 0.6, b), Vector3(0.03, 0.9, 0.03), FENCE)
 			b += 0.5
-		kit.box(Vector3(x - 1.0, 0.55, mid), Vector3(0.9, 1.1, span), HEDGE)
+		_hedge(kit, x - 1.0, mid, span)
 		z = z1
 	for g: float in gates:
 		for side: float in [-2.6, 2.6]:
@@ -120,19 +117,8 @@ static func _fence() -> ArrayMesh:
 		kit.box(Vector3(wx, 0.6, z), Vector3(0.4, 1.2, 0.4), STONE)
 		kit.box(Vector3(wx, 1.0, mid), Vector3(0.05, 0.06, span), FENCE)
 		kit.box(Vector3(wx, 0.2, mid), Vector3(0.05, 0.06, span), FENCE)
-		kit.box(Vector3(wx + 1.0, 0.55, mid), Vector3(0.9, 1.1, span), HEDGE)
+		_hedge(kit, wx + 1.0, mid, span)
 		z = z1
 	for side: float in [-2.6, 2.6]:
 		kit.box(Vector3(wx, 1.25, wg + side), Vector3(0.7, 2.5, 0.7), STONE)
-	return kit.commit()
-
-
-## A tree of about 50 triangles: a ball of leaves or a cone of needles on a trunk.
-static func _tree(needles: bool) -> ArrayMesh:
-	var kit := MeshKit.new()
-	kit.box(Vector3(0, 1.0, 0), Vector3(0.4, 2.0, 0.4), TRUNK)
-	if needles:
-		kit.cylinder(Vector3(0, 1.4, 0), 7.0, 2.2, 0.0, 6, NEEDLES)
-	else:
-		kit.sphere(Vector3(0, 4.2, 0), Vector3(2.6, 2.4, 2.6), LEAVES, 3, 6)
 	return kit.commit()

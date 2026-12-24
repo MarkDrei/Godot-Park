@@ -54,6 +54,7 @@ func load() -> void:
 	UI.show_loading(loading_text)
 	await _build()
 	world.area_loaded.emit(id)
+	await ShaderWarmup.run(UI.game, ShaderWarmup.AREAS.get(id, []))
 	await step(1.0, "Fertig!")
 	UI.hide_loading()
 	loading = false

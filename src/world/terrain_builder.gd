@@ -1,9 +1,9 @@
 class_name TerrainBuilder
 extends RefCounted
 ## Builds the ground, water, path and plaza meshes from a ParkMap.
-## Ground is written straight into arrays (faster than SurfaceTool for ~100k triangles).
+## Ground is written straight into indexed arrays (~100k vertices).
 
-const CHUNK := 20
+const CHUNK := 40
 const GROUND_COLORS := {
 	ParkMap.Ground.GRASS: Color("6fa04a"),
 	ParkMap.Ground.PATH: Color("a89a80"),
@@ -18,8 +18,17 @@ const GROUND_COLORS := {
 	ParkMap.Ground.ROCK: Color("948f86"),
 }
 const FOREST_GRASS := Color("4f7f3a")
+## Bare earth where the lawn is worn (under the grass colour, ground.gdshader).
+const SOIL := Color("8a7450")
+## Details of the bare ground per kind (ground.gdshader): how pebbly, how earthy it is; the rest is
+## sand, x -1 rock.
+const GRAINS := {
+	ParkMap.Ground.PATH: Vector2(0.6, 0.0), ParkMap.Ground.GRAVEL: Vector2(1.0, 0.0), ParkMap.Ground.TRAIL: Vector2(0.2, 0.8),
+	ParkMap.Ground.BANK: Vector2(0.15, 0.85), ParkMap.Ground.WATER: Vector2(0.5, 0.5), ParkMap.Ground.STONES: Vector2(0.5, 0.5),
+	ParkMap.Ground.BRIDGE: Vector2(0.3, 0.7), ParkMap.Ground.GRASS: Vector2(0.0, 1.0), ParkMap.Ground.ROCK: Vector2(-1.0, 0.0),
+}
 ## The Möwenbucht's sand (paler than a sandpit) and its sea floor from the shallows to the deep.
-const COAST_SAND := Color("e6d9b5")
+const COAST_SAND := Color("dfcda6")
 const SEA_BED := Color("c9b98f")
 const SEA_DEEP := Color("6f7f74")
 ## Sand overgrown with marram grass on the dunes.
@@ -54,63 +63,145 @@ func build_chunks(parent: Node3D, x0: int, x1: int, z0: int, z1: int) -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = _ground_chunk(cx, cz, mini(cx + CHUNK, x1), mini(cz + CHUNK, z1))
 			mi.name = "Chunk_%d_%d" % [cx, cz]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(mi)
 
 
+## One chunk: a vertex per grid point, shared by its cells, so slopes are smooth and the kinds of
+## ground run into each other. A vertex carries the colour of the bare ground around it (alpha:
+## how much of it is grass, whose colour is the season's) and its grain (UV, GRAINS).
 func _ground_chunk(cx: int, cz: int, x_end: int, z_end: int) -> ArrayMesh:
+	var nx := x_end - cx
+	var nz := z_end - cz
+	# Colour, grain and grass of the cells, one more on every side.
+	var cw := nx + 2
+	var cols := PackedColorArray()
+	var grains := PackedVector2Array()
+	cols.resize(cw * (nz + 2))
+	grains.resize(cw * (nz + 2))
+	for z in nz + 2:
+		var gz := clampi(cz + z - 1, 0, ParkMap.H - 1)
+		for x in cw:
+			var gx := clampi(cx + x - 1, 0, ParkMap.W - 1)
+			var kind := map.ground[gz * ParkMap.W + gx]
+			if kind != ParkMap.Ground.GRASS:
+				kind = _shown_kind(gx, gz, kind)
+			cols[z * cw + x] = _cell_colour(gx, gz, kind)
+			grains[z * cw + x] = GRAINS.get(kind, Vector2.ZERO)
+	var count := (nx + 1) * (nz + 1)
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	var lin := {}
-	for k: int in GROUND_COLORS:
-		lin[k] = GROUND_COLORS[k].srgb_to_linear()
-	var forest_floor := FOREST_GRASS.srgb_to_linear()
-	var coast_sand := COAST_SAND.srgb_to_linear()
-	var bed := SEA_BED.srgb_to_linear()
-	var deep := SEA_DEEP.srgb_to_linear()
-	var dune_grass := DUNE_GRASS.srgb_to_linear()
-	for z in range(cz, z_end):
-		var coast := z >= ParkMap.COAST_Z0
-		# Darker, mossier grass in the Nordwald.
-		var forest := smoothstep(ParkLayout.FOREST_EDGE + 2.0, ParkLayout.FOREST_EDGE - 10.0, ParkMap.ORIGIN.y + z)
-		for x in range(cx, x_end):
-			var p00 := _v(x, z)
-			var p10 := _v(x + 1, z)
-			var p01 := _v(x, z + 1)
-			var p11 := _v(x + 1, z + 1)
-			var kind: int = map.ground[z * ParkMap.W + x]
-			var under := _under_ribbon(x, z, kind)
-			if under >= 0:
-				kind = under
-				if coast and kind == ParkMap.Ground.GRASS and ParkMap.ORIGIN.y + z > CoastLayout.PROMENADE_Z + 3.0:
-					kind = ParkMap.Ground.SAND
-			var col: Color = lin[kind]
-			if coast:
-				if kind == ParkMap.Ground.SAND:
-					var dune := CoastLayout.dune(ParkMap.cell_center(Vector2i(x, z)))
-					col = coast_sand.lerp(dune_grass, clampf(dune * 1.4, 0.0, 0.8))
-				elif kind == ParkMap.Ground.WATER or kind == ParkMap.Ground.BRIDGE:
-					var depth := ParkLayout.WATER_Y - minf(p00.y, p11.y)
-					col = coast_sand.lerp(bed, clampf(depth * 4.0, 0.0, 1.0)).lerp(deep, clampf((depth - 0.5) / 3.0, 0.0, 1.0))
-			if kind == ParkMap.Ground.GRASS and forest > 0.0:
-				col = col.lerp(forest_floor, forest)
-			col.a = 1.0 if kind == ParkMap.Ground.GRASS else 0.0
-			# Alternate the diagonal for a less regular faceting.
-			if (x + z) % 2 == 0:
-				_tri(verts, normals, colors, p00, p01, p11, col)
-				_tri(verts, normals, colors, p00, p11, p10, col)
+	var uvs := PackedVector2Array()
+	verts.resize(count)
+	normals.resize(count)
+	colors.resize(count)
+	uvs.resize(count)
+	var soil := SOIL.srgb_to_linear()
+	var heights := map.heights
+	var hw := ParkMap.W + 1
+	var i := 0
+	var burg := cz < ParkMap.FAIR_Z0 and cx < ParkMap.PARK_X0
+	for z in nz + 1:
+		var vz := cz + z
+		var up := maxi(vz - 1, 0) * hw
+		var down := mini(vz + 1, ParkMap.H) * hw
+		for x in nx + 1:
+			var vx := cx + x
+			var here := vz * hw + vx
+			verts[i] = Vector3(ParkMap.ORIGIN.x + vx, heights[here], ParkMap.ORIGIN.y + vz)
+			normals[i] = Vector3(heights[here - (1 if vx > 0 else 0)] - heights[here + (1 if vx < ParkMap.W else 0)], 2.0,
+				heights[up + vx] - heights[down + vx]).normalized()
+			if burg:
+				var p := Vector2(verts[i].x, verts[i].z)
+				var rise := BurgLayout.crag(p)
+				if rise != 0.0:
+					verts[i].y += rise
+					normals[i] = (normals[i] / normals[i].y - Vector3(BurgLayout.crag(p + Vector2(1, 0)) - BurgLayout.crag(p - Vector2(1, 0)), 0,
+						BurgLayout.crag(p + Vector2(0, 1)) - BurgLayout.crag(p - Vector2(0, 1))) * 0.5).normalized()
+			var c := z * cw + x
+			var bare := Color(0, 0, 0, 0)
+			var grain := Vector2.ZERO
+			var n := 0
+			for k: int in [c, c + 1, c + cw, c + cw + 1]:
+				if cols[k].a < 0.5:
+					bare += cols[k]
+					grain += grains[k]
+					n += 1
+			if n == 0:
+				bare = soil
+				grain = Vector2(0.0, 1.0)
 			else:
-				_tri(verts, normals, colors, p00, p01, p10, col)
-				_tri(verts, normals, colors, p10, p01, p11, col)
+				bare /= n
+				grain /= n
+			bare.a = 1.0 - n * 0.25
+			colors[i] = bare
+			uvs[i] = grain
+			i += 1
+	var indices := PackedInt32Array()
+	indices.resize(nx * nz * 6)
+	i = 0
+	for z in nz:
+		for x in nx:
+			var a := z * (nx + 1) + x
+			var b := a + 1
+			var c := a + nx + 1
+			var d := c + 1
+			# Alternate the diagonal for a less regular surface (clockwise from above).
+			if (cx + x + cz + z) % 2 == 0:
+				indices[i] = a; indices[i + 1] = b; indices[i + 2] = d
+				indices[i + 3] = a; indices[i + 4] = d; indices[i + 5] = c
+			else:
+				indices[i] = a; indices[i + 1] = b; indices[i + 2] = c
+				indices[i + 3] = b; indices[i + 4] = d; indices[i + 5] = c
+			i += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, Materials.get_material("ground"))
 	return mesh
+
+
+## The kind a cell is drawn as: under the smooth path surfaces the ground beside them.
+func _shown_kind(x: int, z: int, kind: int) -> int:
+	var under := _under_ribbon(x, z, kind)
+	if under < 0:
+		return kind
+	if under == ParkMap.Ground.GRASS and z >= ParkMap.COAST_Z0 and ParkMap.ORIGIN.y + z > CoastLayout.PROMENADE_Z + 3.0:
+		return ParkMap.Ground.SAND
+	return under
+
+
+## Linear colour of a cell; alpha 1: grass (its colour comes from the season's palette).
+func _cell_colour(x: int, z: int, kind: int) -> Color:
+	if _linear.is_empty():
+		for k: int in GROUND_COLORS:
+			var c: Color = GROUND_COLORS[k].srgb_to_linear()
+			c.a = 1.0 if k == ParkMap.Ground.GRASS else 0.0
+			_linear[k] = c
+	if z >= ParkMap.COAST_Z0 and kind != ParkMap.Ground.GRASS:
+		if kind == ParkMap.Ground.SAND:
+			var dune := CoastLayout.dune(ParkMap.cell_center(Vector2i(x, z)))
+			return _sheer(COAST_SAND.srgb_to_linear().lerp(DUNE_GRASS.srgb_to_linear(), clampf(dune * 1.4, 0.0, 0.8)))
+		if kind == ParkMap.Ground.WATER or kind == ParkMap.Ground.BRIDGE:
+			var depth := ParkLayout.WATER_Y - map.heights[z * (ParkMap.W + 1) + x]
+			return _sheer(COAST_SAND.srgb_to_linear().lerp(SEA_BED.srgb_to_linear(), clampf(depth * 4.0, 0.0, 1.0))
+				.lerp(SEA_DEEP.srgb_to_linear(), clampf((depth - 0.5) / 3.0, 0.0, 1.0)))
+	return _linear.get(kind, _linear[ParkMap.Ground.PLAZA])
+
+
+static var _linear := {}   # ground kind -> linear colour
+
+
+static func _sheer(c: Color) -> Color:
+	c.a = 0.0
+	return c
 
 
 ## A path cell that the smooth path surface covers: drawn as grass (or as the ground of an area
@@ -134,27 +225,6 @@ func _under_ribbon(x: int, z: int, kind: int) -> int:
 		if area["ground"] != "grass" and ParkMap.in_rect(p, area["pos"], area["size"] + Vector2(2, 2), area["rot"]):
 			return -1    # keep gravel and dirt yards whole where a path runs into them
 	return ParkMap.Ground.GRASS if not _skip_path_point(p) else -1
-
-
-func _v(x: int, z: int) -> Vector3:
-	return Vector3(ParkMap.ORIGIN.x + x, map.heights[z * (ParkMap.W + 1) + x], ParkMap.ORIGIN.y + z)
-
-
-## Appends a triangle given counter-clockwise from above (emitted clockwise for Godot).
-static func _tri(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
-		a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
-	var n := (b - a).cross(c - a).normalized()
-	if n.y < 0.0:
-		n = -n
-		var t := b
-		b = c
-		c = t
-	verts.append(a)
-	verts.append(c)
-	verts.append(b)
-	for i in 3:
-		normals.append(n)
-		colors.append(col)
 
 
 func _water() -> Node3D:
@@ -469,7 +539,7 @@ func _surroundings() -> Node3D:
 	_split(kits, "paved", ce, hi.y, hi.x + walk, hi.y + walk, 0.02, pave, 1)
 	_split(kits, "paved", fl - walk, edge, fl, hi.y, 0.02, pave, 2)
 	_split(kits, "paved", hi.x, edge, hi.x + walk, hi.y, 0.02, pave, 2)
-	_split(kits, "solid", hi.x, lo.y - 40.0, hi.x + walk, edge, 0.02, forest)
+	_split(kits, "solid", hi.x, lo.y - 40.0, hi.x + walk, edge, 0.02, forest, 3)
 	_split(kits, "asphalt", fl - outer, hi.y + walk, cw, hi.y + outer, 0.0, asphalt)
 	_split(kits, "asphalt", ce, hi.y + walk, hi.x + outer, hi.y + outer, 0.0, asphalt)
 	_split(kits, "asphalt", fl - outer, edge, fl - walk, hi.y + walk, 0.0, asphalt)
@@ -505,11 +575,11 @@ func _surroundings() -> Node3D:
 	_split(kits, "solid", -far, edge, fl - outer, hi.y + outer, 0.02, city)
 	_split(kits, "solid", hi.x + outer, edge, far, hi.y + outer, 0.02, city)
 	# West of the Nordwald lies the Ritterburg (its own ground, BurgBackdrop until it is loaded).
-	_split(kits, "solid", -far, -far, ParkLayout.BURG_MIN.x, edge, 0.02, forest)
-	_split(kits, "solid", ParkLayout.BURG_MIN.x, -far, lo.x, ParkLayout.BURG_MIN.y, 0.02, forest)
-	_split(kits, "solid", hi.x + outer, -far, far, edge, 0.02, forest)
-	_split(kits, "solid", lo.x, -far, hi.x + outer, lo.y - 40.0, 0.02, forest)
-	_split(kits, "solid", lo.x, lo.y - 40.0, hi.x, lo.y, 0.02, forest)
+	_split(kits, "solid", -far, -far, ParkLayout.BURG_MIN.x, edge, 0.02, forest, 3)
+	_split(kits, "solid", ParkLayout.BURG_MIN.x, -far, lo.x, ParkLayout.BURG_MIN.y, 0.02, forest, 3)
+	_split(kits, "solid", hi.x + outer, -far, far, edge, 0.02, forest, 3)
+	_split(kits, "solid", lo.x, -far, hi.x + outer, lo.y - 40.0, 0.02, forest, 3)
+	_split(kits, "solid", lo.x, lo.y - 40.0, hi.x, lo.y, 0.02, forest, 3)
 	var mi := MeshInstance3D.new()
 	mi.name = "Surroundings"
 	mi.mesh = west.commit()
@@ -526,7 +596,7 @@ var _east_surroundings: MeshInstance3D
 
 
 ## A rectangle cut at the park's east fence: the west part into kits[0], the east part into
-## kits[1]. uv: 0 none, 1 pavers along x, 2 pavers along z.
+## kits[1]. uv: 0 none, 1 pavers along x, 2 pavers along z, 3 woods to the horizon (rock.gdshader).
 static func _split(kits: Array, surface: String, x0: float, z0: float, x1: float, z1: float, y: float, col: Color, uv := 0) -> void:
 	var cut := ParkLayout.CITY_EDGE
 	var parts := [[x0, minf(x1, cut), kits[0]], [maxf(x0, cut), x1, kits[1]]]
@@ -536,8 +606,8 @@ static func _split(kits: Array, surface: String, x0: float, z0: float, x1: float
 		if b - a < 0.01:
 			continue
 		var kit: MeshKit = part[2]
-		kit.use(surface)
-		if uv == 0:
+		kit.use("rock" if uv == 3 else surface, 0.0 if uv == 3 else -1.0)
+		if uv == 0 or uv == 3:
 			ground_rect(kit, a, z0, b, z1, y, col)
 		else:
 			ground_rect_uv(kit, a, z0, b, z1, y, col, uv == 1)

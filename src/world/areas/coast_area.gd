@@ -42,6 +42,7 @@ func _build() -> void:
 	builder.build_ground()
 	await step(0.45, "Baue die Seebrücke …")
 	builder.build_props()
+	world.land.refresh(world.map, ParkMap.PARK_X0, ParkMap.CITY_X0, ParkMap.COAST_Z0, ParkMap.H)
 	await step(0.7, "Stelle die Strandkörbe auf …")
 	world.map.build_coast_navigation()
 	MapImage.add_coast(world.map)

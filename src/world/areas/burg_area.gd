@@ -41,6 +41,7 @@ func _build() -> void:
 	builder.build_ground()
 	await step(0.45, "Mauere die Burg …")
 	builder.build_props()
+	world.land.refresh(world.map, 0, ParkMap.PARK_X0, 0, ParkMap.FAIR_Z0)
 	await step(0.7, "Plane die Marktpfade …")
 	world.map.build_burg_navigation()
 	MapImage.add_burg(world.map, world.burg_trees)

@@ -4,7 +4,7 @@
 // Usage: node shots.cjs <playwright-module-dir> <base-url> <out-dir> [preset | perf | scenario:<file>[:<test>] ...]
 // Presets with a `budget` are draw-call checks: the game prints its draw calls (autotest=1) and
 // the preset fails above the budget. `perf` runs all of them (scripts/web_test.sh perf). Budgets
-// are the measured values (Oct 2026, seed=1; runs differ by up to ±4) plus ~4 %: lower them when
+// are the measured values (Dec 2026, quality=medium, seed=1; runs differ by up to ±4) plus ~4 %: lower them when
 // a change saves draw calls, raise them only on purpose.
 // scenario:<file> runs a scenario file (tests/scenarios, needs the WebTests export) in a
 // phone-sized window with touch and saves a screenshot whenever the test calls shot().
@@ -14,6 +14,9 @@ const base = process.argv[3];
 const out = process.argv[4];
 const PRESETS = {
   title: { q: 'time=10&season=1&weather=0', wait: 9000 },
+  // The levels phones do not start with: slow phones (one pass of light, disc shadows), PCs (mirrors, glow, contact shadows).
+  quality_low: { q: 'time=10&season=2&weather=0&freeze=1&quality=low&cam=30,6,34,45,0,6', wait: 9000 },
+  quality_high: { q: 'time=20.8&season=1&weather=0&freeze=1&quality=high&cam=30,6,34,45,0,6', wait: 14000 },
   overview: { q: 'time=11&season=1&weather=0&freeze=1&cam=-10,60,95,10,0,0', wait: 8000 },
   pond: { q: 'time=10&season=0&weather=0&freeze=1&cam=30,12,40,45,0,6', wait: 8000 },
   pavilion: { q: 'time=16&season=1&weather=0&freeze=1&cam=-20,4,-38,-24,2.5,-52', wait: 8000 },
@@ -172,17 +175,17 @@ const PRESETS = {
   ride_bumper: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-322,4&minigame=bumper', wait: 24000 },
   ride_coaster: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-344,-47&minigame=ride_coaster', wait: 30000 },
   ride_chain: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-310,-18&minigame=ride_chain', wait: 34000 },
-  perf_park: { q: 'time=14&season=1&weather=0&control=jens&autotest=1&seed=1', wait: 16000, budget: 500 },   // 492 with the herbs (Oct 2026)
-  perf_fair_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 425 },
-  perf_fair_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 425 },
-  perf_burg_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 535 },   // 511–526 since the rounder people (Oct 2026): who is in view varies
-  perf_burg_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 400 },   // 385 with the herbs, 393 with the sea on the horizon (Möwenbucht)
-  perf_coast_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 360 },   // 342 when it was built (Oct 2026)
-  perf_coast_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 360 },
-  perf_city: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=212,-40&autotest=1&seed=1', wait: 32000, budget: 300 },
-  perf_city_south: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=283,30&autotest=1&seed=1', wait: 32000, budget: 190 },
+  perf_park: { q: 'time=14&season=1&weather=0&control=jens&autotest=1&seed=1', wait: 16000, budget: 365 },
+  perf_fair_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 295 },
+  perf_fair_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 295 },
+  perf_burg_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 392 },
+  perf_burg_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 332 },
+  perf_coast_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 325 },
+  perf_coast_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 330 },
+  perf_city: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=212,-40&autotest=1&seed=1', wait: 32000, budget: 318 },
+  perf_city_south: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=283,30&autotest=1&seed=1', wait: 32000, budget: 206 },
   // On the Kastanienallee the view runs down the whole town both ways (308 when it was added).
-  perf_city_allee: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=432,-40&autotest=1&seed=1', wait: 32000, budget: 315 },
+  perf_city_allee: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=432,-40&autotest=1&seed=1', wait: 32000, budget: 322 },
   booth_cans: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-210,3&minigame=booth_cans', wait: 24000 },
   booth_ducks: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-210,3&minigame=booth_ducks', wait: 24000 },
   booth_rings: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-210,3&minigame=booth_rings', wait: 24000 },
@@ -216,7 +219,7 @@ const PRESETS = {
   pg_top: { q: 'time=12&season=1&weather=0&freeze=1&cam=-37,48,104,-37,0,70', wait: 9000 },
   pg_overview: { q: 'time=12&season=1&weather=0&freeze=1&cam=-38,11,98,-38,0,68', wait: 9000 },
   pg_entrance: { q: 'time=11&season=1&weather=0&freeze=1&cam=-40.5,2.3,43.2,-41.5,1.5,50', wait: 9000 },
-  perf_playground: { q: 'time=14&season=1&weather=0&control=jens&at=-38,55&autotest=1&seed=1', wait: 16000, budget: 315 },
+  perf_playground: { q: 'time=14&season=1&weather=0&control=jens&at=-38,55&autotest=1&seed=1', wait: 16000, budget: 200 },
   pg_swings: { q: 'time=11&season=1&weather=0&freeze=1&cam=-42,2.8,63.5,-50,1.2,63.5', wait: 9000 },
   pg_nest: { q: 'time=11&season=1&weather=0&freeze=1&cam=-42.5,2.4,86,-47,1.3,82.8', wait: 9000 },
   pg_seesaw_carousel: { q: 'time=11&season=1&weather=0&freeze=1&cam=-38.5,2.6,74,-38.5,0.6,68.5', wait: 9000 },
@@ -309,21 +312,33 @@ async function runScenario(browser, spec) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     const errors = [];
     let drawCalls = -1;
+    // The game says when the park and the areas a preset asks for are there; `wait` counts from a
+    // start of about 6 s, so what comes on top is time for the scene to settle.
+    const awaited = new Set(['READY', ...['city', 'fair', 'burg', 'coast'].filter(a => new RegExp(`(^|&)${a}=1`).test(p.q)).map(a => a.toUpperCase())]);
     page.on('console', m => {
       const t = m.text();
-      if (/ERROR|SCRIPT ERROR/.test(t)) errors.push(t);
+      if (/ERROR|SCRIPT ERROR|GL_INVALID|INVALID_OPERATION/.test(t)) errors.push(t);
+      const there = t.match(/^BANKFREI (\w+)/);
+      if (there) {
+        awaited.delete(there[1]);
+        console.log('  ' + t);
+      }
       if (t.startsWith('AUTOTEST')) {
         console.log('  ' + t);
         drawCalls = Number((t.match(/draw_calls=(\d+)/) || [])[1] ?? -1);
       }
     });
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-    await page.goto(`${base}/index.html?${p.q}`);
+    // Medium is what phones get; the software renderer takes seconds per frame for high.
+    await page.goto(`${base}/index.html?${p.q}${/(^|&)quality=/.test(p.q) ? '' : '&quality=medium'}`);
     // Wait until the game reports it is running, then let it settle.
     try {
       await page.waitForFunction(() => document.title !== '' && !document.querySelector('#status')?.offsetParent, null, { timeout: 120000 });
     } catch (e) { errors.push('timeout waiting for start'); }
-    await page.waitForTimeout(p.wait);
+    const t0 = Date.now();
+    while (awaited.size && Date.now() - t0 < 240000) await page.waitForTimeout(250);
+    if (awaited.size) errors.push('never loaded: ' + [...awaited].join(', '));
+    await page.waitForTimeout(Math.max(3500, p.wait - 6000));
     await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 120000 });   // software rendering can be slow
     if (p.budget) {
       if (drawCalls < 0) errors.push('no AUTOTEST line with draw calls');

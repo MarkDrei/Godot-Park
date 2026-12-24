@@ -41,6 +41,7 @@ func _build() -> void:
 	builder.build_ground()
 	await step(0.45, "Baue das Riesenrad auf …")
 	builder.build_props()
+	world.land.refresh(world.map, 0, ParkMap.PARK_X0, ParkMap.FAIR_Z0, ParkMap.COAST_Z0)
 	await step(0.7, "Plane die Wege …")
 	world.map.build_fair_navigation()
 	MapImage.add_fair(world.map, world.fair_trees)

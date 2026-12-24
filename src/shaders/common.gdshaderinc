@@ -1,7 +1,13 @@
-// Shared helpers for the park shaders.
+// Shared by the world's shaders: global values of season and weather, noise, snow and wetness.
 global uniform float snow_amount;
 global uniform float wetness;
 global uniform float night_amount;
+global uniform float year;      // season (spring 0) plus its progress, 0..4
+global uniform vec4 grade;      // exposure, saturation, strength of cloud shadows, detail level (0 low, 1 medium, 2 high)
+global uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;    // tools/textures: R soft, G billows, B cells, A white
+global uniform sampler2D detail_tex : repeat_enable, filter_linear_mipmap;   // R grass, G pebbles, B soil, A plaster and stone
+
+const vec3 SNOW = vec3(0.80, 0.86, 0.95);
 
 float hash13(vec3 p) {
 	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -19,13 +25,21 @@ float value_noise(vec2 p) {
 			mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-vec3 apply_snow(vec3 c, float up, float factor) {
-	float s = smoothstep(0.45, 0.85, up) * snow_amount * factor;
-	return mix(c, vec3(0.86, 0.9, 0.97), s);
+// Soft clouds of noise with features of about `size` metres, 0..1.
+float soft_noise(vec2 p, float size) {
+	return texture(noise_tex, p / (size * 4.0)).r;
+}
+
+// Snow lies on what faces up, thinning out on slopes with a ragged edge; `p` is any position on
+// the surface (metres).
+vec3 apply_snow(vec3 c, float up, float factor, vec2 p) {
+	float ragged = texture(noise_tex, p * 0.37).r - 0.5;
+	float s = smoothstep(0.5, 0.72, up + ragged * 0.35 - (1.0 - snow_amount) * 0.35) * step(0.02, snow_amount) * factor;
+	return mix(c, SNOW, s);
 }
 
 vec3 apply_wet(vec3 c) {
-	return c * (1.0 - wetness * 0.3);
+	return c * (1.0 - wetness * 0.38);
 }
 
 // Hash without sin(), stable for large coordinates (path lengths, world metres).
@@ -64,14 +78,4 @@ float pebbles(vec2 p, float scale, float density, out float shade) {
 	shade = hash_cell(cell + 7.1);
 	float aa = max(fwidth(d), 1e-4);
 	return h < density ? 1.0 - smoothstep(r - aa, r + aa, d) : 0.0;
-}
-
-
-// Sky and ground as seen in a mirror direction (world space), dimmed at night: the web
-// renderer has no reflection probes, so shiny finishes (fair lacquer, car paint) add this.
-vec3 sky_env(vec3 r) {
-	vec3 horizon = vec3(0.78, 0.84, 0.9);
-	vec3 sky = mix(horizon, vec3(0.36, 0.55, 0.86), smoothstep(0.0, 0.7, r.y));
-	vec3 ground = mix(horizon * 0.55, vec3(0.2, 0.3, 0.16), smoothstep(0.0, -0.4, r.y));
-	return (r.y > 0.0 ? sky : ground) * (1.0 - night_amount * 0.9);
 }

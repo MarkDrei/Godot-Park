@@ -261,6 +261,8 @@ static func carousel_top() -> Mesh:
 static func carousel_horse(col: Color) -> Mesh:
 	return cached("horse_%s" % col.to_html(), func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("lacquer")   # one surface: there are many of these
 		var mane := col.darkened(0.45)
 		kit.sphere(Vector3(0, 1.0, 0), Vector3(0.24, 0.26, 0.62), col, 3, 6)
@@ -499,6 +501,8 @@ static func coaster_station() -> Mesh:
 static func coaster_car(col: Color, front := false) -> Mesh:
 	return cached("coaster_car_%s_%s" % [col.to_html(), front], func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("lacquer")   # one surface: there are many of these
 		kit.box(Vector3(0, 0.35, 0), Vector3(1.3, 0.5, 1.7), col)
 		kit.box(Vector3(0, 0.45, 0), Vector3(1.32, 0.04, 1.72), GOLD)
@@ -1337,6 +1341,8 @@ static func magic_stage() -> Mesh:
 static func fortune_tent() -> Mesh:
 	return cached("fortune_tent", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var col := Color("5b2a7a")
 		var n := 12
 		for i in n:
@@ -1455,7 +1461,6 @@ static func rose_arbour() -> Mesh:
 			kit.beam(Vector3(-1.8, 2.65, z), Vector3(1.8, 2.65, z), Vector2(0.08, 0.1), wood)
 		kit.beam(Vector3(-1.5, 2.55, -1.1), Vector3(-1.5, 2.55, 1.1), Vector2(0.1, 0.12), wood)
 		kit.beam(Vector3(1.5, 2.55, -1.1), Vector3(1.5, 2.55, 1.1), Vector2(0.1, 0.12), wood)
-		kit.use("foliage")
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 77
 		for k in 26:
@@ -1463,7 +1468,7 @@ static func rose_arbour() -> Mesh:
 			if k < 10:
 				var side := -1.5 if k % 2 == 0 else 1.5
 				p = Vector3(side, rng.randf_range(0.4, 2.4), rng.randf_range(-1.0, 1.0))
-			kit.sphere(p, Vector3(0.35, 0.28, 0.35), Color("3f7a3a"), 2, 5, 0.2, k)
+			kit.add_mesh(NatureModels.leaf_ball("bush", Vector3(0.36, 0.28, 0.36), "ovate", 0.4, k % 3), Transform3D(Basis(Vector3.UP, k), p))
 		kit.use("solid")
 		for k in 30:
 			var p := Vector3(rng.randf_range(-1.9, 1.9), 2.8 + rng.randf_range(0.0, 0.2), rng.randf_range(-1.3, 1.3))
@@ -1493,6 +1498,8 @@ static func fair_sign() -> Mesh:
 static func ghost() -> Mesh:
 	return cached("ghost", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("glow")
 		var white := Color("e8f0ff")
 		kit.sphere(Vector3(0, 1.55, 0), Vector3(0.42, 0.48, 0.38), white, 4, 8)
@@ -1514,6 +1521,8 @@ static func ghost() -> Mesh:
 static func rabbit() -> Mesh:
 	return cached("rabbit", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var white := Color("f4f2ee")
 		kit.sphere(Vector3(0, 0.16, -0.04), Vector3(0.15, 0.15, 0.19), white, 3, 7)
 		kit.sphere(Vector3(0, 0.3, 0.1), Vector3(0.1, 0.1, 0.1), white, 3, 6)
@@ -1530,6 +1539,8 @@ static func rabbit() -> Mesh:
 static func teddy() -> Mesh:
 	return cached("teddy", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var brown := Color("a0703a")
 		kit.sphere(Vector3(0, 0.14, 0), Vector3(0.12, 0.14, 0.1), brown, 3, 7)
 		kit.sphere(Vector3(0, 0.33, 0), Vector3(0.09, 0.09, 0.09), brown, 3, 7)
@@ -1546,6 +1557,8 @@ static func teddy() -> Mesh:
 static func golden_duck() -> Mesh:
 	return cached("golden_duck", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("glow")
 		var gold := Color("f0c040")
 		kit.sphere(Vector3(0, 0.07, 0), Vector3(0.11, 0.08, 0.14), gold, 3, 6)

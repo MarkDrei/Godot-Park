@@ -18,6 +18,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 const VERSION := 3
 const DEFAULT_SETTINGS := {
 	"quality": "auto",       # auto | low | medium | high
+	"auto_rank": -1,         # what "auto" found for this device (GraphicsQuality), -1: not yet
+	"auto_ceiling": 99,      # … and what was too much for it
 	"volume": 0.8,
 	"music": 0.6,
 	"voice": 1.0,

@@ -563,6 +563,9 @@ func _settings() -> void:
 		var key: String = opt[0]
 		var b := UiTheme.button_node(opt[1], func() -> void:
 			GameState.settings["quality"] = key
+			if key == "auto":   # look for the right level again
+				GameState.settings["auto_rank"] = -1
+				GameState.settings["auto_ceiling"] = 99
 			game.apply_quality()
 			toast("Grafik: %s" % opt[1], "info"), 17)
 		q.add_child(b)
@@ -702,6 +705,7 @@ func show_loading(subtitle := "Ein Tag im Stadtpark") -> void:
 	if _modal != "loading":
 		_modal_under_loading = _modal   # the settings swap the areas (Game.apply_areas)
 	set_modal("loading")
+	get_viewport().disable_3d = true   # nobody sees the world behind it, and it slows the loading down
 
 
 func loading_progress(f: float, text: String) -> void:
@@ -710,10 +714,15 @@ func loading_progress(f: float, text: String) -> void:
 		_loading_text.text = text
 
 
+func is_loading() -> bool:
+	return _loading != null
+
+
 func hide_loading() -> void:
 	if _modal == "loading":
 		_modal = "pause" if _modal_under_loading == "pause" and _pause else ""
 	_modal_under_loading = ""
+	get_viewport().disable_3d = false
 	if _loading:
 		var tw := create_tween()
 		var node := _loading
@@ -728,8 +737,18 @@ func show_title(has_save: bool, on_continue: Callable, on_new: Callable) -> void
 	_title = Control.new()
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_title)
-	var shade := ColorRect.new()
-	shade.color = Color(0.05, 0.1, 0.08, 0.35)
+	# A soft shade behind the menu on the left; the park stays in full light.
+	var shade := TextureRect.new()
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.03, 0.09, 0.07, 0.62), Color(0.03, 0.09, 0.07, 0.36), Color(0.03, 0.09, 0.07, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
+	var strip := GradientTexture2D.new()
+	strip.gradient = fade
+	strip.width = 256
+	strip.height = 4
+	shade.texture = strip
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_child(shade)

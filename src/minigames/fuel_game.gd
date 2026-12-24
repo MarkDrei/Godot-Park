@@ -53,6 +53,7 @@ func begin() -> void:
 	pump_label.outline_size = 14
 	pump_label.modulate = Color("9fe0a0")
 	pump_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	pump_label.no_depth_test = true   # a post of the canopy stands in front of it
 	pump_label.position = Vector3(pump.x, 2.6, pump.y)
 	world.add_child(pump_label)
 	look(Vector3(pump.x, 0, pump.y) + Vector3(c.pos2().x - pump.x, 0, c.pos2().y - pump.y).normalized() * 4.5 + Vector3(0, 2.4, 0),

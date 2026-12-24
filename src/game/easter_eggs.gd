@@ -90,6 +90,7 @@ func _place_gnomes() -> void:
 		var name: String = GNOMES[i]
 		var found := GameState.has_in_set("gnomes", id)
 		gnome_spots[id] = p
+		world.land.mow(Vector2(p.x, p.z), 1.4)
 		_spot(p, 1.8, "any", func(_a: Actor) -> String:
 			return "Gartenzwerg „%s“" % name if GameState.has_in_set("gnomes", id) else "Was ist das da?",
 			func(a: Actor) -> void: _find_gnome(a, id, name, mi))

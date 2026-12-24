@@ -131,6 +131,8 @@ static func _herb(world: World, root: Batch, item: String, i: int, p: Vector2) -
 	if item in ["elder", "rose_hip"]:
 		root.batcher.add(NatureModels.bush(i % 3, false), xf, true, 140.0)
 		world.map.add_obstacle_circle(p, 0.7, ParkMap.BLOCK_PEOPLE)
+	else:
+		world.land.mow(p, 1.2)
 	var mesh := NatureModels.bush_fruit(item) if item in ["elder", "rose_hip"] else NatureModels.herb(item)
 	var handle := root.batcher.add(mesh, xf, false, RANGE if not item in ["elder", "rose_hip"] else 90.0)
 	root.spots.append({"id": "herb_%s_%d" % [item, i], "kind": "herb", "item": item, "pos": Vector3(p.x, y + 0.03, p.y),

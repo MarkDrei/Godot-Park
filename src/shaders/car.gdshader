@@ -4,13 +4,16 @@
 // glass is a dark tinted mirror, chrome mirrors the sky in its own tint (sky_env: the web
 // renderer has no reflection probes).
 shader_type spatial;
-render_mode diffuse_lambert;
+render_mode ambient_light_disabled, fog_disabled;
 #include "res://src/shaders/common.gdshaderinc"
+#include "res://src/shaders/light.gdshaderinc"
 
-varying float v_up;
+varying vec3 v_n;
+varying vec3 v_world;
 
 void vertex() {
-	v_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+	v_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -18,31 +21,30 @@ void fragment() {
 	float a = COLOR.a;
 	vec3 r = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	float rough = 0.9;
-	float spec = 0.15;
+	float gloss = 20.0;
+	float shine = 0.02;
+	vec2 p = v_world.xz;
 	vec3 glint = vec3(0.0);
 	if (a > 0.9) {
-		rough = 0.22;
-		spec = 0.55;
+		gloss = 140.0;
+		shine = 0.9;
 		glint = sky_env(r) * mix(0.05, 0.55, fres);
-		c = apply_snow(c, v_up, 0.8);
+		c = apply_snow(c, v_n.y, 0.8, p);
 	} else if (a > 0.75) {
-		rough = 0.6;
 		glint = c * (0.15 + night_amount * 2.5);
 		c *= 0.6;
 	} else if (a > 0.5) {
-		rough = 0.08;
-		spec = 0.7;
+		gloss = 260.0;
+		shine = 1.6;
 		glint = sky_env(r) * mix(0.2, 0.85, fres);
-		c = apply_snow(c, v_up, 0.6);
+		c = apply_snow(c, v_n.y, 0.6, p);
 	} else if (a > 0.17) {
-		rough = 0.18;
-		spec = 0.8;
+		gloss = 110.0;
+		shine = 1.2;
 		glint = sky_env(r) * c * mix(0.6, 1.0, fres) + c * 0.05;
 		c *= 0.35;
 	}
-	ALBEDO = apply_wet(c);
-	ROUGHNESS = mix(rough, rough * 0.6, wetness);
-	SPECULAR = spec;
-	EMISSION = glint * (1.0 - smoothstep(0.45, 0.85, v_up) * snow_amount);
+	c = apply_wet(c);
+	glint *= 1.0 - smoothstep(0.45, 0.85, v_n.y) * snow_amount;
+	LIGHT_UP(c, v_n, v_world, 1.0, glint, vec4(0.12, gloss, shine, 0.0))
 }

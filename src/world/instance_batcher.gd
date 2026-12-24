@@ -2,12 +2,15 @@ class_name InstanceBatcher
 extends RefCounted
 ## Collects many copies of the same mesh and emits chunked MultiMeshInstance3Ds,
 ## so identical props/plants cost one draw call per chunk while staying cullable.
+## Trees (meshes of NatureModels.tree) go into a TreeField with two levels of detail.
 
 var chunk_size := 60.0
 var _groups := {}   # key -> {mesh, shadow, range, chunks: {Vector2i: Array[Transform3D]}, handles: {Vector2i: Array[int]}}
 var _next_handle := 0
 ## After build: handle -> [MultiMesh, index, Transform3D], to hide single instances (felled trees).
 var instances := {}
+var trees: TreeField                 # the trees among them, null without any
+var _tree_of := {}                   # handle -> index in `trees`
 
 
 func _init(size := 60.0) -> void:
@@ -16,6 +19,14 @@ func _init(size := 60.0) -> void:
 
 ## Adds an instance; returns a handle for set_instance_visible() after build().
 func add(mesh: Mesh, xform: Transform3D, shadow := true, visibility_end := 0.0) -> int:
+	if mesh.has_meta("tree"):
+		var what: Array = mesh.get_meta("tree")
+		if trees == null:
+			trees = TreeField.new()
+		_next_handle += 1
+		_tree_of[_next_handle] = trees.add(what[0], what[1], xform)
+		LandMaps.current.add_crown(what[0], Vector2(xform.origin.x, xform.origin.z), xform.basis.get_scale().x)
+		return _next_handle
 	var key := "%d_%s_%d" % [mesh.get_instance_id(), shadow, int(visibility_end)]
 	if not _groups.has(key):
 		_groups[key] = {"mesh": mesh, "shadow": shadow, "range": visibility_end, "chunks": {}, "handles": {}}
@@ -34,6 +45,10 @@ func build(parent: Node3D, name := "Batch") -> void:
 	var root := Node3D.new()
 	root.name = name
 	parent.add_child(root)
+	if trees:
+		trees.name = "TreeField"
+		trees.build()
+		root.add_child(trees)
 	for key: String in _groups:
 		var g: Dictionary = _groups[key]
 		for c: Vector2i in g["chunks"]:
@@ -58,6 +73,9 @@ func build(parent: Node3D, name := "Batch") -> void:
 
 
 func set_instance_visible(handle: int, on: bool) -> void:
+	if _tree_of.has(handle):
+		trees.set_tree_visible(_tree_of[handle], on)
+		return
 	var e: Array = instances.get(handle, [])
 	if e.is_empty():
 		return

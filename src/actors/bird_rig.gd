@@ -44,7 +44,7 @@ func build(preset: String) -> void:
 	var body_y := leg + sz * 0.45
 	var owl: bool = p.get("owl", false)
 	height = body_y + sz * 0.5 + nk + sz * 0.4
-	var rb := RigBuilder.new()
+	var rb := RigBuilder.new("fur", 1.7)
 	rb.bone("root", "", Vector3.ZERO)
 	rb.bone("body", "root", Vector3(0, body_y, 0))
 	var neck_p := Vector3(0, body_y + sz * 0.25, sz * 0.45) if not owl else Vector3(0, body_y + sz * 0.45, 0)

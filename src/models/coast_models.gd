@@ -24,6 +24,7 @@ const GLASS := Color("ffe7a8")
 ## water line, World bobs it 3 cm): the floorboards stay above the water, the boat dry inside.
 const BOAT_KEEL := {"rowboat": -0.06, "pedalo": -0.1}
 const BOAT_SOLE := {"rowboat": 0.24, "pedalo": 0.26}
+const OARLOCK_Z := -0.24        # the rower on the middle thwart (z 0.15) has the handles before them
 const STRIPES := [Color("2f6fb0"), Color("c8352e"), Color("2e9a6a"), Color("e0a32e"), Color("7a4a9a")]
 
 
@@ -100,7 +101,7 @@ static func _hull(kit: MeshKit, length: float, beam: float, depth: float, col: C
 		var z1: float = (stations[i + 1][0] as Vector3).z
 		if w0 <= 0.0 and w1 <= 0.0:
 			continue
-		kit.quad(Vector3(-w0, sole, z0), Vector3(w0, sole, z0), Vector3(w1, sole, z1), Vector3(-w1, sole, z1), sole_col)
+		kit.quad(Vector3(-w0, sole, z0), Vector3(-w1, sole, z1), Vector3(w1, sole, z1), Vector3(w0, sole, z0), sole_col)   # seen from above
 	for k in 5:
 		kit.box(Vector3(-0.3 + k * 0.15, sole + 0.005, -length * 0.08), Vector3(0.015, 0.01, length * 0.6), sole_col.darkened(0.25))
 
@@ -123,11 +124,10 @@ static func boat(kind: String, col: Color) -> Mesh:
 		if kind == "rowboat":
 			kit.translate(Vector3(0, BOAT_KEEL[kind], 0))
 			_hull(kit, 3.4, 1.3, 0.62, col, WOOD_LIGHT, 1.0, BOAT_SOLE[kind], WOOD)
-			for z: float in [-0.95, 0.15]:
-				kit.box(Vector3(0, 0.46, z), Vector3(1.18, 0.05, 0.26), WOOD_DARK)
-			kit.box(Vector3(0, 0.48, -1.42), Vector3(0.8, 0.05, 0.28), WOOD_DARK)
+			for thwart: Array in [[-0.95, 1.0], [0.15, 1.16], [-1.42, 0.82]]:   # as wide as the hull there
+				kit.box(Vector3(0, 0.46, thwart[0]), Vector3(thwart[1], 0.05, 0.26), WOOD_DARK)
 			for side: float in [-1.0, 1.0]:
-				kit.cylinder(Vector3(side * 0.63, 0.62, 0.15), 0.12, 0.025, 0.025, 4, IRON)
+				kit.cylinder(Vector3(side * 0.63, 0.62, OARLOCK_Z), 0.12, 0.025, 0.025, 4, IRON)
 			kit.pop()
 		else:
 			kit.translate(Vector3(0, BOAT_KEEL[kind], 0))
@@ -138,17 +138,24 @@ static func boat(kind: String, col: Color) -> Mesh:
 				kit.box(Vector3(side, 0.7, -0.5), Vector3(0.5, 0.5, 0.08), Color("3a7ab8"))
 			kit.box(Vector3(0, 0.55, -1.0), Vector3(0.5, 0.5, 0.55), WHITE)
 			# The swan's neck and head at the bow.
-			var neck := [Vector3(0, 0.55, 1.05), Vector3(0, 0.95, 1.2), Vector3(0, 1.3, 1.12), Vector3(0, 1.52, 1.2)]
+			kit.smooth = true
+			kit.detail = 1.7
+			var neck: Array[Vector3] = [Vector3(0, 0.45, 0.98), Vector3(0, 0.72, 1.16), Vector3(0, 0.98, 1.22), Vector3(0, 1.22, 1.15), Vector3(0, 1.42, 1.1), Vector3(0, 1.57, 1.18)]
 			for i in neck.size() - 1:
-				kit.rod(neck[i], neck[i + 1], 0.13 - i * 0.025, 0.11 - i * 0.025, 6, WHITE)
-			kit.sphere(Vector3(0, 1.58, 1.26), Vector3(0.13, 0.12, 0.17), WHITE, 3, 6)
-			kit.rod(Vector3(0, 1.56, 1.38), Vector3(0, 1.52, 1.55), 0.05, 0.02, 5, Color("e88a2a"))
+				kit.rod(neck[i], neck[i + 1], 0.17 - i * 0.018, 0.152 - i * 0.018, 8, WHITE, false)
+				kit.sphere(neck[i + 1], Vector3.ONE * (0.152 - i * 0.018), WHITE, 4, 8)
+			kit.sphere(Vector3(0, 1.6, 1.27), Vector3(0.12, 0.115, 0.17), WHITE, 5, 9)
+			kit.sphere(Vector3(0, 1.575, 1.42), Vector3(0.06, 0.05, 0.07), Color("22242a"), 4, 7)
+			kit.rod(Vector3(0, 1.57, 1.42), Vector3(0, 1.52, 1.62), 0.052, 0.022, 7, Color("f08a28"))
 			for side: float in [-1.0, 1.0]:
-				kit.sphere(Vector3(side * 0.1, 1.62, 1.32), Vector3(0.025, 0.025, 0.025), Color("1a1a1a"), 2, 4)
-				# Folded wings along the sides.
-				kit.push(Transform3D(Basis(Vector3.UP, side * 0.08), Vector3(side * 0.74, 0.62, -0.1)))
-				kit.box(Vector3.ZERO, Vector3(0.08, 0.22, 1.5), Color("eef0f2"))
-				kit.pop()
+				kit.sphere(Vector3(side * 0.095, 1.64, 1.33), Vector3(0.022, 0.026, 0.022), Color("16161a"), 4, 7)
+				# Folded wings along the sides: three rows of feathers.
+				for row in 3:
+					kit.push(Transform3D(Basis.from_euler(Vector3(0.1 + row * 0.05, side * 0.06, 0)), Vector3(side * (0.79 - row * 0.012), 0.52 + row * 0.12, -0.02 - row * 0.1)))
+					kit.sphere(Vector3.ZERO, Vector3(0.055, 0.13, 0.78 - row * 0.1), WHITE if row % 2 == 0 else Color("e6ebef"), 5, 9)
+					kit.pop()
+			kit.smooth = false
+			kit.detail = 1.0
 			kit.pop()
 		return kit.commit())
 
@@ -160,7 +167,7 @@ static func boat_parts(boat: Node3D, kind: String) -> Array[Node3D]:
 	if kind == "rowboat":
 		for side: float in [-1.0, 1.0]:
 			var pivot := Node3D.new()
-			pivot.position = Vector3(side * 0.63, 0.62, 0.15)
+			pivot.position = Vector3(side * 0.63, 0.62, OARLOCK_Z)
 			var mi := MeshInstance3D.new()
 			mi.mesh = oar()
 			mi.rotation.y = 0.0 if side > 0 else PI
@@ -194,7 +201,9 @@ static func move_boat_parts(parts: Array[Node3D], kind: String, stroke: float, a
 static func oar() -> Mesh:
 	return cached("oar", func() -> Mesh:
 		var kit := MeshKit.new()
-		kit.rod(Vector3(-0.7, 0.05, 0), Vector3(1.4, -0.25, 0), 0.03, 0.025, 5, WOOD_LIGHT)
+		kit.smooth = true
+		kit.rod(Vector3(-0.56, 0.05, 0), Vector3(1.4, -0.25, 0), 0.028, 0.025, 7, WOOD_LIGHT)
+		kit.rod(Vector3(-0.57, 0.052, 0), Vector3(-0.42, 0.03, 0), 0.034, 0.034, 7, WOOD_DARK)
 		kit.push(Transform3D(Basis(Vector3.FORWARD, 0.14), Vector3(1.7, -0.3, 0)))
 		kit.box(Vector3.ZERO, Vector3(0.6, 0.02, 0.16), WOOD_LIGHT)
 		kit.pop()
@@ -735,6 +744,8 @@ static func cutter() -> Mesh:
 static func buoy(v: int) -> Mesh:
 	return cached("buoy_%d" % v, func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var col: Color = [RED, Color("e8c02e"), RED, WHITE][v % 4]
 		kit.sphere(Vector3(0, 0.05, 0), Vector3(0.45, 0.4, 0.45), col, 3, 8)
 		kit.cylinder(Vector3(0, 0.3, 0), 0.7, 0.18, 0.1, 6, col.darkened(0.1))
@@ -807,17 +818,11 @@ static func sand_fence(length: float) -> Mesh:
 ## Marram grass on the dunes (a tall, pale tuft).
 static func beach_grass(v: int) -> Mesh:
 	return cached("beach_grass_%d" % v, func() -> Mesh:
-		var rng := NatureModels.seeded_rng(v + 4400)
-		var kit := MeshKit.new()
-		kit.use("grass")
-		var base := Color("a8b46a") if v % 2 == 0 else Color("98a85c")
-		for i in 14:
-			var a := rng.randf() * TAU
-			var off := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.3)
-			var h := rng.randf_range(0.5, 0.95)
-			var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.1, 0.35)
-			var side := Vector3(cos(a + PI / 2), 0, sin(a + PI / 2)) * 0.03
-			kit.tri(off - side, off + side, off + lean + Vector3(0, h, 0), base.lightened(rng.randf() * 0.2))
+		var kit := PlantKit.new("marram", v + 4400)
+		for i in 26:
+			var a := i * 2.39996 + kit.rng.randf()
+			var out := Vector3(cos(a), 0, sin(a))
+			kit.blade(out * kit.rng.randf_range(0.0, 0.26), kit.rng.randf_range(0.5, 1.0), 0.035, out * kit.rng.randf_range(0.12, 0.5))
 		return kit.commit())
 
 
@@ -827,8 +832,9 @@ static func rock(v: int) -> Mesh:
 		var rng := NatureModels.seeded_rng(v + 4500)
 		var kit := MeshKit.new()
 		var col: Color = [Color("b3aa9c"), Color("a39a8c"), Color("bfb6a6"), Color("9c958a")][v % 4]
-		kit.sphere(Vector3(0, 0.45, 0), Vector3(1.0, 0.75, 0.85), col, 3, 7, 0.28, rng.randi(), col.darkened(0.25))
-		kit.sphere(Vector3(rng.randf_range(-0.4, 0.4), 0.9, rng.randf_range(-0.3, 0.3)), Vector3(0.55, 0.4, 0.5), col.lightened(0.05), 2, 6, 0.25, rng.randi())
+		kit.use("rock")
+		kit.sphere(Vector3(0, 0.45, 0), Vector3(1.0, 0.75, 0.85), col, 5, 11, 0.16, rng.randi(), col.darkened(0.2))
+		kit.sphere(Vector3(rng.randf_range(-0.4, 0.4), 0.9, rng.randf_range(-0.3, 0.3)), Vector3(0.55, 0.4, 0.5), col.lightened(0.05), 4, 8, 0.16, rng.randi())
 		return kit.commit())
 
 
@@ -844,6 +850,8 @@ static func skipping_stone() -> Mesh:
 static func fish_roll() -> Mesh:
 	return cached("fish_roll", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.sphere(Vector3(0, 0.06, 0), Vector3(0.18, 0.07, 0.09), Color("d9a55c"), 3, 8)
 		kit.sphere(Vector3(0, 0.12, 0), Vector3(0.2, 0.03, 0.06), Color("b8c4cc"), 2, 8)
 		kit.sphere(Vector3(0, 0.17, 0), Vector3(0.17, 0.05, 0.085), Color("e0b070"), 3, 8)
@@ -856,6 +864,8 @@ static func fish_roll() -> Mesh:
 static func gull_mesh() -> Mesh:
 	return cached("gull_mesh", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.sphere(Vector3.ZERO, Vector3(0.12, 0.11, 0.28), WHITE, 3, 8)
 		kit.sphere(Vector3(0, 0.06, -0.26), Vector3(0.09, 0.09, 0.1), WHITE, 3, 7)
 		kit.rod(Vector3(0, 0.05, -0.34), Vector3(0, 0.03, -0.46), 0.03, 0.01, 5, Color("f2c230"))
@@ -908,19 +918,29 @@ static func driftwood(v: int) -> Mesh:
 static func seal(v: int) -> Mesh:
 	return cached("seal_%d" % v, func() -> Mesh:
 		var kit := MeshKit.new()
-		var col: Color = [Color("7a7268"), Color("8e8578"), Color("5f5a52")][v % 3]
-		kit.sphere(Vector3(0, 0.3, 0), Vector3(0.45, 0.32, 0.85), col, 4, 8)
-		kit.sphere(Vector3(0, 0.3, -0.85), Vector3(0.22, 0.18, 0.4), col, 3, 6)
-		kit.sphere(Vector3(0, 0.62, 0.8), Vector3(0.24, 0.24, 0.27), col.lightened(0.05), 3, 7)
-		kit.sphere(Vector3(0, 0.58, 1.05), Vector3(0.12, 0.1, 0.08), col.lightened(0.15), 2, 5)
+		kit.smooth = true
+		var col: Color = [Color("8a8276"), Color("a0978a"), Color("6e685f")][v % 3]
+		var rng := NatureModels.seeded_rng(v + 5200)
+		kit.sphere(Vector3(0, 0.3, 0), Vector3(0.45, 0.32, 0.85), col, 8, 14)
+		kit.sphere(Vector3(0, 0.27, -0.72), Vector3(0.26, 0.2, 0.52), col, 7, 12)
+		kit.sphere(Vector3(0, 0.46, 0.62), Vector3(0.29, 0.29, 0.36), col.lightened(0.03), 7, 12)   # the neck
+		kit.sphere(Vector3(0, 0.66, 0.86), Vector3(0.22, 0.21, 0.26), col.lightened(0.06), 8, 14)
+		kit.sphere(Vector3(0, 0.6, 1.07), Vector3(0.12, 0.09, 0.09), col.lightened(0.22), 6, 10)
+		kit.sphere(Vector3(0, 0.635, 1.15), Vector3(0.035, 0.025, 0.02), Color("1a1a1e"), 4, 8)
+		for i in 14:   # dark spots on the back
+			var a := rng.randf_range(-1.1, 1.1)
+			var z := rng.randf_range(-0.6, 0.55)
+			var r := sqrt(1.0 - pow(z / 0.86, 2.0))
+			kit.sphere(Vector3(sin(a) * 0.45 * r, 0.3 + cos(a) * 0.32 * r, z) * Vector3(0.985, 0.985, 1.0), Vector3(0.05, 0.025, 0.06), col.darkened(0.3), 3, 6)
 		for side: float in [-1.0, 1.0]:
-			kit.sphere(Vector3(side * 0.12, 0.7, 1.0), Vector3(0.04, 0.04, 0.03), Color("15151a"), 2, 4)
-			kit.push(Transform3D(Basis(Vector3.UP, side * 0.6), Vector3(side * 0.42, 0.12, 0.3)))
-			kit.box(Vector3.ZERO, Vector3(0.12, 0.05, 0.4), col.darkened(0.15))
+			kit.sphere(Vector3(side * 0.115, 0.725, 1.03), Vector3(0.036, 0.04, 0.03), Color("121216"), 5, 8)
+			for w in 3:   # whiskers
+				kit.rod(Vector3(side * 0.07, 0.59 - w * 0.02, 1.12), Vector3(side * 0.24, 0.6 - w * 0.05, 1.14), 0.004, 0.002, 3, Color("e8e2d6"), false)
+			kit.push(Transform3D(Basis(Vector3.UP, side * 0.6), Vector3(side * 0.46, 0.1, 0.34)))
+			kit.sphere(Vector3.ZERO, Vector3(0.1, 0.035, 0.26), col.darkened(0.18), 4, 8)
 			kit.pop()
-		for side: float in [-1.0, 1.0]:
-			kit.push(Transform3D(Basis(Vector3.UP, side * 0.5), Vector3(side * 0.18, 0.15, -1.25)))
-			kit.box(Vector3.ZERO, Vector3(0.28, 0.04, 0.3), col.darkened(0.15))
+			kit.push(Transform3D(Basis(Vector3.UP, side * -0.35), Vector3(side * 0.12, 0.2, -1.28)))
+			kit.sphere(Vector3.ZERO, Vector3(0.11, 0.035, 0.22), col.darkened(0.18), 4, 8)
 			kit.pop()
 		return kit.commit())
 
@@ -944,6 +964,8 @@ static func sandcastle(v: int) -> Mesh:
 static func bucket(v: int) -> Mesh:
 	return cached("bucket_%d" % v, func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var col: Color = [RED, BLUE, Color("e8c02e"), Color("2e9a6a")][v % 4]
 		kit.cylinder(Vector3.ZERO, 0.22, 0.1, 0.13, 8, col)
 		kit.torus(Vector3(0, 0.22, 0), 0.13, 0.012, 8, 3, col.darkened(0.2))

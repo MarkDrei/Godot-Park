@@ -746,5 +746,8 @@ func _flowers_and_grass() -> void:
 		if map.ground_at(p) != G.GRASS or map.path_dist_at(p) < 0.3:
 			continue
 		var s := rng.randf_range(0.9, 1.5)
-		var mesh := NatureModels.grass_tuft(rng.randi() % 4) if rng.randf() < 0.85 else NatureModels.flower(rng.randi() % 4)
-		small_batch.add(mesh, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, gy(p) - 0.02, p.y)), false, 45.0)
+		var bare := rng.randf() < 0.85   # only grass here, and that is GrassField's
+		var mesh := NatureModels.flower(rng.randi() % 4)
+		var yaw := rng.randf() * TAU
+		if not bare:
+			small_batch.add(mesh, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s)), Vector3(p.x, gy(p) - 0.02, p.y)), false, 45.0)

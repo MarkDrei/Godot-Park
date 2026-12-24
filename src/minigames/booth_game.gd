@@ -36,11 +36,22 @@ func begin() -> void:
 	_root = Node3D.new()
 	_root.name = "BoothGame_" + booth
 	add_child(_root)
+	_lamp()
 	_show_deco(false)
 	move_host_aside()
 	booth_begin()
 	var cam := camera()
 	look(cam[0], cam[1])
+
+
+## A warm lamp under the awning: the wares stand in the shade of the booth otherwise.
+func _lamp() -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.87, 0.68)
+	l.light_energy = 1.0
+	l.omni_range = 4.6
+	l.position = lp(0.3, 2.5, 0.9)
+	_root.add_child(l)
 
 
 ## [eye, target] of the camera: over the player's shoulder into the booth.

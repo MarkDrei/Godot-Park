@@ -335,6 +335,8 @@ static func lady_ghost() -> Mesh:
 static func cauldron() -> Mesh:
 	return cached("cauldron", func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		kit.use("solid")
 		for i in 3:
 			var a := TAU * i / 3
@@ -526,8 +528,11 @@ static func magician_corner() -> Mesh:
 		kit.cylinder(Vector3(0, 0.8, 0.3), 0.05, 0.6, 0.6, 10, Color("1e2a4a"))
 		kit.box(Vector3(0, 0.55, -0.9), Vector3(0.7, 1.1, 0.6), Color("3a2a1e"))
 		kit.box(Vector3(0, 1.5, -1.15), Vector3(0.7, 1.3, 0.12), Color("3a2a1e"))
+		kit.torus(Vector3(0, 0.88, 0.3), 0.13, 0.03, 12, 5, GOLD)
 		kit.use("glow")
-		kit.sphere(Vector3(0, 1.05, 0.3), Vector3(0.2, 0.2, 0.2), Color("9fd0ff"), 3, 7)
+		kit.smooth = true
+		kit.sphere(Vector3(0, 1.05, 0.3), Vector3(0.2, 0.2, 0.2), Color("9fd0ff"), 9, 18)
+		kit.smooth = false
 		for i in 7:
 			var x := -1.5 + i * 0.5
 			kit.box(Vector3(x, 2.4 - (i % 3) * 0.25, 1.2 - (i % 2) * 1.8), Vector3(0.14, 0.14, 0.03), GOLD)
@@ -550,9 +555,7 @@ static func torch(wall := false) -> Mesh:
 
 ## Flames of all torches in one mesh (shown at night, Burg.flames).
 static func flames_into(kit: MeshKit, p: Vector3) -> void:
-	kit.use("glow")
-	kit.cylinder(p + Vector3(0, -0.05, 0), 0.5, 0.13, 0.0, 5, FLAME)
-	kit.cylinder(p + Vector3(0, -0.02, 0), 0.32, 0.08, 0.0, 4, Color("fff1a8"))
+	kit.flame(p + Vector3(0, -0.12, 0), 0.42, 0.72, Color("ffa040"))
 
 
 ## A banner on a pole, `col` with a gold emblem.
@@ -606,6 +609,8 @@ static func secret_door() -> Mesh:
 static func armour(col: Color) -> Mesh:
 	return cached("armour_%s" % col.to_html(), func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.6
 		var steel := Color("b8bcc0")
 		kit.use("masonry")
 		kit.box(Vector3(0, 0.2, 0), Vector3(0.9, 0.4, 0.9), STONE_LIGHT)

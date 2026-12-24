@@ -13,7 +13,7 @@ const STEP := 6.0
 ## creek and ponds lie in the same plane).
 const FINE := Rect2(-140, 140, 280, 160)
 const FINE_STEP := 2.5
-const RING := Rect2(-240, 100, 480, 300)
+const RING := Rect2(-240, 100, 500, 300)
 const SEA := Rect2(-1140, 100, 2280, 1100)
 ## The cliff west of the bay and the harbour town east of it (beyond the area).
 const CLIFF := Rect2(-230, 118, 100, 100)
@@ -29,22 +29,24 @@ static func build(world: World) -> Node3D:
 	# Built round its middle, so its view range counts from there.
 	var mid_xz := (lo + hi) * 0.5
 	kit.push(Transform3D(Basis(), Vector3(-mid_xz.x, 0, -mid_xz.y)))
-	var nx := int((hi.x - lo.x) / STEP)
-	var nz := int((hi.y - lo.y) / STEP)
-	var grass := Color("7fa452")
-	var sand := Color("e0cc95")
+	var nx := ceili((hi.x - lo.x) / STEP)
+	var nz := ceili((hi.y - lo.y) / STEP)
 	for iz in nz:
 		for ix in nx:
 			var p00 := lo + Vector2(ix, iz) * STEP
-			var p11 := p00 + Vector2(STEP, STEP)
+			var p11 := (p00 + Vector2(STEP, STEP)).min(hi)   # right up to the neighbours' ground
 			var mid := (p00 + p11) * 0.5
-			if CoastLayout.land_dist(mid) < -STEP:
+			if CoastLayout.land_dist(mid) < -3.0 * STEP:   # the bed as far as one sees through the water
 				continue
 			var v := func(p: Vector2) -> Vector3: return Vector3(p.x, CoastLayout.height(p) - 0.12, p.y)
-			var col := grass if mid.y < CoastLayout.PROMENADE_Z else sand
+			var col := TerrainBuilder.COAST_SAND
 			if CoastLayout.in_rocks(mid):
+				kit.use("rock", 0.98)
 				col = CoastModels.STONE
+			else:
+				kit.use("ground", 1.0 if mid.y < CoastLayout.PROMENADE_Z else 0.0)
 			kit.quad(v.call(p00), v.call(Vector2(p00.x, p11.y)), v.call(p11), v.call(Vector2(p11.x, p00.y)), col)
+	kit.use("solid")
 	kit.box(Vector3(0, 0.05, CoastLayout.PROMENADE_Z), Vector3(250, 0.1, 5.0), Color("c4b79e"))
 	for st: Array in CoastBuilder.STANDS:
 		var p: Vector2 = st[1]
@@ -162,12 +164,16 @@ static func _cliff(centre: Vector2) -> Mesh:
 			var c: Vector3 = v.call(p11)
 			var d: Vector3 = v.call(Vector2(p11.x, p00.y))
 			var steep := absf(a.y - c.y) > 2.5 or absf(b.y - d.y) > 2.5
-			var col := CoastModels.STONE if steep or a.y < 0.3 else Color("789a4a")
-			kit.quad(a, b, c, d, col)
+			if steep or a.y < 0.3:
+				kit.use("rock", 0.98)
+			else:
+				kit.use("ground", 1.0)
+			kit.quad(a, b, c, d, CoastModels.STONE)
 	for i in 40:
 		var p := Vector2(rng.randf_range(CLIFF.position.x, CLIFF.end.x - 6.0), rng.randf_range(CLIFF.position.y + 20.0, CoastLayout.SEA_CLIFF_Z - 12.0))
 		var s := rng.randf_range(0.8, 1.2)
-		kit.add_mesh(NatureModels.tree("pine", rng.randi() % 3), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)),
+		rng.randi()
+		kit.add_mesh(NatureModels.tree("pine", 0, true), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)),
 			Vector3(p.x, cliff_h.call(p) - 0.1, p.y)))
 	kit.pop()
 	return kit.commit()

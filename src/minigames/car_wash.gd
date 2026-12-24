@@ -17,6 +17,7 @@ var t := 0.0
 var hits := 0
 var answered := false
 var brushes: Array[MeshInstance3D] = []
+var _light: OmniLight3D
 var _buttons_by_step: Array[Button] = []
 
 
@@ -49,7 +50,14 @@ func begin() -> void:
 	beat = -1
 	t = BEAT          # first beat right away
 	hits = 0
-	look(Vector3(199.5, 3.2, -128.0), Vector3(195.0, 0.8, -127.0))
+	# From outside the exit into the tunnel: the car comes through the brushes towards the camera.
+	look(Vector3(197.0, 2.4, -109.0), Vector3(194.9, 1.5, -122.0))
+	_light = OmniLight3D.new()
+	_light.light_color = Color(0.85, 0.94, 1.0)
+	_light.light_energy = 2.4
+	_light.omni_range = 11.0
+	_light.position = Vector3(195.0, 3.4, -122.0)
+	world.add_child(_light)
 	_buttons_by_step.clear()
 	for i in STEPS.size():
 		var b := add_button(STEPS[i], func() -> void: choose(i), 170)
@@ -57,15 +65,8 @@ func begin() -> void:
 	set_info("Drück im richtigen Moment, was gerade leuchtet (oder 1, 2, 3).")
 	for s: float in [-1.0, 1.0]:
 		var mi := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.5
-		cyl.bottom_radius = 0.5
-		cyl.height = 2.2
-		mi.mesh = cyl
-		mi.position = Vector3(195.0 + s * 1.9, 1.2, -127.0)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("2e86de")
-		mi.material_override = mat
+		mi.mesh = CityModels.wash_brush()
+		mi.position = Vector3(195.0 + s * 1.75, 0.1, -127.0 + s * 2.2)
 		world.add_child(mi)
 		brushes.append(mi)
 
@@ -144,6 +145,8 @@ func cleanup() -> void:
 	for b in brushes:
 		b.queue_free()
 	brushes.clear()
+	if is_instance_valid(_light):
+		_light.queue_free()
 	_buttons_by_step.clear()
 	if car and is_instance_valid(car):
 		car.place(EXIT, 0.0)

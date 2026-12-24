@@ -3,16 +3,25 @@ extends RefCounted
 ## Shared materials, keyed by MeshKit surface name.
 
 const SOLID := preload("res://src/shaders/solid.gdshader")
-const FOLIAGE := preload("res://src/shaders/foliage.gdshader")
+const PLANT := preload("res://src/shaders/plant.gdshader")
+const WILD_FLOWERS := preload("res://src/shaders/wild_flowers.gdshader")
 const GROUND := preload("res://src/shaders/ground.gdshader")
 const GLOW := preload("res://src/shaders/glow.gdshader")
 const WATER := preload("res://src/shaders/water.gdshader")
+const WATER_MIRROR := preload("res://src/shaders/water_mirror.gdshader")
 const SURFACE := preload("res://src/shaders/surface.gdshader")
+const WINDOW := preload("res://src/shaders/window.gdshader")
+const ROOF := preload("res://src/shaders/roof.gdshader")
+const ROCK := preload("res://src/shaders/rock.gdshader")
+const FLAME := preload("res://src/shaders/flame.gdshader")
 const FAIR := preload("res://src/shaders/fair.gdshader")
 const FAIR_LIGHTS := preload("res://src/shaders/fair_lights.gdshader")
 const CAR := preload("res://src/shaders/car.gdshader")
+const CHARACTER := preload("res://src/shaders/character.gdshader")
 const SEA := preload("res://src/shaders/sea.gdshader")
+const SEA_MIRROR := preload("res://src/shaders/sea_mirror.gdshader")
 const SURF := preload("res://src/shaders/surf.gdshader")
+const MARK := preload("res://src/shaders/mark.gdshader")
 ## Surface patterns of the surface shader (paths, curbs, bridges).
 const PATTERNS := ["paved", "gravel", "earth", "curb", "planks", "cobbles", "masonry", "rings", "bark", "asphalt"]
 ## Finishes of the fair shader (booths, rides): painted boards, canvas (flutters where the vertex
@@ -20,6 +29,15 @@ const PATTERNS := ["paved", "gravel", "earth", "curb", "planks", "cobbles", "mas
 const FAIR_FINISHES := ["boards", "canvas", "lacquer"]
 
 static var _cache := {}
+## High quality: water mirrors what stands around it (set_mirrors).
+static var _mirrors := false
+
+
+## Switches the water between the plain and the mirroring shaders.
+static func set_mirrors(on: bool) -> void:
+	_mirrors = on
+	(get_material("water") as ShaderMaterial).shader = WATER_MIRROR if on else WATER
+	(get_material("sea") as ShaderMaterial).shader = SEA_MIRROR if on else SEA
 
 
 static func get_material(name: String) -> Material:
@@ -29,20 +47,26 @@ static func get_material(name: String) -> Material:
 	match name:
 		"solid":
 			mat = _shader(SOLID)
+		"snow":
+			mat = _shader(SOLID, {"all_snow": true})
 		"nosnow":
 			mat = _shader(SOLID, {"snow_factor": 0.0})
-		"foliage":
-			mat = _shader(FOLIAGE, {"leaf_pattern": 1})
-		"cherry":
-			mat = _shader(FOLIAGE, {"blossoms": true, "leaf_pattern": 1})
-		"evergreen":
-			mat = _shader(FOLIAGE, {"deciduous": false, "seasonal": false, "sway": 0.5, "leaf_pattern": 2})
-		"grass":
-			mat = _shader(FOLIAGE, {"deciduous": false, "sway": 2.0, "grass_tinted": true})
-		"flower":
-			mat = _shader(FOLIAGE, {"deciduous": true, "seasonal": false, "sway": 2.0})
+		"plant":
+			mat = _shader(PLANT)
+		"wildflower":
+			mat = _shader(WILD_FLOWERS, {"placed": true, "flowers_tex": preload("res://assets/textures/flowers.png")})
 		"ground":
 			mat = _shader(GROUND)
+		"window":
+			mat = _shader(WINDOW)
+		"facade":
+			mat = _shader(WINDOW, {"facade": true})
+		"rock":
+			mat = _shader(ROCK)
+		"flame":
+			mat = _shader(FLAME)
+		"roof":
+			mat = _shader(ROOF)
 		"glow":
 			mat = _shader(GLOW)
 		"water":
@@ -56,22 +80,15 @@ static func get_material(name: String) -> Material:
 		"car":
 			mat = _shader(CAR)
 		"character":
-			# Light wraps round the body, a soft rim from behind.
-			var std := StandardMaterial3D.new()
-			std.vertex_color_use_as_albedo = true
-			std.roughness = 0.7
-			std.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-			std.rim_enabled = true
-			std.rim = 0.35
-			std.rim_tint = 0.6
-			mat = std
+			mat = _shader(CHARACTER)
+		"fur":
+			mat = _shader(CHARACTER, {"fur": 1.0})
 		"unshaded":
-			var un := StandardMaterial3D.new()
-			un.vertex_color_use_as_albedo = true
-			un.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat = un
+			mat = _shader(MARK)
 		_ when name in PATTERNS:
 			mat = _shader(SURFACE, {"pattern": PATTERNS.find(name)})
+			if name == "asphalt":
+				(mat as ShaderMaterial).set_shader_parameter("streets", _streets())
 		_ when name in FAIR_FINISHES:
 			mat = _shader(FAIR, {"pattern": FAIR_FINISHES.find(name)})
 		_:
@@ -79,6 +96,17 @@ static func get_material(name: String) -> Material:
 			mat = _shader(SOLID)
 	_cache[name] = mat
 	return mat
+
+
+## The town's streets for the tyre tracks in the snow (surface.gdshader).
+static func _streets() -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for s: Dictionary in CityLayout.X_STREETS:
+		out.append(Vector4(s["x"], 0.0, s.get("median", 0.0), CityLayout.lanes(s)))
+	for s: Dictionary in CityLayout.Z_STREETS:
+		out.append(Vector4(s["z"], 1.0, 0.0, 1.0))
+	out.resize(16)
+	return out
 
 
 static func _shader(shader: Shader, params := {}) -> ShaderMaterial:

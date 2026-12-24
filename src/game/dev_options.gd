@@ -14,6 +14,7 @@ extends RefCounted
 ##   burg=1 (loads the Ritterburg at the start; at= in it does it too)
 ##   coast=1 (loads the Möwenbucht at the start; at= in it does it too)
 ##   bake_map=<png path> (builds every area, saves the whole map image there and quits; scripts/bake_map.sh)
+##   gallery=<request file> (native screenshots on request, tests/gallery.gd, scripts/gallery.sh)
 
 var time := -1.0
 var season := -1
@@ -43,6 +44,7 @@ var fair := false
 var burg := false
 var coast := false
 var bake_map := ""
+var gallery := ""
 var lineup_zoom := 1.0
 var lineup_y := -1.0
 
@@ -87,6 +89,7 @@ static func parse() -> DevOptions:
 	d.burg = pairs.get("burg", "0") == "1"
 	d.coast = pairs.get("coast", "0") == "1"
 	d.bake_map = pairs.get("bake_map", "")
+	d.gallery = pairs.get("gallery", "")
 	d.lineup_zoom = float(pairs.get("lineup_zoom", "1"))
 	d.lineup_y = float(pairs.get("lineup_y", "-1"))
 	if pairs.has("at"):
@@ -218,6 +221,10 @@ func after_start(game: Game) -> void:
 		var runner: Node = load("res://tests/scenario.gd").new()
 		game.add_child(runner)
 		runner.call("run_file", game, scenario)
+	if gallery != "" and ResourceLoader.exists("res://tests/gallery.gd"):
+		var g: Node = load("res://tests/gallery.gd").new()
+		game.add_child(g)
+		g.call("run", game, gallery)
 	if stats:
 		_stats_loop(game)
 		_invariants_loop(game)

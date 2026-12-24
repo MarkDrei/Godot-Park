@@ -15,19 +15,21 @@ static func build(world: World) -> Node3D:
 	var lo := ParkLayout.BURG_MIN
 	var hi := ParkLayout.BURG_MAX
 	# The hill, a little below the real ground (the real one covers it once loaded).
-	var nx := int((hi.x - lo.x) / STEP)
-	var nz := int((hi.y - lo.y) / STEP)
-	var grass := Color("6d9a48")
-	var castle := Color("8aa65e")
+	var nx := ceili((hi.x - lo.x) / STEP)
+	var nz := ceili((hi.y - lo.y) / STEP)
 	for iz in nz:
 		for ix in nx:
 			var p00 := lo + Vector2(ix, iz) * STEP
-			var p11 := p00 + Vector2(STEP, STEP)
-			var v := func(p: Vector2) -> Vector3: return Vector3(p.x, BurgLayout.height(p) - 0.15, p.y)
+			var p11 := (p00 + Vector2(STEP, STEP)).min(hi)   # right up to the neighbours' ground
+			var v := func(p: Vector2) -> Vector3: return Vector3(p.x, BurgLayout.height(p) + BurgLayout.crag(p) - 0.15, p.y)
 			var mid := (p00 + p11) * 0.5
-			var col := castle if BurgLayout.in_castle(mid, 2.0) else grass
-			if absf(mid.y - BurgLayout.LISTS.y) < 10.0 and absf(mid.x - BurgLayout.LISTS.x) < 36.0:
-				col = Color("d8c48a")
+			# Lawn in the season's colour (ground.gdshader, alpha 1), sand on the lists, the rock.
+			var col := Color("d8c48a")
+			if BurgLayout.in_mountain(mid, 1.0):
+				kit.use("rock", 0.98)
+				col = TerrainBuilder.GROUND_COLORS[ParkMap.Ground.ROCK]
+			else:
+				kit.use("ground", 0.0 if absf(mid.y - BurgLayout.LISTS.y) < 10.0 and absf(mid.x - BurgLayout.LISTS.x) < 36.0 else 1.0)
 			kit.quad(v.call(p00), v.call(Vector2(p00.x, p11.y)), v.call(p11), v.call(Vector2(p11.x, p00.y)), col)
 	kit.use("masonry")
 	for seg: Array in BurgMap.walls():
@@ -65,7 +67,8 @@ static func build(world: World) -> Node3D:
 			continue
 		var kind: String = ["fir", "pine", "oak", "birch"][rng.randi() % 4]
 		var s := rng.randf_range(0.9, 1.2)
-		kit.add_mesh(NatureModels.tree(kind, rng.randi() % int(NatureModels.TREES[kind]["variants"])),
+		rng.randi()
+		kit.add_mesh(NatureModels.tree(kind, 0, true),
 			Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, BurgLayout.height(p) - 0.1, p.y)))
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"

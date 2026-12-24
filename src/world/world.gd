@@ -10,6 +10,7 @@ signal area_loaded(area: String)    # an area is built (load_area): the Oststadt
 signal area_entered(area: String)   # the player's area is awake (enter_area)
 
 var map: ParkMap
+var land: LandMaps                     # what the shaders know about the land (heights, grass, crowns)
 var nav: Navigator
 var env: EnvironmentController
 var static_root: Node3D
@@ -34,6 +35,7 @@ var trees: Array[Dictionary] = []
 var gather_spots: Array[Dictionary] = []   # Nordwald resources (ForestDecorator.gather_spots, Gathering)
 var tree_batch: InstanceBatcher        # trees as MultiMesh instances (felled ones are hidden)
 var lamps: Array[Vector3] = []
+var fires: Array[Vector3] = []         # campfires and torches: their light is warm and flickers
 var bins: Array[Vector3] = []
 var landmarks: Array[Dictionary] = []
 var shop_spots := {}
@@ -112,6 +114,8 @@ func build() -> void:
 	add_child(actors_root)
 	await _step(0.05, "Vermesse den Park …")
 	map = ParkMap.new()
+	land = LandMaps.new()
+	RenderingServer.global_shader_parameter_set("palette", SeasonPalette.texture())
 	await _step(0.25, "Gestalte das Gelände …")
 	TerrainBuilder.new(map).build(static_root)
 	await _step(0.4, "Stelle Bänke und Laternen auf …")
@@ -126,6 +130,8 @@ func build() -> void:
 	Vegetation.new(self).build()
 	ForestDecorator.new(self).gather_spots()
 	HerbSpots.place_park(self)
+	SeasonalDecor.new(self).build(static_root)
+	land.refresh(map, ParkMap.PARK_X0, ParkMap.CITY_X0, 0, ParkMap.COAST_Z0)
 	await _step(0.75, "Plane die Wege …")
 	map.build_navigation()
 	nav = Navigator.new(map)

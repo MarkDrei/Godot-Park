@@ -39,7 +39,6 @@ func build() -> void:
 	_city()
 	_forest_backdrop()
 	_fair_city()
-	_seasonal()
 	_city_fence()
 	_fair_fence()
 	batch.build(world.static_root, "Props")
@@ -896,49 +895,3 @@ func _forest_backdrop() -> void:
 		west_batch.add(NatureModels.tree(kind, frng.randi() % int(NatureModels.TREES[kind]["variants"])),
 			Transform3D(Basis(Vector3.UP, frng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, -0.05, p.y)))
 	west_batch.build(world.static_root, "WestForest")
-
-
-# --- Seasonal decoration -------------------------------------------------------------
-
-func _seasonal() -> void:
-	var prng := part_rng(3939)
-	var winter := Node3D.new()
-	winter.name = "Winter"
-	winter.add_to_group("season_3")
-	var autumn := Node3D.new()
-	autumn.name = "Autumn"
-	autumn.add_to_group("season_2")
-	world.static_root.add_child(winter)
-	world.static_root.add_child(autumn)
-	for p: Vector2 in [Vector2(28, -38), Vector2(84, -52), Vector2(-50, 24), Vector2(-20, 28)]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = PropModels.snowman()
-		mi.transform = xform(p, prng.randf_range(-0.5, 0.5))
-		winter.add_child(mi)
-	for p: Vector2 in [Vector2(3, 61), Vector2(10.5, 60.5), Vector2(-19, -47), Vector2(-14, -50), Vector2(-60, 26), Vector2(18, 28)]:
-		for k in 3:
-			var mi := MeshInstance3D.new()
-			mi.mesh = PropModels.pumpkin(k)
-			mi.transform = xform(p + Vector2(k * 0.6, (k % 2) * 0.5), prng.randf() * TAU)
-			autumn.add_child(mi)
-	for i in 14:
-		var p := Vector2(prng.randf_range(-110, 110), prng.randf_range(-70, 70))
-		if map.path_dist_at(p) > 1.0 and map.water_dist_at(p.x, p.y) > 2.0 and map.ground_at(p) == ParkMap.Ground.GRASS:
-			var mi := MeshInstance3D.new()
-			mi.mesh = PropModels.leaf_pile()
-			mi.transform = xform(p, prng.randf() * TAU)
-			autumn.add_child(mi)
-	# Sleds on the hill in winter.
-	var hill := ParkLayout.place("sled_hill")
-	var sled := MeshKit.new()
-	sled.box(Vector3(0, 0.25, 0), Vector3(0.45, 0.04, 1.0), PropModels.WOOD_LIGHT)
-	for x: float in [-0.2, 0.2]:
-		sled.beam(Vector3(x, 0.02, -0.55), Vector3(x, 0.02, 0.45), Vector2(0.03, 0.03), Color("c0392b"))
-		sled.beam(Vector3(x, 0.02, 0.45), Vector3(x, 0.25, 0.55), Vector2(0.03, 0.03), Color("c0392b"))
-		sled.beam(Vector3(x, 0.02, 0.0), Vector3(x, 0.25, 0.0), Vector2(0.03, 0.03), Color("c0392b"))
-	var sm := sled.commit()
-	for i in 3:
-		var mi := MeshInstance3D.new()
-		mi.mesh = sm
-		mi.transform = xform(hill + Vector2(-4 + i * 3, 6 + i), 0.3 * i)
-		winter.add_child(mi)

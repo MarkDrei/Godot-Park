@@ -451,22 +451,49 @@ func carry_driver() -> void:
 		facing = yaw + PI   # rowers look back over the stern
 	elif kind == "pedalo":
 		seat += right_of(f) * -0.34 + f * -0.2
+	elif kind == "oldtimer":
+		seat += right_of(f) * -0.32 + f * -0.98   # on the leather seat, behind the wheel
 	elif spec["open"]:
 		seat += right_of(f) * -width() * 0.22 + f * (-0.1 if kind != "kart" else -0.15)
-	driver.global_position = Vector3(seat.x, global_position.y + seat_height(), seat.y)
+	driver.global_position = Vector3(seat.x, global_position.y + seat_height() - HumanRig.SEATED, seat.y)
 	driver.yaw = facing
 	driver.rotation.y = facing
 	driver.velocity = Vector3(f.x, 0, f.y) * speed
 
 
-## Hip height of the driver above the ground (open cars show the driver sitting).
+## Where the driver's hands are (left, right; global): on the steering wheel, turning with it, or
+## on the oars. Empty where there is nothing to hold.
+func hand_places() -> Array[Vector3]:
+	var wheel := {"kart": [Vector3(0, 0.47, 0.13), 0.125], "scooter": [Vector3(0, 1.08, 0.0), 0.19], "oldtimer": [Vector3(0.32, 1.26, -0.47), 0.165]}
+	var out: Array[Vector3] = []
+	if wheel.has(kind):
+		var middle: Vector3 = wheel[kind][0]
+		for side: float in [1.0, -1.0]:
+			var a := steer * -1.4 + (0.15 if side > 0.0 else PI - 0.15)
+			out.append(to_global(middle + Vector3(cos(a), sin(a) * 0.75, -sin(a) * 0.5) * float(wheel[kind][1])))
+	elif kind == "rowboat" and oars.size() == 2:
+		for i: int in [0, 1]:   # rowers face the stern: their left is the boat's right
+			out.append(oars[i].to_global(Vector3(-0.5 * float(oars[i].get_meta("side")), 0.05, 0.0)))
+		if driver and driver.to_local(out[0]).x < driver.to_local(out[1]).x:
+			out.reverse()
+	return out
+
+
+## Top of the driver's seat above the vehicle's origin (open cars show the driver sitting).
 func seat_height() -> float:
 	match kind:
-		"kart": return 0.12
-		"scooter": return 0.3
-		"pedalo": return 0.44
-		"rowboat": return 0.4
-	return 0.45
+		"kart": return 0.33
+		"scooter": return 0.8
+		"pedalo": return 0.36
+		"rowboat": return 0.425
+		"oldtimer": return 1.08
+	return 0.9
+
+
+## How far the feet are below the seat: low seats stretch the legs out. (Legs that vanish in the
+## body hang down.)
+func leg_room() -> float:
+	return {"kart": 0.21, "pedalo": 0.2, "rowboat": 0.25}.get(kind, 0.47)
 
 
 ## Honk: people nearby turn round, animals jump.

@@ -5,7 +5,6 @@ extends RefCounted
 ## wheel, the big halls and rides standing still, and trees along the edges. It invites the
 ## player through the Westtor without costing the whole fair.
 
-const MEADOW := Color("74a64c")
 const PATH := Color("c4b79e")
 
 
@@ -15,7 +14,9 @@ static func build(world: World) -> Node3D:
 	var kit := MeshKit.new()
 	var lo := ParkLayout.FAIR_MIN
 	var hi := ParkLayout.FAIR_MAX
-	kit.quad(Vector3(lo.x, 0.03, lo.y), Vector3(lo.x, 0.03, hi.y), Vector3(hi.x, 0.03, hi.y), Vector3(hi.x, 0.03, lo.y), MEADOW)
+	kit.use("ground", 1.0)
+	kit.quad(Vector3(lo.x, 0.03, lo.y), Vector3(lo.x, 0.03, hi.y), Vector3(hi.x, 0.03, hi.y), Vector3(hi.x, 0.03, lo.y), Color.WHITE)
+	kit.use("solid")
 	kit.quad(Vector3(-240, 0.06, -2), Vector3(-240, 0.06, 8), Vector3(hi.x, 0.06, 8), Vector3(hi.x, 0.06, -2), PATH)
 	kit.disc(Vector3(FairLayout.place("fest_square").x, 0.07, FairLayout.place("fest_square").y), 22.0, 20, PATH)
 	var ground := MeshInstance3D.new()

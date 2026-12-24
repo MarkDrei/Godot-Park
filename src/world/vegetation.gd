@@ -1,6 +1,6 @@
 class_name Vegetation
 extends RefCounted
-## Scatters trees, bushes, flowers, grass, reeds, lily pads and rocks.
+## Scatters trees, bushes, flowers, ferns, reeds, lily pads and rocks (the grass: GrassField).
 ## Trees get obstacles and are registered with the World (squirrels climb them).
 
 ## Trees and plants are scattered this far from the park's middle (6 m inside the fence).
@@ -28,7 +28,7 @@ func build() -> void:
 	_water_plants()
 	_bushes_and_flowers()
 	_forest_floor()
-	_grass()
+	_ferns()
 	trees_batch.build(world.static_root, "Trees")
 	world.tree_batch = trees_batch
 	small_batch.build(world.static_root, "Plants")
@@ -151,7 +151,7 @@ func _forest_trees() -> void:
 		_plant(kind, p, rng.randf_range(0.9, 1.25))
 
 
-## Undergrowth in the Nordwald: bushes along paths, ferns of grass, stumps, logs and mushrooms.
+## Undergrowth in the Nordwald: bushes along paths, stumps, logs and mushrooms.
 func _forest_floor() -> void:
 	var lo := ParkLayout.WORLD_MIN + Vector2(4, 4)
 	var hi := Vector2(-lo.x, ParkLayout.FOREST_EDGE - 3.0)
@@ -183,13 +183,6 @@ func _forest_floor() -> void:
 		if t["forest"] and rng.randf() < 0.18:
 			var p: Vector2 = t["pos"] + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6))
 			small_batch.add(NatureModels.mushroom(false), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, map.height_at(p.x, p.y), p.y)), false, 40.0)
-	for i in 9000:
-		var p := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
-		if map.ground_at(p) != ParkMap.Ground.GRASS or map.path_dist_at(p) < 0.2 or in_mountain(p):
-			continue
-		var s := rng.randf_range(0.9, 1.7)
-		small_batch.add(NatureModels.grass_tuft(rng.randi() % 4), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)),
-			Vector3(p.x, map.height_at(p.x, p.y) - 0.02, p.y)), false, 45.0)
 
 
 func _water_plants() -> void:
@@ -277,18 +270,20 @@ func _bushes_and_flowers() -> void:
 			small_batch.add(NatureModels.mushroom(false), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, map.height_at(p.x, p.y), p.y)), false, 40.0)
 
 
-func _grass() -> void:
-	var count := 0
-	for i in 26000:
-		if count >= 9000:
-			break
-		var p := Vector2(rng.randf_range(-128, 128), rng.randf_range(-88, 88))
-		var kind := map.ground_at(p)
-		if kind != ParkMap.Ground.GRASS and kind != ParkMap.Ground.BANK:
-			continue
-		if map.path_dist_at(p) < 0.2:
-			continue
-		var s := rng.randf_range(0.8, 1.5)
-		small_batch.add(NatureModels.grass_tuft(rng.randi() % 4), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)),
-			Vector3(p.x, map.height_at(p.x, p.y) - 0.02, p.y)), false, 45.0)
-		count += 1
+## Ferns in the shade of the Nordwald and here and there under the park's trees. Own random
+## numbers, so they move nothing else. (The grass itself is GrassField's.)
+func _ferns() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 321
+	for t: Dictionary in world.trees:
+		var forest: bool = t["forest"]
+		for k in (3 if forest else 1):
+			if r.randf() > (0.62 if forest else 0.2):
+				continue
+			var a := r.randf() * TAU
+			var p: Vector2 = t["pos"] + Vector2(cos(a), sin(a)) * r.randf_range(0.8, 3.4)
+			if map.ground_at(p) != ParkMap.Ground.GRASS or map.path_dist_at(p) < 0.7 or map.is_solid(p):
+				continue
+			var s := r.randf_range(0.65, 1.15)
+			small_batch.add(NatureModels.fern(r.randi() % 3), Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s, s)),
+				Vector3(p.x, map.height_at(p.x, p.y) - 0.04, p.y)), false, 55.0)

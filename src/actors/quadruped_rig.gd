@@ -56,7 +56,7 @@ func build(preset: String, overrides := {}) -> void:
 	var accent := Color(p["accent"])
 	var body_y := leg + bh * 0.5
 	height = body_y + bh * 0.5 + hr * 2.0
-	var rb := RigBuilder.new()
+	var rb := RigBuilder.new("fur", 1.7)
 	rb.bone("root", "", Vector3.ZERO)
 	rb.bone("body", "root", Vector3(0, body_y, -L * 0.15))
 	rb.bone("chest", "body", Vector3(0, body_y, L * 0.2))
@@ -193,7 +193,11 @@ func build(preset: String, overrides := {}) -> void:
 		if p.get("socks", false):
 			leg_col = belly
 		var r := W * (0.16 if not fluffy else 0.2)
-		k.rod(top, foot + Vector3(0, r * 0.4, 0), r, r * 0.8, 6, main)
+		# Thigh and shoulder, a leg that narrows to the ankle, a paw.
+		k.sphere(top + Vector3(-x * W * 0.03, -bh * 0.02, -L * (0.01 if front else -0.01)), Vector3(r * 1.25, bh * (0.36 if front else 0.44), r * (1.5 if front else 2.0)), main, 4, 7)
+		var ankle := foot + Vector3(0, minf(leg * 0.3, r * 2.2), -0.01 if front else -L * 0.02)
+		k.rod(top, ankle, r * 1.15, r * 0.72, 6, main)
+		k.rod(ankle, foot + Vector3(0, r * 0.4, 0), r * 0.72, r * 0.78, 6, leg_col)
 		k.sphere(foot + Vector3(0, r * 0.45, r * 0.4), Vector3(r * 1.05, r * 0.55, r * 1.3), leg_col, 2, 6)
 		if fluffy:
 			k.sphere(foot + Vector3(0, leg * 0.35, 0), Vector3(r * 1.5, r * 1.6, r * 1.5), main, 3, 6, 0.15, 11)

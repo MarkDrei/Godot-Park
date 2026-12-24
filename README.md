@@ -108,9 +108,13 @@ The UI is German; code and docs are English. Architecture: [doc/arc42.md](doc/ar
   Nearby quest givers and unfound gnomes get a soft gold ring on the ground, open minigames a blue one.
 - **Secrets**: 7 hidden garden gnomes, wishing fountain, a duck statue with a secret, Nessie,
   a UFO, Nussi's donut stash, bench plaques … (29 achievements in total).
-- **Atmosphere**: day/night, weather (sun, clouds, rain, fog, snow, thunderstorms), four seasons
-  (cherry blossom, autumn leaves, bare trees and snow, frozen pond), lamps at night, synthesised
-  sounds and ambience.
+- **Atmosphere** (doc/graphics.md): day/night with a sun that stands lower in winter, golden hours,
+  stars and moon, weather (sun, clouds, rain with puddles and a rainbow after it, fog, snow,
+  thunderstorms), four seasons (cherry blossom with petals on the ground, flower meadows, every
+  kind of tree with its own autumn colours, hoarfrost, snow and a frozen pond, a lit fir),
+  grass that sways and bends under your feet, water that mirrors its shore, rooms behind the
+  town's windows, lamps at night, synthesised sounds and ambience. Three graphics levels,
+  chosen by themselves for the device.
 
 ## Controls
 
@@ -144,6 +148,7 @@ WEB=1 scripts/test.sh        # … plus web export and browser screenshots (buil
 scripts/web_test.sh pond     # screenshots of single presets (see tests/web/shots.cjs)
 scripts/web_test.sh scenario:layout   # phone-sized screenshots at every shot() of a scenario file
 scripts/web_test.sh perf     # draw calls at fixed spots against their budgets
+scripts/gallery.py seasons pond   # native screenshots in seconds, no export (doc/graphics.md)
 scripts/android_test.sh      # boots an Android emulator (via Docker if needed), runs the APK
 scripts/check.sh             # re-import and list GDScript errors
 scripts/bake_map.sh          # bake the whole map (assets/map/world.png; release.sh does it when needed)
@@ -172,7 +177,7 @@ has the same signature and updates install over older versions; versionCode = bu
 
 Command line (`godot --path . -- --time=22 --season=3`) or URL query on the web
 (`index.html?time=22&season=3`): `time`, `season` (0–3), `weather` (0–5), `control=<actor id>`,
-`minigame=<id>`, `cam=x,y,z,tx,ty,tz`, `freeze=1`, `speed=N`, `lineup=id,id,…` (with `lineup_zoom=N` closer, `lineup_y=h` at eye level h), `ui=map|tasks`,
+`minigame=<id>`, `quality=low|medium|high`, `cam=x,y,z,tx,ty,tz`, `freeze=1`, `speed=N`, `lineup=id,id,…` (with `lineup_zoom=N` closer, `lineup_y=h` at eye level h), `ui=map|tasks`,
 `stats=1`, `sit=1` (tired player on the nearest bench), `press=interact@5` (simulated input), `touch=1` (phone layout),
 `seed=N` (reproducible randomness), `save=<name>` (own, fresh save file), `scenario=<file>[:<test>]` (runs a scenario test), `items=id:n,…` (items into the bag), `ui=bag|chest`, `at=x,z` (puts the controlled character there, e.g. `at=-30,-150` in the Nordwald, `at=-200,5` in the Westpark), `fair=1` (builds the Westpark at the start), `burg=1` (the Ritterburg), `coast=1` (the Möwenbucht). See `src/game/dev_options.gd`.
 
@@ -182,7 +187,7 @@ Command line (`godot --path . -- --time=22 --season=3`) or URL query on the web
 src/autoload   Controls, Clock, GameState, Sound
 src/core       park layout, park map + navigation, cast, achievements
 src/models     mesh kit, materials, nature and prop models
-src/shaders    terrain, foliage, water, sky, glow
+src/shaders    one shared light, ground, plants, grass, water, windows, sky …
 src/world      world building, environment (sun, weather, seasons)
 src/actors     actors, needs, procedural rigs
 src/ai         human and animal brains, activities
@@ -190,6 +195,7 @@ src/interact   benches, shops, food, bottles, interactables
 src/game       bootstrap, player control, conversations, quests, easter eggs
 src/minigames  the eleven minigames
 src/ui         HUD, touch controls, map, notebook, menus
-tests          unit tests, scenario tests, web screenshot script
-doc            arc42 architecture
+tests          unit tests, scenario tests, web screenshot script, gallery (native screenshots)
+tools          voice generation, texture generation
+doc            arc42 architecture, graphics, areas, tests
 ```

@@ -62,14 +62,14 @@ static func _log_walls(kit: MeshKit, w: float, d: float, h: float) -> void:
 				kit.box(Vector3(sx * (w * 0.5 + 0.12), y, sz * (d * 0.5 + 0.12)), Vector3(0.22, 0.26, 0.22), LOG_END)
 
 
-## Window with a frame; glowing glass so it shows at night.
+## Window with a frame and a room behind it (window.gdshader).
 static func _window(kit: MeshKit, p: Vector3, size: Vector2, facing_z := true) -> void:
 	var frame := Vector3(size.x + 0.16, size.y + 0.16, 0.06) if facing_z else Vector3(0.06, size.y + 0.16, size.x + 0.16)
 	kit.box(p, frame, LOG_DARK)
-	kit.use("glow")
-	var glass := Vector3(size.x, size.y, 0.07) if facing_z else Vector3(0.07, size.y, size.x)
-	kit.box(p, glass, PropModels.GLASS_WARM.darkened(0.25))
-	kit.use("solid")
+	var turn := 0.0 if facing_z else (PI / 2 if p.x > 0.0 else -PI / 2)
+	kit.push(Transform3D(Basis(Vector3.UP, turn), p))
+	kit.pane(Vector3(0, 0, 0.036), size, 0.0, fposmod(p.x * 0.37 + p.z * 0.23 + p.y * 0.11, 1.0))
+	kit.pop()
 
 
 ## Forest inn "Waldschänke": log house with a porch, chimney and a terrace in front (+Z).
@@ -191,10 +191,9 @@ static func campfire() -> Mesh:
 static func campfire_flames() -> Mesh:
 	return cached("flames", func() -> Mesh:
 		var kit := MeshKit.new()
-		kit.use("glow")
-		kit.cylinder(Vector3(0, 0.05, 0), 0.75, 0.3, 0.0, 6, FIRE)
-		kit.cylinder(Vector3(0.12, 0.05, 0.05), 0.5, 0.18, 0.0, 5, Color("ff7a2a"))
-		kit.cylinder(Vector3(-0.1, 0.05, -0.08), 0.55, 0.16, 0.0, 5, Color("ffd36a"))
+		kit.flame(Vector3(0, 0.06, 0), 0.95, 1.15, Color("ff9a30"))
+		kit.flame(Vector3(0.2, 0.06, 0.12), 0.5, 0.65, Color("ff8a2a"))
+		kit.flame(Vector3(-0.18, 0.06, -0.14), 0.5, 0.75, Color("ffb040"))
 		return kit.commit())
 
 
@@ -412,6 +411,7 @@ static func rock_face(v: int, size: float) -> Mesh:
 				var a := TAU * k / 7.0 + r.randf_range(-0.2, 0.2)
 				poly.append(Vector2(cos(a) * w * 0.5, sin(a) * d * 0.5 - i * size * 0.08) * r.randf_range(0.85, 1.1))
 			var col: Color = [ROCK, ROCK_DARK, Color("a39d91")][(i + v) % 3]
+			kit.use("rock")
 			kit.prism(poly, y - 0.2, y + h, col, col.lightened(0.12))
 			y += h
 		return kit.commit())
@@ -460,9 +460,8 @@ static func pebbles() -> Mesh:
 ## Round berry bush (the berries are a separate mesh on its surface).
 static func berry_bush() -> Mesh:
 	return cached("berry_bush", func() -> Mesh:
-		var kit := MeshKit.new()
-		kit.use("foliage")
-		kit.sphere(Vector3(0, 0.6, 0), Vector3(0.9, 0.65, 0.9), Color("3f7a35"), 4, 8, 0.12, 9)
+		var kit := PlantKit.new("bush", 1700)
+		kit.crown([[Vector3(0, 0.6, 0), Vector3(0.85, 0.6, 0.85)]], 0.62, "ovate", 1.9)
 		return kit.commit())
 
 
@@ -494,15 +493,7 @@ static func ceps() -> Mesh:
 
 ## Apple tree for the orchard (fruit is a separate mesh).
 static func apple_tree() -> Mesh:
-	return cached("apple_tree", func() -> Mesh:
-		var kit := MeshKit.new()
-		kit.cylinder(Vector3.ZERO, 1.6, 0.18, 0.13, 7, Color("6b4a32"))
-		for i in 3:
-			var a := TAU * i / 3.0 + 0.5
-			kit.rod(Vector3(0, 1.4, 0), Vector3(cos(a) * 0.9, 2.3, sin(a) * 0.9), 0.09, 0.05, 5, Color("6b4a32"))
-		kit.use("foliage")
-		kit.sphere(Vector3(0, 2.7, 0), Vector3(1.8, 1.3, 1.8), Color("5f9c45"), 4, 8, 0.15, 5)
-		return kit.commit())
+	return NatureModels.tree("apple", 0)
 
 
 static func apples() -> Mesh:
@@ -522,7 +513,9 @@ static func apples() -> Mesh:
 static func boulder(v: int) -> Mesh:
 	return cached("boulder_%d" % v, func() -> Mesh:
 		var kit := MeshKit.new()
-		kit.sphere(Vector3(0, 0.45, 0), Vector3(0.9, 0.7, 0.8), ROCK if v % 2 == 0 else ROCK_DARK, 3, 7, 0.22, v + 3)
+		kit.use("rock")
+		kit.sphere(Vector3(0, 0.45, 0), Vector3(0.9, 0.7, 0.8), ROCK if v % 2 == 0 else ROCK_DARK, 4, 9, 0.2, v + 3)
+		kit.use("solid")
 		# Rusty streaks hint at ore.
 		if v % 3 == 0:
 			for i in 3:
@@ -566,8 +559,7 @@ static func cooking_pot() -> Mesh:
 		kit.cylinder(Vector3(0, 0.45, 0), 0.5, 0.32, 0.38, 10, Color("2a2a2e"), true, Color("8a5a2a"))
 		kit.beam(Vector3(0, 0.95, 0), Vector3(0, 1.3, 0), Vector2(0.02, 0.02), IRON)
 		kit.disc(Vector3(0, 0.03, 0), 0.45, 8, Color("2a2420"))
-		kit.use("glow")
-		kit.cylinder(Vector3(0, 0.05, 0), 0.35, 0.22, 0.0, 6, FIRE)
+		kit.flame(Vector3(0, 0.03, 0), 0.6, 0.5, Color("ff9a30"))
 		return kit.commit())
 
 

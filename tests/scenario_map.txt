@@ -11,7 +11,7 @@
 # --- No scenarios ------------------------------------------------------------------------
 doc/* *.md tests/scenario_map.txt tests/test_* tests/smoke_test.gd tests/unit/* tests/web/* scripts/* deploy/* Dockerfile nginx.conf .gitignore .gitattributes .dockerignore export_presets.cfg icon.svg* : -
 *.uid : -
-tools/* scripts/voices.py tests/voice_lines_dump.gd tests/voice_lines_dump.tscn : -
+tools/* scripts/voices.py tests/voice_lines_dump.gd tests/voice_lines_dump.tscn tests/gallery* : -
 assets/voice/* src/core/voice_lines.gd : voices
 assets/map/* : areas screens burg coast
 
@@ -27,10 +27,18 @@ src/ai/brain.gd src/ai/activity.gd src/ai/activities.gd src/ai/human_brain.gd : 
 src/core/park_map.gd src/core/navigator.gd src/core/park_layout.gd src/core/cast.gd src/core/items.gd src/core/achievements.gd : *
 src/minigames/minigame.gd src/interact/interactable.gd src/interact/seat.gd src/game/quest_module.gd src/game/conversations.gd : *
 src/models/mesh_kit.gd src/models/materials.gd src/models/prop_models.gd src/models/nature_models.gd : *
-src/shaders/common.gdshaderinc src/shaders/ground.gdshader src/shaders/sky.gdshader src/shaders/solid.gdshader src/shaders/surface.gdshader src/shaders/water.gdshader src/shaders/foliage.gdshader src/shaders/glow.gdshader : *
+src/shaders/common.gdshaderinc src/shaders/ground.gdshader src/shaders/sky.gdshader src/shaders/solid.gdshader src/shaders/surface.gdshader src/shaders/water.gdshader src/shaders/glow.gdshader : *
+
+# --- Graphics (headless runs compile no shaders: pictures check those) --------------------------
+src/shaders/* assets/textures/* : graphics world
+src/world/season_palette.gd src/world/land_maps.gd src/world/tree_field.gd src/world/grass_field.gd src/world/drift.gd : graphics world
+src/world/seasonal_decor.gd src/world/sky_life.gd src/world/lamp_halos.gd src/world/blob_shadows.gd : graphics world
+src/models/plant_kit.gd : graphics world gathering
+src/game/graphics_quality.gd src/game/shader_warmup.gd : graphics screens
 
 # --- Characters and animals --------------------------------------------------------------
 src/actors/bird_rig.gd src/actors/quadruped_rig.gd src/actors/rig_builder.gd src/actors/emote_icons.gd : characters layout world burg
+src/actors/body_kit.gd src/actors/human_body.gd : characters bench city_people fair_people forest_people
 src/ai/animal_brain.gd : characters mg_ducks quests secrets world movement burg
 
 # --- Park: benches, shops, items, quests, secrets, screens ---------------------------------

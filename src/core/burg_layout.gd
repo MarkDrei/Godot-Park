@@ -193,6 +193,26 @@ static func in_mountain(p: Vector2, margin := 0.0) -> bool:
 	return mountain_depth(p) > margin
 
 
+static var _ridges: FastNoiseLite
+
+
+## Crags and gullies of the mountain's face, added to height() where nobody walks: only the ground
+## mesh and the trees on the mountain use it (metres).
+static func crag(p: Vector2) -> float:
+	var depth := mountain_depth(p)
+	if depth < 2.0:
+		return 0.0
+	if _ridges == null:
+		_ridges = FastNoiseLite.new()
+		_ridges.seed = 77
+		_ridges.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+		_ridges.fractal_octaves = 4
+		_ridges.frequency = 0.021
+	var n := _ridges.get_noise_2d(p.x, p.y * 0.7)
+	return smoothstep(2.0, 13.0, depth) * (n * 6.5 + 2.5 + 2.2 * _ridges.get_noise_2d(p.x * 3.1 + 50.0, p.y * 2.3))
+
+
 ## The castle's outline: OUTER closed along the mountain's front.
 static func outline() -> PackedVector2Array:
 	var pts := PackedVector2Array(OUTER)

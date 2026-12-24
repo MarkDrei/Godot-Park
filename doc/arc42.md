@@ -74,12 +74,13 @@ settings (ConfigFile) in `user://` (IndexedDB on the web, app storage on Android
 
 | Problem | Approach |
 |---|---|
-| No asset pipeline, small download | **Procedural everything**: `MeshKit` builds flat-shaded vertex-coloured meshes from primitives; characters are `Skeleton3D` + one rigidly skinned mesh; sounds are synthesised into `AudioStreamWAV` |
-| Performance on web/phones | MultiMesh batching per chunk (`InstanceBatcher`), visibility ranges, one draw call per character, animation LOD, a pool of 6 lamp lights at night, quality presets |
+| No asset pipeline, small download | **Procedural everything**: `MeshKit` builds vertex-coloured meshes from primitives, `PlantKit` plants from tubes and leaf cards; the few textures are drawn by a script (`tools/textures`); characters are `Skeleton3D` + one rigidly skinned mesh; sounds are synthesised into `AudioStreamWAV` |
+| A picture of one piece | One light model in all shaders (`light.gdshaderinc`), textures that tell them about the land (`LandMaps`) and the year (`SeasonPalette`); see `doc/graphics.md` |
+| Performance on web/phones | MultiMesh batching per chunk (`InstanceBatcher`), three levels of detail for trees (`TreeField`), movement in vertex shaders, visibility ranges, one draw call per character and per plant, animation LOD, lamp light from a map, three quality levels chosen by the measured frame rate (`GraphicsQuality`) |
 | Coherent park | `ParkLayout` (static data) → `ParkMap` (derived grids: height, water distance, ground kind, obstacles) → everything else (meshes, navigation, placement) reads `ParkMap` |
 | Pathfinding | `AStarGrid2D` on a 1 m grid with per-cell costs (paths cheap, grass expensive) + cost-aware string pulling; separate grids for humans, animals and swimmers |
 | Living park | Utility AI for people (needs × likes × schedule × role routine), state machines for animals; activities are small reusable objects |
-| Seasons/weather | Global shader uniforms (`season_tint`, `snow_amount`, `foliage_amount`, …) drive all materials; no mesh rebuilds |
+| Seasons/weather | Global shader values (`year`, `snow_amount`, `wetness`, …) and the season palette drive all materials; no mesh rebuilds |
 | Testing | Headless unit tests, scenario tests that play with real input, accelerated simulation with statistics and invariants, Playwright screenshots of the web export |
 
 ---
@@ -117,12 +118,12 @@ flowchart TB
 | `src/autoload/` | `Controls` (input map, touch mode), `Clock` (time, seasons, weather), `GameState` (money, stats, achievements, save/load, settings), `Sound` (synthesiser, ambient loops), `Voice` (recorded voice lines from `assets/voice`, doc/voices.md) |
 | `src/core/` | `ParkLayout` (design data), `FairLayout` (the Westpark's design data), `ParkMap` (derived grids, bridges, obstacles, nav grids), `Navigator` (path queries), `Cast` (all characters), `Achievements` |
 | `src/models/` | `MeshKit`, `Materials`, `NatureModels` (trees, plants), `PropModels` (benches, landmarks, stands, city, items, easter-egg models), `CityModels`, `CarModels`, `TownProps` (gardens, street furniture), `FairModels` (rides, booths, halls, string lights), `StallParts` (reusable stand parts in the booths' detail: awning, board siding, counter, name board, price boards, string lights, bunting, crates, barrels, shelves of goods, roof symbols; used by the coast's stands, the park's kiosk and donut stand, the Oststadt's booths, the castle's market and the Nordwald's farm shop) |
-| `src/shaders/` | `solid`, `foliage`, `ground`, `water`, `glow`, `sky` + shared include |
-| `src/world/` | `World` (build orchestration and registries), the areas (`areas/`: `Area` and one class per area), builders on `WorldBuilder` (ground height, directions, single meshes, signs, benches, picnic tables, an own RNG per part) with `TreePlanter` for trees, `EnvironmentController`, `InstanceBatcher`, `MapImage`, `Projectile` |
+| `src/shaders/` | the light and what it falls on (table in `doc/graphics.md`) |
+| `src/world/` | `World` (build orchestration and registries), the areas (`areas/`: `Area` and one class per area), builders on `WorldBuilder` (ground height, directions, single meshes, signs, benches, picnic tables, an own RNG per part) with `TreePlanter` for trees, `EnvironmentController` (sun, weather, all global shader values), `LandMaps`, `SeasonPalette`, `TreeField`, `GrassField`, `Drift`, `SeasonalDecor`, `SkyLife`, `LampHalos`, `BlobShadows` (doc/graphics.md), `InstanceBatcher`, `MapImage`, `Projectile` |
 | `src/actors/` | `Actor` (movement, sitting, items, leash), `Needs`, rigs and `RigBuilder`, `EmoteIcons` |
 | `src/ai/` | `Brain`, `HumanBrain`, `AnimalBrain`, `Activity`, `Activities` |
 | `src/interact/` | `Interactable`, `Seat`, `Bench`, `Shop`, `Food`, `Bottle`, `FunctionSpot`, `StashSpot` |
-| `src/game/` | `Game` (`game.gd`), `PlayerController`, `Conversations`, `Gameplay`, `QuestModule` and the quest modules (`Quests`, …), `QuestMarkers`, `EasterEggs`, `TaskBoard`, `DevOptions`; Nordwald: `Gathering`, `Crafting`, `DwarfQuests`; Oststadt: `DriveIn`, `Cinema`; Westpark: `FairPass` (stamp card), `FairTrade` (tickets, lottery, prize counter), `FairStories` (figures, quests, secrets) |
+| `src/game/` | `Game` (`game.gd`), `GraphicsQuality`, `ShaderWarmup`, `PlayerController`, `Conversations`, `Gameplay`, `QuestModule` and the quest modules (`Quests`, …), `QuestMarkers`, `EasterEggs`, `TaskBoard`, `DevOptions`; Nordwald: `Gathering`, `Crafting`, `DwarfQuests`; Oststadt: `DriveIn`, `Cinema`; Westpark: `FairPass` (stamp card), `FairTrade` (tickets, lottery, prize counter), `FairStories` (figures, quests, secrets) |
 | `src/vehicles/` | `Car` (kinematic car, safety brake), `CarDoor`, `CarSpecs` |
 | `src/minigames/` | `Minigame` base, `BallSim` and the games: three in the Nordwald, twelve in the Oststadt (the driving jobs share `DriveJob`), in the Westpark seven rides (`Ride`), seven booth games (`BoothGame`), three arcade machines (`ArcadeGame`) and `AlmondShift` |
 | `src/ui/` | `UI` autoload, `Hud` (need bars: `NeedBar`), `TouchControls`, `MapScreen`, `TasksScreen`, `UiTheme` |
@@ -150,7 +151,7 @@ Nordwald from z = −270 to −90; `ParkMap.in_park` is the city park, `in_world
 - **bridges**: detected automatically where a path crosses the creek, spanning until the ground is level again across the whole deck width (creeks are crossed at an angle); the deck is flush with the ground at both ends;
 - **obstacles**: flags per cell (bit 0 blocks people, bit 1 animals), added by decorator and vegetation;
 - **path surfaces** (`TerrainBuilder`): smooth strips along each path (mitred at bends, round open ends, clipped exactly at bridge ends, curbs on main paths); the 1 m path cells under them are drawn as grass so no staircase shows at the edges;
-- **surface patterns** (`src/shaders/surface.gdshader`): the game has no image textures; paths, curbs, plazas, sidewalks, streets, bridges and tree bark get procedural patterns in the shader (pavers, gravel, forest earth, curb joints, plaza stone rings, asphalt, planks, cobbles, masonry, bark), one MeshKit surface per pattern (`Materials.PATTERNS`). Path strips carry UV (u = metres along the path, v = metres from the middle) so pavers follow the path; round plazas carry the offset from their centre; bridges and trunks use their local coordinates; gravel, earth and asphalt use world XZ. The foliage shader adds leaf clusters or needles (`leaf_pattern`, on the unswayed position so it does not swim in the wind), the ground shader blade streaks and clover in the grass. Detail fades out by pixel footprint (`detail()`), so distant paths stay calm and cost little;
+- **surface patterns** (`src/shaders/surface.gdshader`): paths, curbs, plazas, sidewalks, streets, bridges and bark get procedural patterns in relief (pavers, gravel, forest earth, curb joints, plaza stone rings, asphalt, planks, cobbles, masonry, bark), one MeshKit surface per pattern (`Materials.PATTERNS`), with moss in the joints, fallen leaves, trodden snow and puddles. Path strips carry UV (u = metres along the path, v = metres from the middle) so pavers follow the path; round plazas carry the offset from their centre; bridges and trunks use their local coordinates; gravel, earth and asphalt use world XZ. Detail fades out by pixel footprint (`detail()`), so distant paths stay calm and cost little;
 - **fair finishes** (`src/shaders/fair.gdshader`, `Materials.FAIR_FINISHES`): painted boards (grooves, tone per board, worn near the ground), canvas (weave; vertices whose colour alpha is below 1 flutter in the wind, 0 = free edge) and lacquer (alpha 0: gold or steel, `FairModels.METAL`). The web renderer has no reflection probes, so the shiny finishes add a cheap sky reflection (`env()`) as emission. `fair_lights.gdshader`: `bulbs` glow a little by day and chase (a wave along the model's local position); with alpha 0 (`FairModels.STEADY`) they are steady light panels. Flags in the vertex alpha (`MeshKit.use(surface, alpha)`) instead of more surfaces keep a booth at four draw calls;
 - **navigation**: three `AStarGrid2D`s (people: weighted to prefer paths; animals: uniform; swimmers: water only).
 
@@ -483,12 +484,16 @@ Metres; `Vector2(x, z)` for ground positions, `+x` east, `+z` south. Yaw 0 faces
 (`forward = (sin yaw, 0, cos yaw)`). Models face `+z`.
 
 ### 8.2 Rendering style
-Flat shading through per-triangle normals; vertex colours are converted to linear at build time.
-Materials are shared by surface name (`solid`, `foliage`, `evergreen`, `cherry`, `grass`, `flower`,
-`glow`, `water`, `ground`, `character`, the surface patterns, the fair finishes `boards`, `canvas`,
-`lacquer`, the fair lights `bulbs` and `car` for the cars' paint, glass, chrome and rubber). `MeshKit.tri_c`/`quad_c` set a colour per corner (the
-canvas flutter weight in alpha); `MeshKit.use(surface, alpha)` writes a per-vertex flag. Global uniforms implement seasons (tint, falling foliage,
-blossoms, snow, ice), wetness and night glow.
+The whole picture is described in [graphics.md](graphics.md): one light model for every shader
+(`light.gdshaderinc`), textures drawn by a script (`assets/textures`), maps of the land and a
+palette of the year that the shaders read, three quality levels with an automatic choice.
+Models are low-poly with per-triangle or smooth normals (`MeshKit.smooth`); vertex colours are
+converted to linear at build time. Materials are shared by surface name (`Materials`: `solid`,
+`plant`, `ground`, `roof`, `facade`, `rock`, `glow`, `water`, `character`, the surface patterns, the
+fair finishes `boards`, `canvas`, `lacquer`, the fair lights `bulbs`, `car` for the cars' paint,
+glass, chrome and rubber …). `MeshKit.tri_c`/`quad_c` set a colour per corner (the canvas flutter
+weight in alpha); `MeshKit.use(surface, alpha)` writes a per-vertex flag. Global uniforms carry the
+time of the year (`year`), snow, ice, wetness and the light of the hour.
 
 ### 8.3 Time
 `Clock`: one real second = one game minute (a day lasts 24 minutes), three days per season.

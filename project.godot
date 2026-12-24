@@ -53,29 +53,9 @@ environment/defaults/default_clear_color=Color(0.55, 0.72, 0.85, 1)
 
 [shader_globals]
 
-season_tint={
-"type": "color",
-"value": Color(1, 1, 1, 1)
-}
-grass_tint={
-"type": "color",
-"value": Color(1, 1, 1, 1)
-}
 snow_amount={
 "type": "float",
 "value": 0.0
-}
-foliage_amount={
-"type": "float",
-"value": 1.0
-}
-blossom_amount={
-"type": "float",
-"value": 0.0
-}
-wind_strength={
-"type": "float",
-"value": 0.3
 }
 wetness={
 "type": "float",
@@ -88,4 +68,76 @@ night_amount={
 ice_amount={
 "type": "float",
 "value": 0.0
+}
+wind_strength={
+"type": "float",
+"value": 0.3
+}
+year={
+"type": "float",
+"value": 1.4
+}
+grade={
+"type": "vec4",
+"value": Vector4(1, 1.08, 0.35, 2)
+}
+sky_light={
+"type": "vec4",
+"value": Vector4(0.36, 0.44, 0.58, 0)
+}
+bounce_light={
+"type": "vec4",
+"value": Vector4(0.2, 0.2, 0.14, 0)
+}
+haze={
+"type": "vec4",
+"value": Vector4(0.55, 0.7, 0.85, 0.0022)
+}
+haze_sun={
+"type": "vec4",
+"value": Vector4(0.25, 0.2, 0.12, 0)
+}
+sun_dir={
+"type": "vec4",
+"value": Vector4(0.3, 0.8, 0.5, 1)
+}
+noise_tex={
+"type": "sampler2D",
+"value": "res://assets/textures/noise.png"
+}
+detail_tex={
+"type": "sampler2D",
+"value": "res://assets/textures/detail.png"
+}
+height_map={
+"type": "sampler2D",
+"value": ""
+}
+land_map={
+"type": "sampler2D",
+"value": ""
+}
+palette={
+"type": "sampler2D",
+"value": ""
+}
+litter_tex={
+"type": "sampler2D",
+"value": "res://assets/textures/litter.png"
+}
+plants_tex={
+"type": "sampler2D",
+"value": "res://assets/textures/plants.png"
+}
+water_tex={
+"type": "sampler2D",
+"value": "res://assets/textures/water.png"
+}
+walker={
+"type": "vec4",
+"value": Vector4(0, -100, 0, 1)
+}
+lamp_map={
+"type": "sampler2D",
+"value": ""
 }

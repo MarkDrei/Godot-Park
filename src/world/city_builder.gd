@@ -10,6 +10,7 @@ const G := ParkMap.Ground
 const MARK := Color("ecebe4")
 
 var batch := InstanceBatcher.new(65.0)
+var lamps := InstanceBatcher.new(220.0)   # seen far along the streets: few large groups
 
 
 func _init(w: World, parent: Node3D) -> void:
@@ -51,6 +52,7 @@ func build_props() -> void:
 	_street_signs()
 	CityDecor.new(self).build()
 	batch.build(root, "CityProps")
+	lamps.build(root, "CityLamps")
 
 
 # --- Ground ---------------------------------------------------------------------------
@@ -671,7 +673,7 @@ func _allee() -> void:
 			var p := Vector2(x, z)
 			if i % 3 == 1:
 				for yaw: float in [PI / 2, -PI / 2]:
-					batch.add(CityModels.street_lamp(), Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 220.0)
+					lamps.add(CityModels.street_lamp(), Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 330.0)
 					world.lamps.append(Vector3(p.x + sin(yaw) * 1.3, 4.8, p.y))
 				map.add_obstacle_circle(p, 0.2, ParkMap.BLOCK_ALL)
 			else:
@@ -782,7 +784,7 @@ func _lamps() -> void:
 				var p := a.lerp(b, (i + 0.5) / n)
 				if map.ground_at(p) != G.SIDEWALK:
 					continue
-				batch.add(CityModels.street_lamp(), Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 220.0)
+				lamps.add(CityModels.street_lamp(), Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 330.0)
 				map.add_obstacle_circle(p, 0.2, ParkMap.BLOCK_WALKERS)
 				var arm := Vector2(sin(yaw), cos(yaw)) * 1.3
 				world.lamps.append(Vector3(p.x + arm.x, 4.8, p.y + arm.y))
@@ -791,7 +793,7 @@ func _lamps() -> void:
 	while z < CityLayout.Z_STREETS[-1]["z"]:
 		var p := Vector2(134.3, z)
 		if map.ground_at(p) == G.SIDEWALK:
-			batch.add(CityModels.street_lamp(), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 220.0)
+			lamps.add(CityModels.street_lamp(), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 330.0)
 			map.add_obstacle_circle(p, 0.2, ParkMap.BLOCK_WALKERS)
 			world.lamps.append(Vector3(p.x + 1.3, 4.8, p.y))
 		z += 24.0
@@ -809,9 +811,6 @@ func _street_trees() -> void:
 		var kind: String = kinds[i % kinds.size()]
 		batch.add(NatureModels.tree(kind, i % 3), Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3(0.75, 0.75, 0.75)), Vector3(p.x, 0.0, p.y)), true, 260.0)
 		map.add_obstacle_circle(p, 0.6, ParkMap.BLOCK_ALL)
-	# Planters on the sidewalks at the market.
-	for p: Vector2 in [Vector2(216.2, -66.0), Vector2(216.2, -36.0)]:
-		batch.add(CityModels.planter(), Transform3D(Basis(), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 120.0)
 
 
 ## Street name signs at the north-east corner of every crossing.

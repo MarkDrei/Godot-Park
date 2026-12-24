@@ -16,6 +16,7 @@ debugging, and add to it when you learn something new (see `CLAUDE.md`).
 | Parse a single script | `scripts/godot.sh --headless --path . --check-only -s src/x.gd` (only scripts without autoloads: anything using `GameState`, `Clock` … fails with "Identifier not found"; use `scripts/check.sh`) | seconds |
 | Native run with dev options | `scripts/godot.sh --headless --path . --quit-after 1500 -- --control=jens --minigame=boule` | ~1 min |
 | Browser screenshots (no input) | `scripts/web_test.sh <preset> …` (presets in `tests/web/shots.cjs`) | ~3 min incl. export |
+| Native screenshots in seconds (seasons, hours, quality levels, areas; changed shaders without a restart) | `scripts/gallery.py start`, then `take <view>…`, `seasons <view>`, `sheet <name> <view>…`, `profile <view>`, `run <script.gd>` (views: `tests/gallery_views.json`, doc/graphics.md) | ~10 s start, 4–6 s per picture |
 | UI layout checks (desktop, phone, tablet; keyboard and touch) | `scripts/scenario.sh layout` | ~35 s |
 | Phone screenshots of a scenario file | `scripts/web_test.sh scenario:layout` → `build/screenshots/layout/` | ~20 min, background |
 | Re-bake the map image (Oststadt/Westpark before loading, "Gesamtkarte") | `scripts/bake_map.sh` (`--changed`: only if a map input changed; release.sh does that) | ~20 s |
@@ -27,6 +28,43 @@ debugging, and add to it when you learn something new (see `CLAUDE.md`).
 
 Look at screenshots in `build/screenshots/*.png` with the Read tool. That is the only way to check
 visuals, layout and placement.
+
+## Graphics (doc/graphics.md)
+
+- The gallery is the way to work on looks: modifiers after the view, e.g.
+  `take pond@autumn@p0.6@t17 jens@winter@qlow`; every request reads the shaders again, a change in
+  GDScript needs `start` again. `run file.gd` calls `func run(game)` of a script in the open game (timings,
+  counts, hiding parts). It uses Mesa's software OpenGL ES 3 from `~/.local/opt/godot-park/xgl` (packages
+  unpacked without root on first use). Stop it (`gallery.py stop`) before tests: it takes ~700 MB.
+- Xvfb needs `/usr/bin/xkbcomp`, a fixed path: `gallery.py` blanks that path in its own copy of the
+  binary so that it is found through `PATH`. "Failed to activate virtual core keyboard" means it did not.
+- Software rendering says little about a GPU: MSAA and SSAO are dear there, overdraw is cheap. Compare
+  numbers only with each other (`profile`, `frame=… ms`), draw calls and primitives count for both.
+- The Compatibility renderer reads `ALBEDO` and `EMISSION` as **sRGB**. MeshKit's vertex colours are linear:
+  used directly they come out twice as dark and too colourful, and nobody notices until something
+  is compared. New lit shaders end with `LIGHT_UP` (light.gdshaderinc), which handles it.
+- Shader language: a varying can't be assigned in a function other than `vertex`/`fragment` (hence the
+  macros `LIGHT_UP`, `FALLEN_VERTEX`), nor in `light()`; `global uniform sampler2D` works in Compatibility
+  and can be set at run time; `CAMERA_DIRECTION_WORLD` points **backwards** (to the viewer).
+- `if (noise < amount)` patterns (fallen leaves) show specks at amount 0 once the edge is softened with
+  `smoothstep(amount - e, amount + e, …)`: guard with `step(0.01, amount)`.
+- Flat shadows on leaf cards show stripes (shadow acne) whatever the bias: in the shadow pass
+  (`IN_SHADOW_PASS`) the plant shader moves leaves 30 cm away from the sun instead.
+- A MultiMesh of a whole tile (130 m) is drawn whole into every shadow split: far trees casting shadows
+  tripled the Nordwald. Only near trees cast them (`TreeField._cast_shadows`).
+- Holes in the ground show the sky's colour and pass for water or haze: the castle's and the bay's
+  backdrops ended two metres before the neighbours' ground (`int(size / STEP)` cuts the rest off: `ceili`
+  and `.min(hi)`), the sea had a strip missing. `scripts/gallery.py run tools/find_holes.gd` looks down
+  on every area with a pink sky and counts what is pink.
+- A texture's `.import` file is written with mipmaps off, and nothing says so: the distance flickers.
+  `tools/textures/make_textures.py` patches it, `tests/unit/test_graphics.gd` checks it.
+- Loading took twice as long in the browser because the whole world was drawn behind the loading screen
+  for every step and every warm-up frame (`viewport.disable_3d`, `camera.cull_mask`): compare `BANKFREI READY`,
+  `BANKFREI CITY` with the live site (`node tests/web/shots.cjs … https://godot-park.ironstrike.de <dir> city_street`).
+- Headless runs keep no MultiMesh transforms (`get_instance_transform` returns the identity) and compile
+  no shaders: tests look at the lists and flags, pictures at the rest.
+- `web_test.sh` waits for the game's `BANKFREI READY` (and `BANKFREI CITY` …) lines now; a preset's `wait`
+  only adds time to settle.
 
 ## Memory (the VPS has ~8 GB, shared with everything else)
 
@@ -333,6 +371,11 @@ All options are in `src/game/dev_options.gd`. They work as URL query or CLI args
 - `at=x,z`: puts the controlled character there, e.g. `at=-30,-150` (Nordwald); with
   `ui=map` the map opens on the Nordwald view. Presets `forest_*` in `tests/web/shots.cjs`.
 - `cam=x,y,z,tx,ty,tz` + `freeze=1`: fixed camera, e.g. to check placement of new props.
+- `quality=low|medium|high`: a fixed graphics level (default "auto", which never changes by itself in
+  headless and gallery runs).
+- The automatic quality level stays as it started in runs with `cam=`, `freeze=1`, `autotest=1` or a scenario;
+  the browser presets use `quality=medium` (what phones get) unless they name another.
+- `gallery=<request file>`: what `scripts/gallery.py` starts (tests/gallery.gd).
 - `control=<id>`, `minigame=<id>`: start directly in a minigame.
 - `sit=1`: tired player on the nearest bench (fatigue recovery, HUD trend arrows).
 - `press=<action>@<s>[@<repeat s>]`: simulated input (native runs).
@@ -389,8 +432,7 @@ All options are in `src/game/dev_options.gd`. They work as URL query or CLI args
 - `InstanceBatcher` costs a draw call per mesh, per surface and per 65 m chunk: 15 tree and prop
   kinds in the town's yards cost +60 draw calls although each is one MultiMesh. Merge scenery
   that never moves into one mesh per area (`MeshKit.add_mesh`, `CityDecor`): then variety is
-  free and only the materials count (keep an area to solid, bark, foliage: cherry blossoms,
-  flowering bushes and evergreen hedges are three more). Measure with `perf_city`/`perf_city_south`
+  free and only the materials count (all plants, bark and leaves, are one surface: `plant`). Measure with `perf_city`/`perf_city_south`
   against a `git worktree` of HEAD (Oststadt looks: 284/200 before, 284/181 after, with a car as one draw call).
 - Fair finishes (`fair.gdshader`): the sky reflection is emission, so a dark lacquer still shows a
   sheen in the shade; judge colours by day and at night (`fair_stalls`, `fair_stalls_night`).

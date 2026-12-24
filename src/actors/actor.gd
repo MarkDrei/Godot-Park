@@ -325,21 +325,7 @@ func current_anim() -> String:
 func set_item(id: String) -> void:
 	item = id
 	if rig:
-		var xf := Transform3D.IDENTITY
-		match id:
-			"umbrella":
-				xf = Transform3D(Basis(), Vector3(0, 0.95, 0))
-			"newspaper", "map":
-				xf = Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(0.05, 0.05, 0.12))
-			"leash":
-				xf = Transform3D(Basis(), Vector3(0, -0.02, 0))
-			"guitar":
-				xf = Transform3D(Basis(Vector3.BACK, 1.2), Vector3(0.1, -0.1, 0.18))
-			"broom":
-				xf = Transform3D(Basis(Vector3.RIGHT, 0.4), Vector3(0, 0, 0.05))
-			"balloon":
-				xf = Transform3D(Basis(), Vector3(0, -0.05, 0))
-		rig.set_item(id, xf)
+		rig.set_item(id)
 
 
 ## Floating name above the head (shown for characters near the player).
@@ -746,6 +732,9 @@ func _animate(delta: float) -> void:
 		"seat_height": seat.height if seat else 0.47,
 	}
 	st["anim"] = pose_anim()
+	if vehicle and st["anim"] == "sit":
+		st["hands"] = vehicle.hand_places().map(func(p: Vector3) -> Vector3: return rig.to_local(p))
+		st["leg_room"] = vehicle.leg_room()
 	if look_target != Vector3.INF:
 		var d := look_target - global_position
 		st["look_yaw"] = angle_difference(yaw, atan2(d.x, d.z))

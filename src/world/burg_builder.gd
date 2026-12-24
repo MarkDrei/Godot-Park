@@ -124,7 +124,7 @@ func _torch(p: Vector2, y := 0.0, wall := false, yaw := 0.0) -> void:
 	var base := Vector3(p.x, (gy(p) if y == 0.0 else y), p.y)
 	batch.add(BurgModels.torch(wall), Transform3D(Basis(Vector3.UP, yaw), base))
 	BurgModels.flames_into(_flames, base + Vector3(0, BurgModels.TORCH_Y - 0.05, 0))
-	world.lamps.append(base + Vector3(0, BurgModels.TORCH_Y + 0.4, 0))
+	world.fires.append(base + Vector3(0, BurgModels.TORCH_Y + 0.4, 0))
 	if not wall:
 		map.add_obstacle_circle(p, 0.2, ParkMap.BLOCK_PEOPLE)
 
@@ -285,6 +285,7 @@ func _campfire() -> void:
 	var fire := BurgLayout.place("campfire")
 	_put(ForestModels.campfire(), fire)
 	_put(ForestModels.campfire_flames(), fire)
+	world.fires.append(Vector3(fire.x, gy(fire) + 0.9, fire.y))
 	map.add_obstacle_circle(fire, 0.9)
 	for off: Vector2 in [Vector2(0, -2.4), Vector2(-2.3, 0.6), Vector2(2.3, 0.8)]:
 		var p := fire + off
@@ -586,7 +587,25 @@ func _keeps_out(p: Vector2) -> bool:
 	return map.ground[c.y * ParkMap.W + c.x] == G.ROCK or map.path_dist_at(p) < 2.0
 
 
+## Firs and pines clinging to the mountain above the castle, where it is not too steep.
+func _mountain_trees() -> void:
+	var prng := part_rng(5353)
+	for i in 420:
+		var p := Vector2(prng.randf_range(ParkLayout.BURG_MIN.x + 6, ParkLayout.BURG_MAX.x - 6), prng.randf_range(ParkLayout.BURG_MIN.y + 2, -190.0))
+		if BurgLayout.mountain_depth(p) < 5.0:
+			continue
+		var y := gy(p) + BurgLayout.crag(p)
+		var steep := 0.0
+		for d: Vector2 in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5)]:
+			steep = maxf(steep, absf(gy(p + d) + BurgLayout.crag(p + d) - y))
+		if steep > 2.6:
+			continue
+		var s := prng.randf_range(0.55, 0.95)
+		trees_batch.add(NatureModels.tree(["fir", "fir", "pine"][i % 3], i % 3), Transform3D(Basis(Vector3.UP, prng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, y - 0.3, p.y)))
+
+
 func _trees() -> void:
+	_mountain_trees()
 	var prng := part_rng(5252)
 	var lo := ParkLayout.BURG_MIN
 	var hi := ParkLayout.BURG_MAX

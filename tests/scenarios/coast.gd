@@ -243,6 +243,16 @@ func test_boats_dry_inside() -> void:
 		var floor_y := lowest + float(CoastModels.BOAT_KEEL[kind]) + float(CoastModels.BOAT_SOLE[kind])
 		check(floor_y > ParkLayout.WATER_Y + 0.03, "%s: the floor %.2f above the water %.2f" % [kind, floor_y, ParkLayout.WATER_Y])
 		check(boat.seat_height() + lowest > floor_y + 0.1, "%s: the driver sits above the floor" % kind)
+		# The floor is seen from above (it was laid upside down once and the sea showed through).
+		var arrays := CoastModels.boat(kind, Color("c8553d")).surface_get_arrays(0)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var level := float(CoastModels.BOAT_KEEL[kind]) + float(CoastModels.BOAT_SOLE[kind])
+		var up := 0
+		for i in v.size():
+			if absf(v[i].y - level) < 0.001 and n[i].y > 0.9:
+				up += 1
+		check(up >= 30, "%s: floorboards facing up (%d corners)" % [kind, up])
 
 
 ## The gulls: on the coast, playable like the ravens with a short flight.
