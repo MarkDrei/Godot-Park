@@ -116,6 +116,7 @@ const PLACES := {
 	"dwarf_office": {"pos": Vector2(34, -238), "r": 7.0, "name": "Zwergenkontor", "forest": true},
 	"mine_portal": {"pos": Vector2(74, -254), "r": 6.0, "name": "Zwergenmine", "forest": true},
 	"switch_tower": {"pos": Vector2(98, -240), "r": 6.0, "name": "Stellwerk", "forest": true},
+	"smelter": {"pos": Vector2(85, -243.5), "r": 8.0, "name": "Schmelzofen", "forest": true},
 	"gate_forest": {"pos": Vector2(-130, -200), "r": 4.0, "name": "Waldweg", "forest": true},
 	"gate_forest_e": {"pos": Vector2(130, -160), "r": 4.0, "name": "Waldweg Ost", "forest": true},
 	"farm_shop": {"pos": Vector2(9, -101), "r": 4.0, "name": "Hofladen", "forest": true, "face": Vector2(1, -103)},

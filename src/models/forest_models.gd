@@ -201,9 +201,8 @@ static func campfire_flames() -> Mesh:
 static func chopping_block() -> Mesh:
 	return cached("chopping_block", func() -> Mesh:
 		var kit := MeshKit.new()
-		kit.cylinder(Vector3.ZERO, 0.55, 0.42, 0.4, 9, LOG, true, LOG_END)
-		kit.beam(Vector3(0.05, 0.55, 0), Vector3(0.35, 1.05, 0.1), Vector2(0.05, 0.04), PropModels.WOOD_LIGHT)
-		kit.box(Vector3(0.03, 0.6, 0), Vector3(0.22, 0.12, 0.04), Color("b8bcc0"))
+		kit.add_mesh(chop_block(), Transform3D.IDENTITY)
+		kit.add_mesh(PropModels.item("axe"), Transform3D(Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, -0.9), Vector3(0.18, 1.0, 0.24)))
 		for i in 5:
 			var a := 0.6 + i * 0.5
 			kit.push(Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 1.0, 0.1, sin(a) * 1.0)))
@@ -212,18 +211,158 @@ static func chopping_block() -> Mesh:
 		return kit.commit())
 
 
-## Axe-throwing target: round wooden disc with rings on an A-frame, facing +Z.
-static func axe_target() -> Mesh:
-	return cached("axe_target", func() -> Mesh:
+## How long the ropes are from the beam to the middle of the axe throwers' target.
+const AXE_ROPE := 1.72
+
+
+## Half a log as it comes off the chopping block, standing on its end, the split face towards -X.
+static func half_log(r := 0.17, h := 0.46) -> Mesh:
+	return cached("half_log_%.2f_%.2f" % [r, h], func() -> Mesh:
 		var kit := MeshKit.new()
+		var n := 8
+		var top := Vector3(0, h, 0)
+		for i in n:
+			var a0 := -PI / 2 + PI * i / n
+			var a1 := -PI / 2 + PI * (i + 1) / n
+			var d0 := Vector3(cos(a0), 0, sin(a0))
+			var d1 := Vector3(cos(a1), 0, sin(a1))
+			kit.quad_n(d0 * r, d0 * r + top, d1 * r + top, d1 * r, d0, d0, d1, d1, LOG if i % 3 else LOG.darkened(0.15))
+			kit.tri(top, d1 * r + top, d0 * r + top, LOG_END)
+			kit.tri(Vector3.ZERO, d0 * r, d1 * r, LOG_END.darkened(0.1))
+			for k in 2:      # year rings
+				var q0 := lerpf(0.35, 0.68, k) * r
+				kit.quad(top + d0 * q0 + Vector3(0, 0.002, 0), top + d1 * q0 + Vector3(0, 0.002, 0), top + d1 * (q0 + 0.012) + Vector3(0, 0.002, 0), top + d0 * (q0 + 0.012) + Vector3(0, 0.002, 0), LOG_END.darkened(0.2))
+		var w := Vector3(0, 0, r)
+		kit.quad(-w, w, w + top, -w + top, Color("eccd98"))
+		for k in 3:      # its grain
+			var z := (k - 1) * r * 0.55
+			kit.quad(Vector3(-0.002, 0.02, z - 0.006), Vector3(-0.002, 0.02, z + 0.006), Vector3(-0.002, h - 0.02, z + 0.012), Vector3(-0.002, h - 0.02, z), Color("cfa768"))
+		return kit.commit())
+
+
+## The dwarves' smelting furnace, its mouth towards -X where the track ends: a stone tower with iron bands, embers in
+## the arch, a chimney.
+static func smelter() -> Mesh:
+	return cached("smelter", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.use("masonry")
+		kit.cylinder(Vector3(0, -0.4, 0), 0.9, 1.75, 1.7, 16, Color("8d8478"))
+		kit.cylinder(Vector3(0, 0.5, 0), 2.6, 1.55, 1.05, 16, Color("a0664c"))
+		kit.cylinder(Vector3(0, 3.1, 0), 1.3, 0.62, 0.5, 12, Color("8d8478"))
+		kit.use("solid")
+		kit.smooth = true
+		for y: Array in [[0.9, 1.5], [1.9, 1.3], [2.9, 1.1]]:
+			kit.torus(Vector3(0, y[0], 0), y[1], 0.05, 24, 6, IRON)
+		kit.torus(Vector3(0, 4.4, 0), 0.52, 0.07, 16, 6, IRON)
+		kit.smooth = false
+		# The mouth: an arch of iron, embers behind it.
+		for k in 9:
+			var a0 := PI * k / 9
+			var a1 := PI * (k + 1) / 9
+			var c := Vector3(-1.62, 0.95, 0)
+			var p0 := c + Vector3(0, sin(a0) * 0.72, cos(a0) * 0.72)
+			var p1 := c + Vector3(0, sin(a1) * 0.72, cos(a1) * 0.72)
+			kit.beam(p0, p1, Vector2(0.18, 0.3), IRON)
 		for s: float in [-1.0, 1.0]:
-			kit.beam(Vector3(s * 0.9, 0, -0.5), Vector3(s * 0.7, 2.2, 0), Vector2(0.12, 0.12), LOG_DARK)
-		kit.beam(Vector3(-0.9, 0.9, -0.25), Vector3(0.9, 0.9, -0.25), Vector2(0.08, 0.08), LOG_DARK)
+			kit.box(Vector3(-1.62, 0.45, 0.72 * s), Vector3(0.3, 1.0, 0.18), IRON)
+		kit.use("glow")
+		var cc := Vector3(-1.56, 0.95, 0)
+		for k in 9:
+			var a0 := PI * k / 9
+			var a1 := PI * (k + 1) / 9
+			kit.tri(cc, cc + Vector3(0, sin(a1), cos(a1)) * 0.7, cc + Vector3(0, sin(a0), cos(a0)) * 0.7, Color("ff9a2a"))
+			kit.tri(cc, cc + Vector3(0, sin(a0), cos(a0)) * 0.7, cc + Vector3(0, sin(a1), cos(a1)) * 0.7, Color("ff9a2a"))
+		kit.quad(Vector3(-1.56, 0.0, 0.7), Vector3(-1.56, 0.95, 0.7), Vector3(-1.56, 0.95, -0.7), Vector3(-1.56, 0.0, -0.7), Color("ffb84a"))
+		kit.quad(Vector3(-1.56, 0.0, -0.7), Vector3(-1.56, 0.95, -0.7), Vector3(-1.56, 0.95, 0.7), Vector3(-1.56, 0.0, 0.7), Color("ffb84a"))
+		return kit.commit())
+
+
+## The dump beside the mine: a heap of grey rock.
+static func rubble_heap() -> Mesh:
+	return cached("rubble_heap", func() -> Mesh:
+		var kit := MeshKit.new()
+		var cols := [ROCK, ROCK_DARK, Color("a39d91"), Color("b4aea2")]
+		for i in 46:
+			var a := i * 2.399
+			var u := sqrt((i + 0.5) / 46.0)
+			var r := u * 2.2
+			var h := 1.15 * (1.0 - u * u)
+			var s := 0.5 - 0.22 * u + 0.1 * ((i * 7) % 5) / 5.0
+			kit.sphere(Vector3(cos(a) * r, h * 0.8, sin(a) * r), Vector3(s, s * 0.8, s), cols[i % 4], 3, 6, 0.3, i)
+		return kit.commit())
+
+
+## A signal beside a switch: a lever as tall as a dwarf with a red knob, the origin at its joint near the ground.
+static func switch_lever() -> Mesh:
+	return cached("switch_lever", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.rod(Vector3.ZERO, Vector3(0, 1.05, 0), 0.045, 0.035, 10, IRON.lightened(0.15))
+		kit.sphere(Vector3(0, 1.1, 0), Vector3(0.09, 0.09, 0.09), Color("d8362a"), 8, 12)
+		return kit.commit())
+
+
+## Only the block, scarred on top: ChopGame splits its logs on it.
+static func chop_block() -> Mesh:
+	return cached("chop_block", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.cylinder(Vector3(0, -0.1, 0), 0.6, 0.41, 0.36, 16, LOG, true, LOG_END)
+		kit.smooth = false
+		for k in 6:
+			var a := k * 1.9
+			kit.quad(Vector3(cos(a) * 0.05 - 0.004, 0.502, sin(a) * 0.05), Vector3(cos(a) * 0.05 + 0.004, 0.502, sin(a) * 0.05),
+				Vector3(cos(a) * 0.3 + 0.006, 0.502, sin(a) * 0.3), Vector3(cos(a) * 0.3 - 0.006, 0.502, sin(a) * 0.3), LOG_DARK)
+		return kit.commit())
+
+
+## The axe throwers' stand, facing +Z: a wall of logs with a chalk line down its middle, before it a frame of logs. The
+## target itself (axe_disc) hangs in it at (0, 3.3, 0.18).
+static func axe_stand() -> Mesh:
+	return cached("axe_stand", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		for i in 8:
+			var y := 0.2 + i * 0.3
+			var col := LOG.lightened(0.04 * (i % 3)) if i % 2 == 0 else LOG.darkened(0.08)
+			kit.rod(Vector3(-1.75, y, -0.3), Vector3(1.75, y, -0.3), 0.16, 0.155, 12, col, false)
+			for s: float in [-1.0, 1.0]:
+				kit.push(Transform3D(Basis(Vector3.BACK, -s * PI / 2), Vector3(s * 1.75, y, -0.3)))
+				kit.disc(Vector3.ZERO, 0.158, 12, LOG_END)
+				kit.disc(Vector3(0, 0.002, 0), 0.08, 10, LOG_END.darkened(0.12))
+				kit.pop()
+			# Chalk on every log.
+			kit.smooth = false
+			for k in 3:
+				var a := -0.62 + k * 0.42
+				var q0 := Vector3(0, sin(a) * 0.166, cos(a) * 0.166)
+				var q1 := Vector3(0, sin(a + 0.42) * 0.166, cos(a + 0.42) * 0.166)
+				var c := Vector3(0, y, -0.3)
+				var w := Vector3(0.028, 0, 0)
+				kit.quad(c + q0 - w, c + q0 + w, c + q1 + w, c + q1 - w, Color("f7f5ee"))
+			kit.smooth = true
+		for s: float in [-1.0, 1.0]:
+			kit.rod(Vector3(s * 1.95, 0, 0.75), Vector3(s * 1.72, 3.42, 0.16), 0.1, 0.085, 10, LOG_DARK)
+			kit.rod(Vector3(s * 1.95, 0, -0.75), Vector3(s * 1.72, 3.42, 0.1), 0.1, 0.085, 10, LOG_DARK)
+			kit.rod(Vector3(s * 1.86, 1.2, 0.5), Vector3(s * 1.86, 1.2, -0.5), 0.05, 0.05, 8, LOG_DARK)
+		kit.rod(Vector3(-2.05, 3.36, 0.14), Vector3(2.05, 3.36, 0.14), 0.095, 0.095, 12, LOG)
+		return kit.commit())
+
+
+## The target on its two ropes, the origin at the beam it hangs from.
+static func axe_disc() -> Mesh:
+	return cached("axe_disc", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		for s: float in [-1.0, 1.0]:
+			kit.rod(Vector3(s * 0.34, 0.06, 0), Vector3(s * 0.5, -AXE_ROPE + 0.5, 0), 0.02, 0.02, 7, Color("c9a86a"))
+			kit.torus(Vector3(s * 0.34, 0.06, 0), 0.05, 0.02, 10, 5, Color("c9a86a"))
+		kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, -AXE_ROPE, 0)))
+		kit.cylinder(Vector3(0, -0.12, 0), 0.16, 0.72, 0.72, 32, Color("6b4326"), true, LOG_END)
 		var rings := [Color("efe1c4"), Color("c0392b"), Color("efe1c4"), Color("2e6fb8"), Color("f2c230")]
-		kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 1.5, 0.05)))
-		kit.cylinder(Vector3(0, -0.1, 0), 0.1, 0.75, 0.75, 16, LOG_END)
+		var radii := [0.66, 0.52, 0.39, 0.26, 0.13]
 		for i in rings.size():
-			kit.cylinder(Vector3(0, 0.0 + i * 0.004, 0), 0.004, 0.7 - i * 0.14, 0.7 - i * 0.14, 16, rings[i])
+			kit.cylinder(Vector3(0, 0.03, 0), 0.014 + i * 0.003, radii[i], radii[i], 32, rings[i])
 		kit.pop()
 		return kit.commit())
 
@@ -343,28 +482,75 @@ static func rails(length: float) -> Mesh:
 		return kit.commit())
 
 
-## Mine cart (along Z) with an optional load: "ore", "rock", "gems" or "".
+## Mine cart (along Z) with an optional load: "ore", "rock", "gems" or "": an iron tub on spoked wheels.
 static func mine_cart(load := "") -> Mesh:
 	return cached("cart_" + load, func() -> Mesh:
 		var kit := MeshKit.new()
-		kit.box(Vector3(0, 0.75, 0), Vector3(1.1, 0.7, 1.5), Color("6b5a48"), Color("2a2420"))
+		var tub := Color("7a5a40")
+		var band := Color("4a4d54")
+		# The tub: wider at the top, boards with iron bands.
+		var lo := Vector3(0.42, 0.42, 0.62)
+		var hi := Vector3(0.6, 1.08, 0.82)
 		for s: float in [-1.0, 1.0]:
-			kit.box(Vector3(0, 0.75, s * 0.76), Vector3(1.12, 0.72, 0.04), IRON)
-			kit.box(Vector3(s * 0.56, 0.75, 0), Vector3(0.04, 0.72, 1.52), IRON)
+			var x0 := Vector3(lo.x * s, lo.y, 0)
+			var x1 := Vector3(hi.x * s, hi.y, 0)
+			var q := [x0 + Vector3(0, 0, -lo.z), x0 + Vector3(0, 0, lo.z), x1 + Vector3(0, 0, hi.z), x1 + Vector3(0, 0, -hi.z)]
+			var e := [Vector3(-lo.x, lo.y, lo.z * s), Vector3(lo.x, lo.y, lo.z * s), Vector3(hi.x, hi.y, hi.z * s), Vector3(-hi.x, hi.y, hi.z * s)]
+			if s < 0.0:
+				q.reverse()
+			else:
+				q = [q[1], q[0], q[3], q[2]]
+			if s < 0.0:
+				e = [e[1], e[0], e[3], e[2]]
+			else:
+				pass
+			if s < 0.0:
+				q = [x0 + Vector3(0, 0, -lo.z), x0 + Vector3(0, 0, lo.z), x1 + Vector3(0, 0, hi.z), x1 + Vector3(0, 0, -hi.z)]
+			kit.quad(q[0], q[1], q[2], q[3], tub if s > 0.0 else tub.darkened(0.06))
+			kit.quad(e[0], e[1], e[2], e[3], tub.darkened(0.03))
+			# Inside.
+			kit.quad(q[3], q[2], q[1], q[0], Color("2f2722"))
+			kit.quad(e[3], e[2], e[1], e[0], Color("2f2722"))
+		kit.box(Vector3(0, 0.42, 0), Vector3(0.84, 0.06, 1.24), Color("2f2722"))
+		for t: float in [0.0, 0.55, 1.0]:
+			var x := lerpf(lo.x, hi.x, t) + 0.012
+			var z := lerpf(lo.z, hi.z, t) + 0.012
+			var y := lerpf(lo.y, hi.y, t)
+			for s: float in [-1.0, 1.0]:
+				kit.box(Vector3(x * s, y, 0), Vector3(0.035, 0.07, z * 2.0 + 0.035), band)
+				kit.box(Vector3(0, y, z * s), Vector3(x * 2.0 + 0.035, 0.07, 0.035), band)
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				kit.beam(Vector3(lo.x * sx + 0.01 * sx, lo.y, lo.z * sz), Vector3(hi.x * sx + 0.01 * sx, hi.y, hi.z * sz), Vector2(0.05, 0.05), band)
+		kit.box(Vector3(0, 0.34, 0), Vector3(0.7, 0.1, 1.1), IRON)
+		kit.smooth = true
 		for sx: float in [-0.45, 0.45]:
-			for sz: float in [-0.5, 0.5]:
-				kit.push(Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(sx, 0.22, sz)))
-				kit.cylinder(Vector3(0, -0.05, 0), 0.1, 0.2, 0.2, 8, Color("2a2a2e"))
+			for sz: float in [-0.42, 0.42]:
+				kit.push(Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(sx, 0.24, sz)))
+				kit.torus(Vector3.ZERO, 0.2, 0.04, 16, 6, Color("5a5e66"))
+				kit.cylinder(Vector3(0, -0.04, 0), 0.08, 0.05, 0.05, 10, IRON)
+				for k in 5:
+					var a := TAU * k / 5
+					kit.rod(Vector3.ZERO, Vector3(cos(a) * 0.19, 0, sin(a) * 0.19), 0.018, 0.018, 5, Color("5a5e66"))
 				kit.pop()
+		kit.smooth = false
 		var cols := []
 		match load:
-			"ore": cols = [Color("7a5a48"), Color("b06a3a"), Color("8a6a50")]
-			"rock": cols = [ROCK, ROCK_DARK, Color("a39d91")]
-			"gems": cols = [Color("3fb8e8"), Color("e84a8a"), Color("9a6ae8")]
-		for i in (6 if cols.size() > 0 else 0):
-			var x := -0.3 + (i % 3) * 0.3
-			var z := -0.35 + (i / 3) * 0.6
-			kit.sphere(Vector3(x, 1.12, z), Vector3(0.22, 0.18, 0.22), cols[i % 3], 2, 5, 0.2, i)
+			"ore": cols = [Color("c8642a"), Color("e08a3a"), Color("a84e22")]
+			"rock": cols = [Color("9a968e"), Color("7d7a74"), Color("b8b4aa")]
+			"gems": cols = [Color("3fc8f0"), Color("f0509a"), Color("a070f0")]
+		if load == "gems":
+			kit.use("glow")
+		for i in (11 if cols.size() > 0 else 0):
+			var a := i * 2.4
+			var d := 0.0 if i == 0 else (0.22 if i < 5 else 0.42)
+			var y := 1.2 if i == 0 else (1.12 if i < 5 else 1.0)
+			if load == "gems":
+				var c := Vector3(cos(a) * d * 0.85, y - 0.06, sin(a) * d * 1.35)
+				kit.cylinder(c, 0.17, 0.11, 0.0, 5, cols[i % 3], false, Color(0, 0, 0, 0), a)
+				kit.cylinder(c + Vector3(0, -0.1, 0), 0.1, 0.0001, 0.11, 5, (cols[i % 3] as Color).darkened(0.2), false, Color(0, 0, 0, 0), a)
+			else:
+				kit.sphere(Vector3(cos(a) * d * 0.85, y, sin(a) * d * 1.35), Vector3(0.2, 0.17, 0.2), cols[i % 3], 3, 6, 0.28, i + 3)
 		return kit.commit())
 
 

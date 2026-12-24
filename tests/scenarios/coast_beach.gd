@@ -21,10 +21,14 @@ func _trade(option: String) -> void:
 	UI.close_dialog("")
 
 
-## Waits for the bite like a player (the prompt turns to "Biss!") and reels in with "Aktion".
+## Waits for the bite like a player (the float goes under) and reels in with "Aktion".
 func _wait_for_bite(timeout := 12.0) -> bool:
-	if not await wait_until(func() -> bool: return prompt().begins_with("Biss!"), timeout):
+	var g := Gameplay.gathering
+	var line: FishingLine = g.fishing.get("line")
+	check(is_instance_valid(line) and world.map.is_water(Vector2(line.float_at.x, line.float_at.z)), "the float lies on the water")
+	if not await wait_until(func() -> bool: return is_instance_valid(line) and line.biting, timeout):
 		return false
+	check_eq(prompt(), Gathering.FISHING, "the prompt does not call out the moment")
 	await press("interact")
 	return true
 
@@ -62,7 +66,7 @@ func test_fishing_on_the_pier() -> void:
 	await wait(0.4)
 	check(prompt() == "Angeln", "prompt to fish (%s)" % prompt())
 	await press("interact")
-	check(prompt().begins_with("Angeln …"), "waiting for a bite (%s)" % prompt())
+	check_eq(prompt(), Gathering.FISHING, "the line is out")
 	await press("interact")
 	check(toasted("Zu früh"), "too early: nothing")
 	var got := []
@@ -95,7 +99,7 @@ func test_surf_rod_bites_sooner() -> void:
 			await put_player(pier["pos"], pier["face"])
 			Gameplay.gathering.start(a, pier)
 			total += float(Gameplay.gathering.fishing["bite_in"])
-			Gameplay.gathering.fishing = {}
+			Gameplay.gathering._line_in()
 		waits[rod] = total / 6.0
 	check(waits["sea_rod"] < waits["fishing_rod"] - 1.0, "bites sooner: %.1f s against %.1f s" % [waits["sea_rod"], waits["fishing_rod"]])
 

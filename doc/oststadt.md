@@ -130,6 +130,20 @@ Shipped: the twelve minigames are `TaxiJob`, `TowJob`, `DeliveryJob`, `ParkingGa
 Differences to the plan: the delivery job brings burgers from the drive-in (no pizza place);
 the kart track and the garbage depot have no host; Kino-Karla sells the cinema tickets.
 
+## The drive-in cinema's film (2026-12-24)
+
+"Der Bankräuber vom Stadtpark", a silent film of a minute (`CinemaFilm`, `src/game/cinema_film.gd`): a shadow play
+in tinted colours, drawn with polygons and circles into a `SubViewport`, 16 pictures a second. Somebody steals a park
+bench at sunset, the duck has seen it; over the hills by moonlight, the policeman falls over the fence; through the
+town by car, until a donut rolls along; in the morning the bench stands where it belongs and one place is free
+("Bank frei!"). `film.gdshader` makes it old: grain, scratches, dust, flicker. `CinemaPiano` plays to it from a score
+(a rag, tiptoeing, a tremolo, something slow) with `Sound.note`, which keeps notes in tune.
+
+- By day the screen shows the poster; in the evening passers-by within 130 m see the film move, 7 pictures a second.
+- The player watches from the driver's seat (`CarModels.cockpit`): dashboard, mirror, a duck that nods to the music;
+  the film's colour lights the car. Popcorn stands on the dashboard and gets less.
+- One claps with the horn: one's own headlights flash on the screen, others honk and flash back, at the end all do.
+
 ## Looks and navigation (owner, 2026-10-14)
 
 Wishes: the town looked empty, the cars ugly, and the driving jobs needed a way to the target.

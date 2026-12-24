@@ -16,7 +16,9 @@ debugging, and add to it when you learn something new (see `CLAUDE.md`).
 | Parse a single script | `scripts/godot.sh --headless --path . --check-only -s src/x.gd` (only scripts without autoloads: anything using `GameState`, `Clock` … fails with "Identifier not found"; use `scripts/check.sh`) | seconds |
 | Native run with dev options | `scripts/godot.sh --headless --path . --quit-after 1500 -- --control=jens --minigame=boule` | ~1 min |
 | Browser screenshots (no input) | `scripts/web_test.sh <preset> …` (presets in `tests/web/shots.cjs`) | ~3 min incl. export |
+| Minigames as on a phone (WebGL, 844 × 390, touch) | `scripts/web_test.sh phone_tug phone_cans …` (`phone_*` presets) | ~2 min each |
 | Native screenshots in seconds (seasons, hours, quality levels, areas; changed shaders without a restart) | `scripts/gallery.py start`, then `take <view>…`, `seasons <view>`, `sheet <name> <view>…`, `profile <view>`, `run <script.gd>` (views: `tests/gallery_views.json`, doc/graphics.md) | ~10 s start, 4–6 s per picture |
+| A film of a minigame, played by a bot (`tests/game_players.gd`), as one sheet of pictures in phone format | `scripts/gallery.py start`, then `film <id> --every 0.5 --from 1 --count 12` (`--idle`: nobody plays, `--full`: every picture on its own, `burg_rings@winter@t21`) → `build/gallery/film_<id>.png` | 5–60 s |
 | UI layout checks (desktop, phone, tablet; keyboard and touch) | `scripts/scenario.sh layout` | ~35 s |
 | Phone screenshots of a scenario file | `scripts/web_test.sh scenario:layout` → `build/screenshots/layout/` | ~20 min, background |
 | Re-bake the map image (Oststadt/Westpark before loading, "Gesamtkarte") | `scripts/bake_map.sh` (`--changed`: only if a map input changed; release.sh does that) | ~20 s |
@@ -65,6 +67,46 @@ visuals, layout and placement.
   no shaders: tests look at the lists and flags, pictures at the rest.
 - `web_test.sh` waits for the game's `BANKFREI READY` (and `BANKFREI CITY` …) lines now; a preset's `wait`
   only adds time to settle.
+
+## Minigames: films, bots, helpers (doc/minigames.md)
+
+- **Look at a film after the last change**, not only after the first: a later change of a shared part (the hand,
+  the net, the panel) broke pictures that had been fine. Look at the end and at a bad round, too.
+- The first pictures of a film may show "Bank frei! Auf zur Kirmes …": that is the area loading; start with a
+  later `--from`. Areas loaded by an earlier film stay: a view of the coast's east then shows the castle's rock.
+  `gallery.py stop` and `start` before judging a landscape.
+- A new `class_name` (or a parse error in a file everything uses, like `ItemIcons`) shows as dozens of "Failed to compile
+  depended scripts": look for the first other error. `scripts/check.sh` before starting the gallery.
+- A variable named like one in an outer block (`for s in …` where the function has a `var s`) is a parse error in GDScript,
+  reported only as "could not resolve class".
+- `pingpong()`, `move_toward()`, `wrap()` … are builtins: a static method of the same name in a base class is silently
+  not called (`Minigame.there_and_back`).
+- Ternaries and `Callable.call()` have no type: `var x: float = a.call()`.
+- Rigid bodies (Dosenwerfen): `continuous_cd` swallowed the momentum of small fast balls; mass and friction decide more
+  than the shape. With the tests' big time steps they fall differently: such games set `Engine.time_scale = 1.0` while
+  precision counts and put it back.
+- Shaders in the Compatibility renderer never convert `source_color` uniforms: `to_linear(colour.rgb)`.
+- MultiMesh with custom data needs `use_colors = true` and white colours, or it is black.
+- `CPUParticles3D` and ripples are not made in headless runs (`GameFx.burst`, `ripple` return at once), so a test
+  cannot count them.
+- An error that repeats every frame without a script line (`Condition "!v.is_finite()"`): some transform is NaN. Print
+  every node whose `transform.is_finite()` is false. It was the pedal boat's paddle wheel, `speed / top` with a top
+  speed of 0 during the countdown.
+- The camera's `near` plane cuts open what is closer than 5 cm; single-sided quads vanish from behind: a hull or a stall
+  one looks into needs its inside.
+- A game started on the full hour between 11:00 and 18:00 found its host on horseback: the knights' show. Hosts who
+  ride are "not there" (`Burg.in_show`); a test or film that needs them ends the show first (`end_show`).
+- "Every game" means every key of `Gameplay.minigames`: the drive-in cinema lives in `src/game/` and was nearly forgotten.
+- Never touch a log a background job still writes to (`sed -i` replaces the file): the rest of its output is lost and
+  the run looks shorter than it was.
+- `Sound.play` with a place detunes by ±6 %, without a place it cuts off the sound before it: music needs `Sound.note`.
+- The film of a walking game (`free_roam`) starts where the player happens to stand: `game_film.gd` puts them at the
+  game's own place (bottles: beside the kiosk). An idle film of such a game shows nothing worth knowing: let a bot walk.
+- A ring or a hole "on the ground" in a sandbox, on a stage or a pier lies under the boards: `ground()` knows only the
+  terrain. Add the height of what was built on it (sandbox: 0.12 m).
+- `hud.bubble`, `pop` and hints are drawn in canvas pixels: 720 high on every screen, 390 on a phone.
+- A minigame in the open world (`free_roam`) keeps the panels of the world; `slim` hides them (the test: `UI.hud.left_panel`
+  is back afterwards).
 
 ## Memory (the VPS has ~8 GB, shared with everything else)
 
@@ -218,11 +260,9 @@ visuals, layout and placement.
   ground and `solid` flags instead (`HerbSpots._free`).
 - A shop that also buys things shows "Handeln: …" instead of "Einkaufen: …" (`open_menu` takes
   both).
-- Timing games (Tjost, Ringstechen, Bogen): a key press through `press()` takes a few frames,
-  the horse runs ~0.6 m or the crosshair moves on meanwhile. Press a little early, or call the
-  game's own action (`strike()`, `shoot()`) in the frame the condition holds. Check with a few
-  lines of Python that a moving crosshair can reach the target at all (the first archery path
-  never came within 6 cm of the middle in 20 s).
+- Timing games: a key press through `press()` takes a few frames, the horse runs ~0.6 m meanwhile. Let the
+  bot play (`play_game(m, timeout, until)`), or use `m.press_down()` / `m.let_up()` in the frame the
+  condition holds. `m.pace` (< 1) slows a game down for tests that need a certain moment.
 - The castle's joust show starts on the hour from 11 to 18, also right when the castle loads at
   the tests' start time 11:00, and blocks Tjost and Ringstechen for ~15 s: game tests set 14:30
   and end a running show (`world.burg.end_show()`).

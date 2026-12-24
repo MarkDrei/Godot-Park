@@ -1,5 +1,5 @@
 extends Scenario
-## Futterchaos at the pier: move the target, throw bread, hungry ducks score, the goose
+## Futterchaos at the pier: bread flies where one taps, the hungry ducks have a bubble with bread, the goose
 ## steals, time runs out, result.
 
 
@@ -7,30 +7,36 @@ func _ducks() -> DuckFeedingGame:
 	return await in_minigame("ducks") as DuckFeedingGame
 
 
-func test_move_target_and_throw() -> void:
+func test_tap_throws_there() -> void:
 	var m := await _ducks()
+	check(m.hungry.size() == 3 and m.hud.bubbles.list.size() == 3, "three hungry ducks think of bread")
+	await shot("ducks_bubbles")
+	var landed := [Vector3.INF]
+	world.child_entered_tree.connect(func(n: Node) -> void:
+		if n is Projectile:
+			(n as Projectile).landed_at.connect(func(p: Vector3) -> void: landed[0] = p))
+	var at := m.pier_end + Vector3(1.5, 0, -4.0)
+	at.y = ParkLayout.WATER_Y
+	await click_at(game.camera.unproject_position(at))
+	check(await wait_until(func() -> bool: return landed[0] != Vector3.INF, 2.0), "a piece of bread lands")
+	check(Vector2(landed[0].x - at.x, landed[0].z - at.z).length() < 0.6, "where the tap was (%.2f m off)" % Vector2(landed[0].x - at.x, landed[0].z - at.z).length())
 	var t0 := m.target
 	await hold("move_left", 0.5)
-	check(m.target.x < t0.x - 1.0, "target moves left")
-	var foods := world.foods.size()
-	var eaten := [0]   # a duck next to the spot eats it within the frame it landed
-	var count := func(_eater: Actor, _feeder: Actor) -> void: eaten[0] += 1
-	world.food_eaten.connect(count)
-	await press("interact")
-	check(await wait_until(func() -> bool: return world.foods.size() > foods or eaten[0] > 0, 1.5), "bread landed in the water")
-	world.food_eaten.disconnect(count)
-	check(m.hungry.size() > 0, "hungry ducks are marked")
+	check(m.target.x < t0.x - 1.0 and m._marker.visible, "the arrow keys move a ring")
 
 
-func test_feeding_a_hungry_duck_scores() -> void:
+func test_feeding_hungry_ducks_scores() -> void:
 	var m := await _ducks()
-	var scored := await wait_until(func() -> bool:
-		if not m.hungry.is_empty():
-			m.target = m.hungry[0].global_position
-			if m._cooldown <= 0.0:
-				m._throw()
-		return m.score > 0, 50.0)
-	check(scored, "a hungry duck ate the bread (+1)")
+	check(await play_game(m, 50.0, func() -> bool: return m.score >= 2), "two hungry ducks fed (%d)" % m.score)
+
+
+func test_goose_takes_one_away() -> void:
+	var m := await _ducks()
+	m.score = 3
+	var goose := world.find_actor("gustav")
+	check(goose != null, "Gustav is there")
+	m._on_eaten(goose, player())
+	check_eq(m.score, 2, "what the goose gets costs one")
 
 
 func test_time_runs_out() -> void:
@@ -44,7 +50,7 @@ func test_time_runs_out() -> void:
 	check(dialog_text().contains("9 hungrige Enten"), "result dialog")
 
 
-func test_bread_inventory_restored() -> void:
+func test_bread_inventory_untouched() -> void:
 	player().add_item("bread", 2)
 	var m := await _ducks()
 	for i in 3:

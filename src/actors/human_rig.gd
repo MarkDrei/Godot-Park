@@ -31,6 +31,7 @@ var wide := 1.0       # … of the widths: small people are not as narrow as the
 var head_s := 1.0     # extra head scale (children have big heads)
 var arm_x := []       # how far out shoulder, elbow and hand are
 var leg_x := []       # … hip and knee
+var swing_legs := -1.0    # on a swing: 0 folded under … 1 stretched out (SwingGame), below 0 on their own
 var _blink := 2.0
 var _closed := false
 var _mood_mouth := 1  # 1 happy, 0 neutral, -1 sad
@@ -200,12 +201,16 @@ func pose(delta: float, st: Dictionary) -> void:
 			rot("upper_arm_l", Vector3(0, 0, 2.6 - j * 0.2))
 			offset("hips", Vector3(0, j * 0.12, 0))
 		"throw":
-			var t := fmod(time * 1.3, 1.0)
-			var swing := -2.4 * smoothstep(0.0, 0.4, t) + 2.6 * smoothstep(0.4, 0.55, t)
-			rot("upper_arm_r", Vector3(swing, 0, -0.2))
-			rot("forearm_r", Vector3(-0.4, 0, 0))
+			# The arm goes back, comes over fast and swings out.
+			var t := fmod(anim_time, 1.1)
+			var back := smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.18, 0.28, t))
+			var through := smoothstep(0.18, 0.28, t) * (1.0 - smoothstep(0.4, 0.75, t))
+			rot("upper_arm_r", Vector3(-2.7 * back - 0.9 * through, 0, -0.25 * back))
+			rot("forearm_r", Vector3(-0.12 - 1.0 * back - 0.1 * through, 0, 0))
+			rot("upper_arm_l", Vector3(-0.7 * back, 0, 0.2))
+			rot("chest", Vector3(-0.12 * back + 0.25 * through, 0.35 * back - 0.3 * through, 0))
 		"feed":
-			var t2 := fmod(time * 0.8, 1.0)
+			var t2 := fmod(anim_time * 0.8, 1.0)
 			rot("upper_arm_r", Vector3(-0.6 - sin(t2 * PI) * 0.6, 0, -0.15))
 			rot("forearm_r", Vector3(-0.6, 0, 0))
 			rot("chest", Vector3(0.15, 0, 0))
@@ -299,11 +304,11 @@ func pose(delta: float, st: Dictionary) -> void:
 			rot("upper_arm_r", Vector3(0, 0, -0.3))
 			rot("upper_arm_l", Vector3(0, 0, 0.3))
 		"kick":
-			var kk := fmod(time * 1.5, 1.0)
+			var kk := fmod(anim_time * 1.5, 1.0)
 			rot("thigh_r", Vector3(-1.4 * sin(kk * PI), 0, 0))
 		"chop":
 			# Both hands on the handle: raise, then strike down.
-			var ct := fmod(time * 1.6, 1.0)
+			var ct := fmod(anim_time * 1.6, 1.0)
 			var up := smoothstep(0.0, 0.55, ct) * (1.0 - smoothstep(0.6, 0.72, ct))
 			var arm := lerpf(-0.6, -2.9, up)
 			rot("upper_arm_r", Vector3(arm, 0, 0.25))
@@ -322,14 +327,15 @@ func pose(delta: float, st: Dictionary) -> void:
 		"dog_walk":
 			rot("upper_arm_r", Vector3(-0.55, 0, -0.1))
 			rot("forearm_r", Vector3(-0.3, 0, 0))
+		"puppet":
+			_puppet(st["puppet"])
 	_fingers(anim)
 	var hands: Array = st.get("hands", [])   # a steering wheel, oars (Car.hand_places)
 	if hands.size() == 2:
 		var ahead := ((hands[0] as Vector3).z + (hands[1] as Vector3).z) * 0.5
 		rot("chest", Vector3(clampf((ahead - 0.36) * 0.9, -0.15, 0.4), 0, 0))   # leaning after the oars
-		var chest := skel.get_bone_global_pose(idx["chest"]).affine_inverse()
 		for i in 2:
-			_reach("l" if i == 0 else "r", chest * (hands[i] as Vector3) + Vector3(0, 1.3 * s, 0), Vector3(0.9, -0.9, -0.1))
+			_hand_to("l" if i == 0 else "r", hands[i])
 		rot("fingers_l", Vector3(0, 0, -1.2))
 		rot("fingers_r", Vector3(0, 0, 1.2))
 	# Mood overlays.
@@ -343,6 +349,41 @@ func pose(delta: float, st: Dictionary) -> void:
 	var look_yaw: float = st.get("look_yaw", 0.0)
 	if look_yaw != 0.0:
 		add_rot("head", Vector3(0, clampf(look_yaw, -1.0, 1.0), 0))
+
+
+## The body as a minigame wants it (Actor.puppet).
+func _puppet(p: Dictionary) -> void:
+	var crouch: float = clampf(p.get("crouch", 0.0), 0.0, 0.5) * s
+	var knee := acos(clampf(1.0 - crouch / (0.86 * s), 0.2, 1.0))
+	var stride: float = p.get("stride", 0.0)
+	rot("thigh_l", Vector3(-knee - stride, 0, 0.05))
+	rot("thigh_r", Vector3(-knee + stride * 0.8, 0, -0.05))
+	rot("shin_l", Vector3(knee * 2.0 + maxf(stride, 0.0) * 0.4, 0, 0))
+	rot("shin_r", Vector3(knee * 2.0 + maxf(stride, 0.0) * 0.5, 0, 0))
+	offset("hips", Vector3(0, -crouch - absf(stride) * 0.07 * s, -crouch * 0.25))
+	rot("root", Vector3(p.get("lean", 0.0), 0, 0))
+	var bend: float = p.get("bend", 0.0)
+	var twist: float = p.get("twist", 0.0)
+	rot("hips", Vector3(bend * 0.3, twist * 0.25, 0))
+	rot("spine", Vector3(bend * 0.35, twist * 0.35, float(p.get("side", 0.0)) * 0.5))
+	rot("chest", Vector3(bend * 0.35 + sin(time * 1.6) * 0.012, twist * 0.4, float(p.get("side", 0.0)) * 0.5))
+	rot("head", Vector3(float(p.get("head", 0.0)) - bend * 0.55, -twist * 0.7, 0))
+	if p.has("ride"):    # in the saddle: the legs round the horse
+		for side: String in ["l", "r"]:
+			var x := 1.0 if side == "l" else -1.0
+			rot("thigh_" + side, Vector3(-1.1, 0, 0.42 * x))
+			rot("shin_" + side, Vector3(0.95, 0, -0.1 * x))
+		offset("hips", Vector3(0, SEATED + 0.07 - 0.93 * s, -0.04))
+	for side: String in ["l", "r"]:
+		if p.has(side):
+			_hand_to(side, p[side], p.get("elbow_" + side, Vector3(0.7, -1.0, -0.25)))
+			rot("fingers_" + side, Vector3(0, 0, -1.2 if side == "l" else 1.2))
+
+
+## The fist of an arm at a place given in the rig's own space, wherever the body bends.
+func _hand_to(side: String, at: Vector3, elbow := Vector3(0.9, -0.9, -0.1)) -> void:
+	var chest := skel.get_bone_global_pose(idx["chest"]).affine_inverse()
+	_reach(side, chest * at + Vector3(0, 1.3 * s, 0), elbow)
 
 
 func _walk(delta: float, speed: float, anim: String) -> void:
@@ -413,6 +454,15 @@ func _sit(st: Dictionary, anim: String) -> void:
 			rot("forearm_l", Vector3(0.2, 0, 0))
 			rot("forearm_r", Vector3(0.2, 0, 0))
 			rot("chest", Vector3(sw * 0.2, 0, 0))
+			if swing_legs >= 0.0:
+				var out := swing_legs
+				for side: String in ["l", "r"]:
+					rot("thigh_" + side, Vector3(-1.5 - 0.22 * out, 0, 0.06 if side == "l" else -0.06))
+					rot("shin_" + side, Vector3(2.0 * (1.0 - out) + 0.08, 0, 0))
+				rot("chest", Vector3(0.3 - 0.75 * out, 0, 0))
+				rot("head", Vector3(-0.15 + 0.35 * out, 0, 0))
+				rot("upper_arm_l", Vector3(-2.75 + 0.75 * out, 0, 0.1))
+				rot("upper_arm_r", Vector3(-2.75 + 0.75 * out, 0, -0.1))
 		"chess":
 			rot("chest", Vector3(0.35, 0, 0))
 			rot("head", Vector3(0.3, 0, 0))
@@ -494,6 +544,8 @@ func _reach(side: String, at: Vector3, elbow := Vector3(0.7, -1.0, -0.25)) -> vo
 
 
 func _fingers(anim: String) -> void:
+	if anim == "puppet":
+		return
 	var grip := {"l": 0.3, "r": 0.3}   # hanging loosely
 	if item_id != "":
 		grip["r"] = 1.25

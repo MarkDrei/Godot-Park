@@ -65,6 +65,15 @@ func drive(c: Car) -> void:
 		manual_timer = 0.0
 
 
+## Swings behind somebody who looks that way, `aside` a little beside them, and stays there for `secs`.
+func look_along(facing: float, aside := 0.0, secs := 2.5) -> void:
+	var from := yaw
+	var to := facing + PI + aside
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void: yaw = lerp_angle(from, to, k), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE)
+	manual_timer = secs
+
+
 func orbit(dx: float, dy: float) -> void:
 	yaw -= dx * 0.005 * sensitivity
 	pitch = clampf(pitch - dy * 0.004 * sensitivity, -1.25, 0.35)
@@ -115,15 +124,19 @@ func _process(delta: float) -> void:
 		yaw = lerp_angle(yaw, target.yaw + PI, clampf(delta * 0.8, 0.0, 1.0))
 	var d := distance * zoom
 	var offset := Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)) * d
-	# In town a house between the focus and the camera pulls the camera in front of it.
+	# A house (or the park's kiosk) between the focus and the camera (or close beside it, its wall would fill half
+	# the picture) pulls the camera in front of it.
 	var pull := 1.0
-	if _focus.x > ParkLayout.CITY_EDGE - 20.0 and world.map.city_ready:
+	if _focus.x < ParkLayout.CITY_EDGE - 20.0 or world.map.city_ready:
+		var aside := Vector2(offset.z, -offset.x).normalized() * 0.9
 		for i in range(1, 13):
 			var k := float(i) / 12.0
 			var q := _focus + offset * k
-			var roof := world.map.roof_at(Vector2(q.x, q.z))
-			if roof > 0.0 and q.y < roof + 0.6:
-				pull = maxf(0.25, k - 0.12)
+			for s: float in [0.0, 1.0, -1.0]:
+				var roof := world.map.roof_at(Vector2(q.x, q.z) + aside * s * k)
+				if roof > 0.0 and q.y < roof + 0.6:
+					pull = minf(pull, maxf(0.25, k - 0.12))
+			if pull < 1.0:
 				break
 	_pull = move_toward(_pull, pull, delta * (6.0 if pull < _pull else 1.5))
 	var pos := _focus + offset * _pull
@@ -135,13 +148,14 @@ func _process(delta: float) -> void:
 		if p.y < gy:
 			pos.y += gy - p.y
 	var xf := Transform3D(Basis(), pos).looking_at(_focus, Vector3.UP)
-	if _shake > 0.0:
-		_shake = maxf(0.0, _shake - delta)
-		xf.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.1
 	_override_blend = move_toward(_override_blend, 1.0 if _override else 0.0, delta * 1.6)
 	if _override_blend > 0.0:
 		var k2 := _override_blend * _override_blend * (3.0 - 2.0 * _override_blend)
 		xf = xf.interpolate_with(_override_xf, k2)
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta)
+		xf.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.1
+		xf.basis = xf.basis * Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.05 * fov / 62.0)
 	global_transform = xf
 
 

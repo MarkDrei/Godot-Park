@@ -1,34 +1,35 @@
 class_name CoastSkipping
 extends Minigame
-## Steine flitschen at the water's edge (doc/moewenbucht.md): three flat stones over the sea. A
-## gauge at the side of the screen shows the throwing angle, its needle swinging from flat to
-## steep; "Werfen!" (Aktion) throws at the needle's angle. In the green (flat) zone the stone
-## skips five to ten times, in the yellow two to four, red (too steep) it plops in. Every skip
-## is a splash ring and its number in big; the best throw counts.
+## Steine flitschen at the water's edge (doc/moewenbucht.md): three flat stones over the sea. Held, the arm swings from
+## steep to flat and back, and rings on the water show where the stone would touch it: one close by when it is thrown
+## steeply, more and more and further out the flatter it gets, few again when it is too flat. Let go, the stone flies
+## just like that. Dragging turns the throw. The best of three counts.
 
 const THROWS := 3
-const PERIOD := 2.6             # seconds the needle takes from flat to steep and back
-const MAX_ANGLE := 40.0
-const GREEN := Vector2(6.0, 14.0)
-const PERFECT := Vector2(8.5, 11.5)
-const YELLOW := Vector2(2.0, 19.0)
-const REACT := 0.15             # the cue leads by this (a press needs a moment)
-const STAND := Vector2(-30, 169.5)
+const STEEP := 30.0             # degrees: how the arm starts …
+const FLAT := 2.0               # … and how low it gets
+const TURN := 14.0              # degrees it moves a second
+const BEST := 10.0              # the angle a stone likes most
+const MOST := 10                # skips it does then
+const STAND := Vector2(-30, 170.6)
+const TAP := 0.16               # shorter than this was no throw
 
 var throws := 0
 var best := 0
 var last := -1
-var t := 0.0
-var angle := 0.0
-var state := "aim"              # aim, flying, done
-var gauge: AngleGauge
+var angle := STEEP
+var held := 0.0
+var state := "aim"              # aim, flying, landed, done
+var pace := 1.0                 # < 1 slows the arm (tests)
+var aim := GameAim.new()        # x: which way (radians)
 var stone: MeshInstance3D
-var rings: Array[Dictionary] = []    # {node, t}
-var _flight: Array = []         # the stone's touch points along the way
+var _rings: Array[MeshInstance3D] = []
+var _flight: Array[Vector3] = []    # where the stone touches the water, the hand first
 var _fly_t := 0.0
 var _hop := 0
-var _cue_t := 0.0
-var pace := 1.0                 # < 1 slows the needle (tests)
+var _pips: Array[int] = []
+var _swing := 1.0               # the arm's way through after letting go
+var _stones: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
@@ -39,7 +40,7 @@ func _init() -> void:
 
 
 func describe() -> String:
-	return "Am Strand flache Steine über das Wasser hüpfen lassen: Wirf, wenn die Nadel im grünen Bereich ist. Drei Würfe, der beste zählt."
+	return "Am Strand flache Steine über das Wasser hüpfen lassen: Je flacher der Wurf, desto öfter hüpft der Stein. Drei Würfe, der beste zählt."
 
 
 func goal_done() -> bool:
@@ -58,197 +59,240 @@ func begin() -> void:
 	throws = 0
 	best = 0
 	last = -1
+	_pips.assign([0, 0, 0])
+	_rings.clear()
+	_stones.clear()
+	aim.limits = Rect2(-0.5, 0, 1.0, 0)
+	aim.per_px = 0.0016
+	aim.key_speed = 0.5
+	aim.at = Vector2.ZERO
+	actor.custom_motion = true
 	actor.teleport(stand())
 	actor.face(stand() + Vector3(0, 0, 5), true)
-	gauge = AngleGauge.new()
-	gauge.name = "AngleGauge"
-	hud.add_child(gauge)
-	_place_gauge.call_deferred()
-	stone = MeshInstance3D.new()
-	stone.mesh = CoastModels.skipping_stone()
-	stone.visible = false
-	world.add_child(stone)
-	set_info("Rechts zeigt die Nadel, wie flach du wirfst. Ist sie im GRÜNEN Bereich, drück „Werfen!“ (Aktion): Je flacher, desto öfter hüpft der Stein. Rot ist zu steil: Plopp!")
-	add_button("Werfen!", func() -> void: throw(), 220)
+	keep_clear(stand(), 4.0)
+	stone = put(CoastModels.skipping_stone())
+	scene.add_child(GameFx.Trail.new(stone, Color(1, 1, 1, 0.55), 0.09, 0.3))
+	for i in MOST:
+		var r := GameFx.spot(scene, 0.42 + i * 0.045, Color(1, 1, 1, 0.85), 0.2)
+		r.visible = false
+		_rings.append(r)
+	# The next stones lie ready in the wet sand.
+	for i in THROWS - 1:
+		var q := stand() + Vector3(-0.75 - i * 0.24, 0, 0.35 + i * 0.12)
+		_stones.append(put(CoastModels.skipping_stone(), Transform3D(Basis(Vector3.UP, i * 1.3), Vector3(q.x, world.map.height_at(q.x, q.z) + 0.03, q.z))))
+	hint("Halten, bis die Ringe weit hinausreichen · Ziehen dreht")
+	main_button("Werfen")
 	_next()
-
-
-func _place_gauge() -> void:
-	if gauge and hud:
-		var s := clampf(hud.size.y * 0.42, 170.0, 280.0)
-		gauge.size = Vector2(s, s)
-		gauge.position = Vector2(hud.size.x - s - 24.0, (hud.size.y - s) * 0.5)
 
 
 func _next() -> void:
 	state = "aim"
-	t = 0.0
-	stone.visible = false
-	_aim_view()
-	_update_score()
+	held = 0.0
+	angle = STEEP
+	_swing = 1.0
+	set_pips(_pips)
+	set_score("" if throws == 0 else "Bester: %d" % best)
+	_view_from = Vector3.INF
+	var v := _aim_view()
+	look(v[0], v[1])
+	zoom(54.0)
 
 
-func _update_score() -> void:
-	set_score("Wurf %d von %d  ·  Bester: %d Sprünge" % [mini(throws + 1, THROWS), THROWS, best])
+func way() -> Vector3:
+	return Vector3(-sin(aim.at.x), 0, cos(aim.at.x))
 
 
-func _aim_view() -> void:
+func _aim_view() -> Array:
 	var s := stand()
-	look(s + Vector3(1.4, 2.3, -4.2), s + Vector3(0, 0.4, 16.0))
+	var f := way()
+	var right := Vector3(-f.z, 0, f.x)
+	return [s - f * 2.5 + right * 1.0 + Vector3(0, 2.35, 0), s + f * 9.5 + right * 0.5 + Vector3(0, -0.7, 0)]
 
 
-## The needle's angle at time `at` (flat 0 to steep MAX_ANGLE and back).
-func angle_at(at: float) -> float:
-	return MAX_ANGLE * 0.5 * (1.0 - cos(at * TAU / PERIOD))
+## How steep the arm is after holding for `secs`: steep first, down to flat, up again.
+func angle_at(secs: float) -> float:
+	return STEEP - (STEEP - FLAT) * there_and_back(secs, (STEEP - FLAT) / TURN)
 
 
-## A throw now would be flat enough (the green zone), and one a moment later (the reaction)
-## still would.
-func green_now() -> bool:
-	if state != "aim":
-		return false
-	for at: float in [t, t + REACT * pace]:
-		var a := angle_at(at)
-		if a < GREEN.x or a > GREEN.y:
-			return false
-	return true
+## How often a stone thrown at `a` degrees skips.
+static func skips_for(a: float) -> int:
+	var off := absf(a - BEST) / (13.0 if a > BEST else 14.0)
+	return int(round(MOST * pow(maxf(0.0, 1.0 - off), 1.3)))
+
+
+## Where it touches the water: the first ring close by if steep, every hop shorter than the last.
+func touches(a: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var s := stand()
+	var f := way()
+	var n := skips_for(a)
+	var d := lerpf(6.4, 3.4, clampf((a - 4.0) / 30.0, 0.0, 1.0))
+	var step := 3.4
+	for i in maxi(n, 1):
+		var p := s + f * d
+		out.append(Vector3(p.x, ParkLayout.WATER_Y + 0.05, p.z))
+		d += step
+		step *= 0.88
+	return out
 
 
 func _process(delta: float) -> void:
 	if not active:
 		return
-	_cue_t -= delta
-	for r: Dictionary in rings.duplicate():
-		r["t"] += delta
-		var k: float = r["t"] / 1.2
-		var node: MeshInstance3D = r["node"]
-		node.scale = Vector3.ONE * (1.0 + k * 2.2)
-		node.transparency = clampf(k, 0.0, 1.0)
-		if k >= 1.0:
-			node.queue_free()
-			rings.erase(r)
 	match state:
 		"aim":
-			t += delta * pace
-			angle = angle_at(t)
-			gauge.angle = angle
-			gauge.green = green_now()
-			if _cue_t <= 0.0:
-				set_cue("JETZT!" if green_now() else "", Color("4ee05a"))
+			aim.tick(delta)
+			if holding:
+				held += delta * pace
+				angle = angle_at(held)
+			_show_rings()
+			var v := _aim_view()
+			glide(v[0], v[1], delta, 9.0)
 		"flying":
 			_fly(delta)
+	_pose(delta)
 
 
-## "Werfen!": the stone leaves at the needle's angle.
+func _show_rings() -> void:
+	var on := holding and held > 0.05
+	var at := touches(angle)
+	for i in _rings.size():
+		_rings[i].visible = on and i < at.size()
+		if _rings[i].visible:
+			_rings[i].global_position = at[i]
+
+
+func act() -> void:
+	if state == "aim":
+		held = 0.0
+
+
+func let_go() -> void:
+	if state != "aim":
+		return
+	if held < TAP * pace:
+		held = 0.0
+		angle = STEEP
+		remind()
+		return
+	throw()
+
+
+## The stone leaves as the arm stands: the rings are its way.
 func throw() -> void:
 	if state != "aim" or not active:
 		return
 	state = "flying"
-	gauge.green = false
-	var hops := skips_for(angle)
-	last = hops
+	last = skips_for(angle)
+	_pips[throws] = GameHud.Pips.MISS if last < 2 else (GameHud.Pips.PERFECT if last >= 9 else GameHud.Pips.HIT)
 	throws += 1
-	best = maxi(best, hops)
-	actor.play_anim("throw", 0.6)
-	Sound.play("whistle", actor.global_position, -10.0, 1.6)
-	# The touch points: the first a few metres out, each hop shorter.
-	var s := stand()
-	_flight = [Vector3(s.x + 0.3, s.y + 1.3, s.z + 0.6)]
-	var z := s.z + 6.0 + (0.0 if hops > 0 else -1.5)
-	var step := 4.2
-	for i in maxi(hops, 1):
-		_flight.append(Vector3(s.x + 0.3 + sin(i * 0.7) * 0.4, ParkLayout.WATER_Y + 0.05, z))
-		z += step
-		step *= 0.82
+	best = maxi(best, last)
+	_swing = 0.0
+	for r in _rings:
+		r.visible = false
+	Sound.play("whoosh", null, -4.0, 1.4)
+	_flight.assign([_hand()] + touches(angle))
+	if last > 0:      # it sinks at the end of a last little hop
+		var f := way()
+		_flight.append(_flight[-1] + f * 0.9)
 	_fly_t = 0.0
 	_hop = 0
-	stone.visible = true
-	set_cue("")
+	if last >= 4:
+		learned()
+	if throws < THROWS:
+		_stones.pop_back().visible = false
 
 
-## How often a stone thrown at `a` degrees skips (some luck within its zone).
-func skips_for(a: float) -> int:
-	if a >= PERFECT.x and a <= PERFECT.y:
-		return rng.randi_range(8, 10)
-	if a >= GREEN.x and a <= GREEN.y:
-		return rng.randi_range(5, 7)
-	if a >= YELLOW.x and a <= YELLOW.y:
-		return rng.randi_range(2, 4)
-	return 0
+func _hand() -> Vector3:
+	return actor.global_position + way() * 0.35 + Vector3(way().z, 0, -way().x) * -0.45 + Vector3(0, 0.62, 0)
 
 
 ## Seconds per leg of the flight: the first longer, the hops quicker.
 func _leg_time(i: int) -> float:
-	return 0.55 if i == 0 else maxf(0.22, 0.42 * pow(0.85, i))
+	return 0.42 if i == 0 else maxf(0.17, 0.34 * pow(0.9, i))
 
 
 func _fly(delta: float) -> void:
 	_fly_t += delta
 	var leg := _leg_time(_hop)
-	var a: Vector3 = _flight[_hop]
-	var b: Vector3 = _flight[_hop + 1]
+	var a := _flight[_hop]
+	var b := _flight[_hop + 1]
 	var k := clampf(_fly_t / leg, 0.0, 1.0)
-	var hgt := (1.0 if _hop == 0 else 0.55 * pow(0.8, _hop)) * sin(k * PI)
-	var pos := a.lerp(b, k) + Vector3(0, hgt, 0)
-	stone.global_position = pos
-	stone.rotation.y += delta * 18.0
-	_follow(pos)
+	var arc := (lerpf(0.12, 1.3, clampf((angle - 5.0) / 30.0, 0.0, 1.0)) if _hop == 0 else 0.42 * pow(0.86, _hop)) * 4.0 * k * (1.0 - k)
+	stone.visible = true
+	stone.global_position = a.lerp(b, k) + Vector3(0, arc, 0)
+	stone.rotation.y += delta * 26.0
+	_follow(stone.global_position, delta)
 	if k < 1.0:
 		return
 	_fly_t = 0.0
 	_hop += 1
-	var hops := last
-	if hops == 0:
-		_splash(b, 1.4)
-		Sound.play("splash", b)
-		_flash("Plopp! Zu steil", UiTheme.RED)
-		_landed()
+	if _hop >= _flight.size() - 1 or last == 0:
+		_sinks(b)
 		return
-	_splash(b, 0.8)
-	Sound.play("splash", b, -8.0, 1.4)
-	_flash(str(_hop), Color("4ee05a") if _hop >= 5 else UiTheme.GOLD)
-	if _hop >= hops:
-		_landed()
+	GameFx.ripple(scene, b, 1.0, Color(1, 1, 1, 0.85), 1.1)
+	GameFx.burst(scene, "water", b, Vector3(0, 1, 0) + way() * 0.5, 0.8)
+	Sound.play("skip", null, -5.0, 0.92 + 0.07 * _hop)
+	pop(str(_hop), b + Vector3(0, 0.55, 0), UiTheme.GOLD if _hop >= 8 else UiTheme.CREAM, 42 + _hop * 3)
 
 
-func _landed() -> void:
+func _sinks(at: Vector3) -> void:
 	state = "landed"
 	stone.visible = false
-	_update_score()
-	var hops := last
-	if hops > 0:
-		_flash("%d Sprünge!%s" % [hops, "\nSchön flach!" if hops >= 5 else ""], Color("4ee05a") if hops >= 5 else UiTheme.GOLD, 1.6)
-	var s := session
-	get_tree().create_timer(1.7, false).timeout.connect(func() -> void:
-		if not still_running(s):
-			return
+	Sound.play("plop", null, -2.0, 0.9)
+	GameFx.ripple(scene, at, 1.7, Color(1, 1, 1, 0.8), 1.6)
+	GameFx.burst(scene, "water", at, Vector3.UP, 1.6 if last == 0 else 0.7)
+	set_pips(_pips)
+	set_score("Bester: %d" % best)
+	if last == 0:
+		pop("Plopp!", at + Vector3(0, 0.8, 0), UiTheme.CREAM, 50)
+		remind()
+	else:
+		pop("%d Sprünge" % last if last > 1 else "1 Sprung", at + Vector3(0, 1.0, 0), UiTheme.GOLD if last >= 8 else UiTheme.CREAM, 58)
+		if last >= 8:
+			Sound.play("success", null, -8.0)
+			crowd(true, stand())
+	later(1.6, func() -> void:
 		if throws >= THROWS:
 			_finish()
 		else:
 			_next())
 
 
-func _follow(pos: Vector3) -> void:
-	var s := stand()
-	var from := s + Vector3(1.4, 2.3, -4.2)
-	var behind := pos + Vector3(1.2, 2.2, -6.0)
-	look(from.lerp(behind, clampf((pos.z - s.z - 4.0) / 10.0, 0.0, 0.8)), pos + Vector3(0, -0.2, 3.0))
+## Low behind the stone over the water.
+func _follow(pos: Vector3, delta: float) -> void:
+	var f := way()
+	var out := (pos - stand()).dot(f)
+	if out < 3.0:
+		return
+	var side := lerpf(2.2, 0.7, smoothstep(5.0, 13.0, out))      # past the thrower's shoulder first
+	glide(pos - f * 4.6 + Vector3(-f.z, 0, f.x) * side + Vector3(0, 1.5, 0), pos + f * 3.0 + Vector3(0, -0.3, 0), delta, 4.5)
 
 
-func _splash(p: Vector3, r: float) -> void:
-	var node := MeshInstance3D.new()
-	var kit := MeshKit.new()
-	kit.use("glow")
-	kit.torus(Vector3.ZERO, r * 0.5, 0.06, 16, 3, Color(1, 1, 1))
-	node.mesh = kit.commit()
-	node.position = Vector3(p.x, ParkLayout.WATER_Y + 0.06, p.z)
-	world.add_child(node)
-	rings.append({"node": node, "t": 0.0})
-
-
-func _flash(text: String, color: Color, secs := 0.7) -> void:
-	set_cue(text, color)
-	_cue_t = secs
+## Sideways to the water, the arm out behind; the flatter the throw, the lower the body.
+func _pose(delta: float) -> void:
+	_swing = minf(_swing + delta / 0.24, 1.0)
+	var f := way()
+	var right := Vector3(-f.z, 0, f.x)
+	actor.face(actor.global_position + f, true)
+	var o := actor.global_position
+	var flat := 1.0 - clampf(angle / STEEP, 0.0, 1.0)
+	var back := minf(held / (0.3 * pace), 1.0) if holding and state == "aim" else 0.0
+	var rest := o + right * 0.34 + f * 0.12 + Vector3(0, 0.95, 0)
+	var cocked := o + right * 0.62 - f * 0.42 + Vector3(0, lerpf(1.5, 0.66, flat), 0)
+	var hand := rest.lerp(cocked, back)
+	var low := back * flat
+	if state != "aim" and _swing < 1.0:
+		var through := o + right * 0.2 + f * 0.66 + Vector3(0, 0.85, 0)
+		hand = cocked.lerp(through, _swing)
+		low = flat * (1.0 - _swing * 0.6)
+	elif state != "aim":
+		hand = o + right * 0.05 + f * 0.6 + Vector3(0, 1.0, 0)
+	actor.puppet = {"crouch": 0.3 * low, "bend": 0.3 * low, "side": 0.55 * low, "twist": -0.6 * back + (0.7 * _swing if state != "aim" else 0.0), "stride": 0.28 * maxf(back, 0.0 if state == "aim" else 0.8), "r": hand,
+		"l": o - right * 0.42 + f * 0.25 + Vector3(0, 1.05, 0)}
+	if state == "aim":
+		stone.visible = true
+		stone.global_transform = Transform3D(Basis(), hand + Vector3(0, 0.02, 0) + f * 0.05)
 
 
 func _finish() -> void:
@@ -256,76 +300,18 @@ func _finish() -> void:
 	GameState.set_stat_max("skips_best", best)
 	GameState.add_stat("skips_games")
 	var won := best >= 5
-	end_after(0.3, {"won": won, "joy": 10.0 + best * 1.5,
-		"text": "%d Sprünge war dein bester Wurf. %s" % [best, "Ein echter Flitscher!" if best >= 8
+	end_after(0.2, {"won": won, "joy": 10.0 + best * 1.5,
+		"text": "%s war dein bester Wurf. %s" % ["1 Sprung" if best == 1 else "%d Sprünge" % best, "Ein echter Flitscher!" if best >= 8
 			else ("Schön flach!" if won else "Flacher werfen – dann hüpft er öfter.")]})
 
 
 func cleanup() -> void:
-	set_cue("")
-	if is_instance_valid(gauge):
-		gauge.queue_free()
-	gauge = null
-	if is_instance_valid(stone):
-		stone.queue_free()
+	_rings.clear()
+	_stones.clear()
 	stone = null
-	for r: Dictionary in rings:
-		if is_instance_valid(r["node"]):
-			(r["node"] as Node).queue_free()
-	rings.clear()
+	go_home()
 
 
 func game_input(event: InputEvent) -> void:
-	if primary_pressed(event):
-		throw()
-
-
-## The throwing angle, big at the side of the screen: a quarter circle from flat (bottom) to
-## steep (top) with its zones, the needle, "flach" and "steil"; the green zone lights up while
-## a throw now would be flat enough.
-class AngleGauge extends Control:
-	var angle := 0.0
-	var green := false
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	## Screen angle of a throwing angle: 0° points right, MAX_ANGLE straight up (scaled up).
-	func _dir(a: float) -> Vector2:
-		var s := a / CoastSkipping.MAX_ANGLE * PI * 0.5
-		return Vector2(cos(s), -sin(s))
-
-	func _band(o: Vector2, r0: float, r1: float, a0: float, a1: float, col: Color) -> void:
-		var pts := PackedVector2Array()
-		for k in 9:
-			pts.append(o + _dir(lerpf(a0, a1, k / 8.0)) * r1)
-		for k in range(8, -1, -1):
-			pts.append(o + _dir(lerpf(a0, a1, k / 8.0)) * r0)
-		draw_colored_polygon(pts, col)
-
-	func _draw() -> void:
-		var r := minf(size.x, size.y) * 0.86
-		var o := Vector2(size.x * 0.08, size.y * 0.92)
-		draw_circle(o + Vector2(r, -r) * 0.5, r * 0.78, Color(0, 0, 0, 0.35))
-		var m := CoastSkipping.MAX_ANGLE
-		var y := CoastSkipping.YELLOW
-		var g := CoastSkipping.GREEN
-		var p := CoastSkipping.PERFECT
-		_band(o, r * 0.35, r, 0.0, y.x, Color("e0a32e"))
-		_band(o, r * 0.35, r, y.x, g.x, Color("e0a32e"))
-		_band(o, r * 0.35, r, g.x, g.y, Color("7ee08a") if green else Color("3a9a4a"))
-		_band(o, r * 0.35, r, p.x, p.y, Color("b8ffb8") if green else Color("4ec05a"))
-		_band(o, r * 0.35, r, g.y, y.y, Color("e0a32e"))
-		_band(o, r * 0.35, r, y.y, m, Color("c8352e"))
-		var f := get_theme_default_font()
-		draw_string_outline(f, o + Vector2(r * 0.4, 26), "flach", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 5, Color(0, 0, 0, 0.8))
-		draw_string(f, o + Vector2(r * 0.4, 26), "flach", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("f4f1ea"))
-		draw_string_outline(f, o + Vector2(-8, -r - 10), "steil", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 5, Color(0, 0, 0, 0.8))
-		draw_string(f, o + Vector2(-8, -r - 10), "steil", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("f4f1ea"))
-		var tip := o + _dir(angle) * (r + 10.0)
-		draw_line(o, tip, Color("1a1a1a"), 9.0)
-		draw_line(o, tip, Color("ffe14a") if green else Color("f4f1ea"), 5.0)
-		draw_circle(o, 10.0, Color("1a1a1a"))
+	if state == "aim":
+		aim.feed(event, hud.size)

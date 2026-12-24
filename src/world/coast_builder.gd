@@ -157,7 +157,13 @@ func _free(p: Vector2, r: float) -> bool:
 func _stands() -> void:
 	for st: Array in STANDS:
 		var p: Vector2 = st[1]
-		_put(CoastModels.beach_stand(st[4], st[2]), p)
+		_put(CoastModels.beach_stand(st[4], st[2], false, st[0] == "fish_stand"), p)
+		if st[0] == "fish_stand":      # its goods on their own: CoastGulls clears the counter
+			var goods := MeshInstance3D.new()
+			goods.mesh = CoastModels.stand_goods(st[4], st[2])
+			goods.position = Vector3(p.x, gy(p), p.y)
+			goods.add_to_group("fish_goods")
+			root.add_child(goods)
 		_stand_obstacles(p, 0.0)
 		_stand_labels(st[3], p, 0.0, 44)
 		coast.spots[st[0]] = Vector3(p.x, gy(p), p.y + 2.2)

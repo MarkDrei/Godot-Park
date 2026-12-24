@@ -179,6 +179,8 @@ func after_start(game: Game) -> void:
 		var p := a.ground_pos() if at.size() == 2 else Vector2(210.0 - CityLayout.LANE_OFFSET, -40.0)
 		var c: Car = game.world.city.spawn_car(drive, Color("c0392b"), p, 0.0)
 		game.player.enter_car(c)
+	if touch:
+		Controls.set_touch_mode(true)      # before a game starts: its hint names the finger or the mouse
 	if minigame != "" and Gameplay.minigames.has(minigame):
 		var m: Minigame = Gameplay.minigames[minigame]
 		var h := m.host()
@@ -186,9 +188,9 @@ func after_start(game: Game) -> void:
 			h.inside = false
 			h.visible = true
 		await game.get_tree().create_timer(1.0).timeout
+		if game.world.burg and game.world.burg.show_t >= 0.0:
+			game.world.burg.end_show()       # on the hour the knights ride
 		m.start(game.player.actor)
-	if touch:
-		Controls.set_touch_mode(true)
 	if sit and game.player.actor:
 		# Tired player on the nearest bench (shows fatigue recovering in the HUD).
 		var a: Actor = game.player.actor

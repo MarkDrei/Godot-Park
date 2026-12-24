@@ -113,9 +113,9 @@ All live at the coast (`"coast": true`) and stay there.
 - **Angeln** with a rod (`fishing_rod`, also at the Strandkiosk; the **Brandungsangel**
   `sea_rod`, tier 2, at Gesche's cutter: bites come sooner) at nine places (`CoastSpots.FISHING`):
   four on the pier head, three on the mole, two on the quay; and from a **rowing boat** lying
-  still on the water ("Angeln" while sitting, `BoatFishing`). As in the Nordwald: wait for the
-  bite (the prompt turns to "Biss! Schnell einholen!", "!" over the head, a splash), then
-  "Aktion" within 1.6 s; too early costs the try. What bites depends on the place
+  still on the water ("Angeln" while sitting, `BoatFishing`). As in the Nordwald: the float on
+  the water (`FishingLine`) twitches now and then; when it goes under, "Aktion" within 1.6 s;
+  too early costs the try. The catch flies out of the water. What bites depends on the place
   (`Gathering.CATCH`): pier and mole herring, mackerel, plaice, cod, rarely a lobster, now and
   then an old boot; the harbour more herring and boots; the boat the bay's plaice and cod, the
   best chance of a lobster.
@@ -154,19 +154,19 @@ Shipped in two parts (the retro of the castle's games: not eight at once). Part 
 
 | Game | Host | How it plays | Pays |
 |---|---|---|---|
-| Tretbootrennen | Ole (at the boat rental) | in a pedal boat against two others round the yellow buoys 1, 2, 3 (the next one glows green and has the light pillar; touching it within 6 m counts, a buoy out of turn counts nothing) and back between the two flags; a countdown 3-2-1-LOS | 3 € for the win, 1 € second; 1 € stake |
-| Steine flitschen | nobody (beach, x −30) | a gauge at the side shows the throwing angle, the needle swinging from flat to steep; "Werfen!" when it is in the green (flat, the zone lights up and "JETZT!" shows, the reaction included): five to seven skips, the bright middle eight to ten, yellow two to four, red (steep) "Plopp! Zu steil"; every skip a splash ring and its number in big; three stones, the best counts | – |
-| Leuchtturm | Hinnerk | up to the gallery, once round the bay | 0,50 € |
-| Münzfernrohr | – (pier head) | half a minute through the telescope: a narrow round view, ◀ ▶ ▲ ▼ (or the stick) turn it, "Fertig" | 0,20 € |
+| Tretbootrennen | Ole (at the boat rental) | in a pedal boat against two others round three big yellow buoys, 1, 2, 3 (the next one blinks and has the light pillar, a pointer shows the way when it is behind the boat; within 6 m counts, a buoy out of turn does not) and back under the banner "ZIEL"; only stick and pedals on the screen | 3 € for the win, 1 € second; 1 € stake |
+| Steine flitschen | nobody (beach, x −30) | held, the arm swings from steep to flat and back, and rings on the water show where the stone would touch it: one close by when steep, up to ten far out at 10°, few when too flat. Let go, it skips just that often; the camera flies along. Dragging turns the throw. Three stones, the best counts | – |
+| Leuchtturm | Hinnerk | up to the gallery, once round the bay with the names of the places; dragging looks about | 0,50 € |
+| Münzfernrohr | – (pier head) | forty seconds through a round brass eyepiece; dragging turns it. Five sights are named and counted when they come into the middle: seals, lighthouse, cutter, rescue tower, volleyball court | 0,20 € |
 
 Part 2 (done):
 
 | Game | Host | How it plays | Pays |
 |---|---|---|---|
-| Sandburg bauen | Opa Fietje (sandcastles) | a bucket swings above the castle; while it is right above, the ring on the castle glows green and "JETZT!" shows (a press now and a moment later still hits): "Stülpen!" adds a storey; beside it (up to 0.9 m) the top storey crumbles, far beside it nothing; the bucket swings a little faster with every storey; the tide (the bar, the surf coming up the sand) ends it after 45 s | joy; 8 storeys for the goal |
-| Beachvolleyball | Strandbar-Piet | seen from the side; Piet plays the ball over, a ring in the sand shows where it lands and you run there by yourself; while it drops through the arms' reach it glows green with "JETZT!": "Baggern!" plays it back; too early "Zu früh!", not at all "Verpasst!" (points for Piet), while it is far away a press does nothing; Piet misses more often the longer a rally; first to 5 | 2 € for the win |
-| Möwenalarm | Fischbrötchen-Uwe | three fish rolls on the counter; a gull diving at one shows a red ring with "!" over it; the button below ("Links", "Mitte", "Rechts" or A, S, D) shoos it ("Husch!"); a press where none comes costs nothing; an unguarded gull steals the roll ("Geklaut!"); 45 s, the gulls come faster | 1 € for two rolls, 3 € for all three |
-| Angelwettbewerb | Fischerin Gesche | 90 s on the pier head with your own rod (as always: "Biss!", then Aktion), Gesche fishes beside you, her catches count in the panel; leaving the pier head ends it | 3 € for the win; 1 € stake |
+| Sandburg bauen | Opa Fietje (sandcastles) | behind the castle one swings a bucket to and fro, its shadow runs over the sand. "Stülpen!": it comes down where it is and the storey stays there. The next must stand on the last (within 16 cm); up to 36 cm beside it, it slides off and takes the top along. Right in the middle: a wreath of shells. For a high tower there is a ladder. The tide comes in behind and ends it after 45 s | joy; 8 storeys for the goal |
+| Beachvolleyball | Strandbar-Piet | from the side line: a ring in the sand shows where the ball lands, its shadow runs there and so does the player. Played down at the arms (0.7 to 1.45 m) it goes back flat into a corner, where Piet often starts too late; higher or lower it is only just saved. A swing too early costs half a second. First to 5 | 2 € for the win |
+| Möwenalarm | Fischbrötchen-Uwe | behind the counter with a tea towel, three rolls in front. Gulls come in over the path; a tap on the gull (or the roll, keys 1–3, arrows) flicks the towel there; from 42 % of its way on the gull flees, before that the towel only waves. An unguarded gull carries the roll off. 45 s, they come faster | 1 € for two rolls, 3 € for all three |
+| Angelwettbewerb | Fischerin Gesche | 90 s on the pier head with your own rod, fishing as always; Gesche beside you with a float of her own; leaving the pier head ends it | 3 € for the win; 1 € stake |
 
 The seals' photo goes to phase 4 (with the seals as animals and a quest).
 

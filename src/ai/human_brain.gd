@@ -290,12 +290,12 @@ func _performer_nearby() -> Actor:
 	return null
 
 
-## Host of a running minigame that takes over the camera.
+## Host of a running minigame that takes over the camera, or in which the host has a part.
 func _hosting() -> bool:
 	if not Gameplay.any_active():
 		return false
 	for m: Minigame in Gameplay.minigames.values():
-		if m.active and not m.free_roam and m.host_id == actor.actor_id:
+		if m.active and (m.host_stays or not m.free_roam) and m.host_id == actor.actor_id:
 			return true
 	return false
 

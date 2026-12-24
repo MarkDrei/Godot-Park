@@ -74,18 +74,21 @@ func _show_clue() -> void:
 	stage_time = 0.0
 	hide_target()
 	target = clue()[2]          # known to arrived(), but no pillar yet
-	set_info("Rätsel %d/%d: „%s“" % [stage + 1, STAGES, clue()[0]])
+	set_info("„%s“" % clue()[0])
 	radio(clue()[0])
 
 
 func job_tick(delta: float) -> void:
 	stage_time += delta
 	total_time += delta
-	set_score("Rätsel %d/%d · %d s" % [stage + 1, STAGES, int(total_time)])
+	var dots: Array[int] = []
+	for i in STAGES:
+		dots.append(GameHud.Pips.HIT if i < stage else GameHud.Pips.LEFT)
+	set_pips(dots)
+	set_score("%d:%02d" % [int(total_time) / 60, int(total_time) % 60])
 	if stage_time > HINT_AFTER and (_beam == null or not _beam.visible):
 		show_target(clue()[2], "", Color(1.0, 0.9, 0.5))
 		radio("Kleiner Tipp vom Opa: Folge der Lichtsäule!")
-		set_info("Rätsel %d/%d: „%s“ – Tipp: die Lichtsäule." % [stage + 1, STAGES, clue()[0]])
 	if arrived(10.0):
 		Sound.play("click")
 		GameState.toast.emit("Klick! Foto vor dem Ort „%s“." % clue()[1], "info")

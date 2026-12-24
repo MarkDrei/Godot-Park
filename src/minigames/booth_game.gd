@@ -1,13 +1,13 @@
 class_name BoothGame
 extends Minigame
-## A game at a booth of the Kirmes (doc/kirmes.md): the player stands at the counter, the
-## camera looks over the shoulder into the booth, the host calls out. It pays out tickets (the
-## Kirmes's second currency, redeemed at the prize counter) and stamps the stamp card.
+## A game at a booth of the Kirmes (doc/kirmes.md), seen by the player across the counter; the host waits beside the
+## booth and calls out. It pays out tickets (the Kirmes's second currency, redeemed at the prize counter) and
+## stamps the stamp card.
 
 var booth := ""              # FairBuilder.BOOTHS kind (and stamp id)
 var tickets := 0             # won in this round
-var pace := 1.0              # how fast markers and bars move (tests slow them down)
-var _root: Node3D            # the game's own things (freed in cleanup)
+var pace := 1.0              # how fast things move (tests slow them down)
+var _root: Node3D            # the game's own things (the scene)
 var _host_moved := false     # the host stepped aside for the game (back to the post after it)
 
 
@@ -30,33 +30,23 @@ func unavailable_text() -> String:
 func begin() -> void:
 	tickets = 0
 	pace = 1.0
-	# The player stands at the left end of the counter, the camera looks past them into the booth.
-	actor.teleport(lp(-1.5, 0, 1.95))
-	actor.face(lp(-0.6, 0, -1.0), true)
-	_root = Node3D.new()
-	_root.name = "BoothGame_" + booth
-	add_child(_root)
-	_lamp()
+	_root = scene
+	actor.teleport(lp(0, 0, 2.3))
+	actor.face(lp(0, 0, -1.0), true)
+	actor.visible = false
+	keep_clear(lp(0, 0, 2.6), 2.2)
+	lamp(lp(0.9, 2.55, 1.3), 1.5, 5.0, Color(1.0, 0.9, 0.74))      # the wares stand in the awning's shade
 	_show_deco(false)
 	move_host_aside()
-	booth_begin()
 	var cam := camera()
 	look(cam[0], cam[1])
+	zoom(cam[2])
+	booth_begin()
 
 
-## A warm lamp under the awning: the wares stand in the shade of the booth otherwise.
-func _lamp() -> void:
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.87, 0.68)
-	l.light_energy = 1.0
-	l.omni_range = 4.6
-	l.position = lp(0.3, 2.5, 0.9)
-	_root.add_child(l)
-
-
-## [eye, target] of the camera: over the player's shoulder into the booth.
+## [eye, target, lens] of the camera: the player's eyes at the counter.
 func camera() -> Array:
-	return [lp(0.7, 2.0, 4.2), lp(0.15, 1.3, -0.5)]
+	return [lp(0, 1.78, 2.35), lp(0, 1.5, -0.6), 48.0]
 
 
 ## Where the host waits during the game: outside beside the booth, out of the picture (in
@@ -110,17 +100,32 @@ func lp(x: float, y: float, z: float) -> Vector3:
 	return Vector3(c.x, world.map.height_at(c.x, c.z), c.z) + right() * x + Vector3.UP * y + fwd() * z
 
 
+## A world position in the booth's own frame.
+func local(p: Vector3) -> Vector3:
+	var d := p - lp(0, 0, 0)
+	return Vector3(d.dot(right()), d.y, d.dot(fwd()))
+
+
 func basis() -> Basis:
 	var yaw: float = fair().booths[booth]["yaw"]
 	return Basis(Vector3.UP, yaw)
 
 
 func add_prop(mesh: Mesh, p: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.transform = Transform3D(basis(), p)
-	_root.add_child(mi)
-	return mi
+	return put(mesh, Transform3D(basis(), p))
+
+
+## The tickets so far, and what is left as dots.
+func show_tickets() -> void:
+	set_score("1 Ticket" if tickets == 1 else "%d Tickets" % tickets)
+
+
+## Tickets won right now: they pop up where that happened.
+func win_tickets(n: int, at: Vector3, big := false) -> void:
+	tickets += n
+	pop("+%d" % n if n < 100 else str(n), at, UiTheme.GOLD, 66 if big else 50)
+	Sound.play("coin", null, -6.0)
+	show_tickets()
 
 
 ## Ends the round after a moment: tickets, stamp, the result dialog.
@@ -151,8 +156,7 @@ func cleanup() -> void:
 	_show_deco(true)
 	_host_back()
 	booth_end()
-	if is_instance_valid(_root):
-		_root.queue_free()
+	go_home()
 
 
 # --- Override --------------------------------------------------------------------------

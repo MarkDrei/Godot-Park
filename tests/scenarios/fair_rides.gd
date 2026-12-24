@@ -53,7 +53,15 @@ func test_ferris_wheel_view() -> void:
 	var joy := player().needs.joy
 	check(await wait_until(func() -> bool: return m.at_top(), 30.0), "up at the top")
 	check(player().global_position.y > 18.0, "the rider is high up (%.1f m)" % player().global_position.y)
-	check(m.camera_pose()[1].x > -100.0, "the camera looks over the park")
+	var view := m.camera_pose()
+	check((view[1] as Vector3).x > (view[0] as Vector3).x + 2.0, "one looks over the park")
+	check(m.inside and not player().visible, "through the rider's eyes")
+	# Dragging turns the head.
+	var before := -game.camera.global_transform.basis.z
+	await drag(Vector2(220, 0), 6)
+	await frames(2)
+	var turned := rad_to_deg((-game.camera.global_transform.basis.z).angle_to(before))
+	check(turned > 8.0, "dragging looks about (%.0f°)" % turned)
 	await shot("ferris_top")
 	await _ride_through(m)
 	check(player().needs.joy > joy, "joy up")
@@ -83,12 +91,25 @@ func test_swing_boat() -> void:
 func test_ghost_train() -> void:
 	var m := await _start("ride_ghost") as GhostRide
 	check(m.get_node_or_null("GhostInside") != null, "the inside is built for the ride")
-	await wait(m.duration * 0.55)
+	# The first one with open eyes, at the second they are shut.
+	check(await wait_until(func() -> bool: return m.brave == 1, 20.0), "looked the first ghost in the face")
+	m.press_down()
+	await wait(0.6)
+	check(m._lids.shut > 0.9, "holding shuts the eyes")
+	check(await wait_until(func() -> bool: return m._popped.size() == 2, 20.0), "the second one comes out")
+	await wait(1.2)
+	m.let_up()
+	await wait(0.6)
+	check(m._lids.shut < 0.1, "and letting go opens them")
+	check_eq(m.brave, 1, "with shut eyes nobody was looked at")
 	var b := world.fair.ghost_base
 	check(absf(player().global_position.z - b.z) < 7.0, "the car is inside the building")
+	check(not world.fair.ghost_car.visible, "inside its own light shows the car")
 	await shot("ghost_inside")
 	await _ride_through(m)
 	check(m.get_node_or_null("GhostInside") == null, "and freed again")
+	check(world.fair.ghost_car.visible, "the car is back outside")
+	check(m.brave >= 3, "the others were looked in the face (%d)" % m.brave)
 
 
 func test_roller_coaster() -> void:

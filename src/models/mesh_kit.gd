@@ -397,6 +397,43 @@ func disc(center: Vector3, radius: float, segments: int, color: Color) -> void:
 
 
 ## Torus around +Y (rings, tyres, life buoys).
+## What is drawn in the XY plane next lies on the floor at `at` (pop() afterwards).
+func painted_floor(at: Vector3) -> MeshKit:
+	push(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at))
+	return self
+
+
+## A round tube along a line of points, joined smoothly at the corners; `closed` joins the ends, too.
+func tube(pts: PackedVector3Array, radius: float, sides: int, color: Color, closed := false) -> void:
+	var n := pts.size()
+	var side := Vector3.ZERO
+	var rings: Array[PackedVector3Array] = []      # the directions from the middle to the surface
+	for i in n:
+		var before := pts[(i - 1 + n) % n] if closed or i > 0 else pts[0]
+		var after := pts[(i + 1) % n] if closed or i < n - 1 else pts[n - 1]
+		var along := (after - before).normalized()
+		if side == Vector3.ZERO:
+			side = along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized()
+		side = (side - along * side.dot(along)).normalized()      # carried on along the line
+		var up := side.cross(along)
+		var ring := PackedVector3Array()
+		for k in sides + 1:
+			var a := TAU * k / sides
+			ring.append(side * cos(a) + up * sin(a))
+		rings.append(ring)
+	for i in (n if closed else n - 1):
+		var j := (i + 1) % n
+		for k in sides:
+			var a := rings[i][k]
+			var b := rings[i][k + 1]
+			var c := rings[j][k + 1]
+			var d := rings[j][k]
+			quad_n(pts[i] + b * radius, pts[i] + a * radius, pts[j] + d * radius, pts[j] + c * radius, b, a, d, c, color)
+	if not closed:
+		sphere(pts[0], Vector3.ONE * radius, color, 5, sides)
+		sphere(pts[n - 1], Vector3.ONE * radius, color, 5, sides)
+
+
 func torus(center: Vector3, major: float, minor: float, segments: int, sides: int, color: Color) -> void:
 	segments = _seg(segments)
 	sides = _seg(sides)

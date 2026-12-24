@@ -10,6 +10,7 @@ const HIT_SPEED := 1.4       # closing speed (m/s) that counts as a bump
 
 var score := 0
 var car: Car                 # the player's scooter while the round lasts
+var _drivers: Array[GameExtra] = []
 var _cooldown := {}          # scooter index -> seconds until it counts again
 var _last_v := Vector2.ZERO  # the car's velocity a frame ago (a bump already turned it round)
 
@@ -22,7 +23,8 @@ func _init() -> void:
 	duration = ROUND
 	joy = 20.0
 	rides_along = false
-	free_roam = true          # the player drives: normal HUD, touch stick and pedals
+	free_roam = true          # the player drives: touch stick and pedals
+	slim = true
 
 
 func describe() -> String:
@@ -48,13 +50,25 @@ func ride_begin() -> void:
 		if i != 0:
 			car.arena_cars.append(f.scooters[i])
 	game.player.enter_car(car)
+	game.camera.distance = 4.9      # close enough to see who drives
+	game.camera.height = 1.5
+	game.camera.pitch = -0.36
 	car.locked = true
 	car.exit_hint = "Erst die Runde zu Ende fahren – oder „Beenden“."
 	score = 0
 	_last_v = Vector2.ZERO
 	_cooldown.clear()
-	set_score("Treffer: 0")
+	set_score("0 Treffer")
 	host_say("Rammen erlaubt! Nur nicht von vorn.")
+	# Somebody at every wheel.
+	_drivers.clear()
+	for i in f.scooters.size():
+		if i == 0:
+			continue
+		var d := GameExtra.new(GameExtra.somebody(rng))
+		scene.add_child(d)
+		d.sit_in(f.scooters[i], Vector3(0, 0.8, -0.3), Vector3(0, 1.08, 0.0), 0.19)
+		_drivers.append(d)
 
 
 func ride_end() -> void:
@@ -107,9 +121,15 @@ func ride_update(delta: float) -> void:
 		# Their front: a hit on the nose doesn't count.
 		if closing > HIT_SPEED and not _cooldown.has(i) and ofwd.dot(n) < 0.5:
 			score += 1
-			set_score("Treffer: %d" % score)
-			Sound.play("bump", other.position, 0.0)
-			game.camera.shake(0.15)
+			set_score("1 Treffer" if score == 1 else "%d Treffer" % score)
+			Sound.play("bump", other.position, 2.0)
+			game.camera.shake(0.2)
+			var at := Vector3(op.x + n.x, other.position.y + 0.5, op.y + n.y)
+			GameFx.burst(world, "star", at + Vector3(0, 0.4, 0), Vector3.UP, 1.4)
+			GameFx.burst(world, "spark", Vector3(op.x, other.position.y + 4.2, op.y), Vector3.DOWN, 1.4)
+			pop("%d" % score, other.position + Vector3(0, 2.2, 0), UiTheme.GOLD if closing > 3.5 else UiTheme.CREAM, 54)
+			if i - 1 < _drivers.size():
+				_drivers[i - 1].jolt = 1.0
 		elif closing > HIT_SPEED and not _cooldown.has(i):
 			Sound.play("bump", other.position, -8.0)
 		_cooldown[i] = 1.0
@@ -130,8 +150,7 @@ func finish() -> void:
 
 
 func info_text() -> String:
-	return ("Fahren wie mit dem Auto: Stick und Pedale." if Controls.touch_mode else "Fahren wie mit dem Auto: W/S Gas und Bremse, A/D lenken.") \
-		+ " Ramm die anderen von der Seite oder von hinten!"
+	return "Ramm die anderen von der Seite oder von hinten!"
 
 
 func end_text() -> String:

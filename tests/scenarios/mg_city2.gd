@@ -55,7 +55,8 @@ func test_driving_test_speeding_is_an_error() -> void:
 
 # --- Car wash ------------------------------------------------------------------------------
 
-func test_car_wash_rhythm() -> void:
+## Each part of the car shows what it needs; doing that twelve times makes it blitzblank.
+func test_car_wash() -> void:
 	await city()
 	hold_npc("toni", Vector3(162.7, 0, -128))
 	await in_car("small", CarWash.ENTRY + Vector2(0, -2.5), 0.0)
@@ -66,14 +67,31 @@ func test_car_wash_rhythm() -> void:
 	var wash: CarWash = Gameplay.minigames["wash"]
 	check(wash.active, "the car rolls in")
 	check_eq(money - GameState.money, CarWash.PRICE, "paid")
-	await shot("car_wash")
-	for i in CarWash.BEATS:
-		check(await wait_until(func() -> bool: return wash.beat == i and wash.window_open(), 6.0), "beat %d" % (i + 1))
-		await key(KEY_1 + wash.current_step())
-	await wait_until(func() -> bool: return not wash.active, 6.0)
-	check_eq(GameState.stat("wash_best"), CarWash.BEATS, "all hits")
+	check(await wait_until(func() -> bool: return wash.window_open(), 6.0), "the portal is at the first part")
+	check(wash._coats[wash.part][0].visible and not wash._coats[wash.part][1].visible, "it is muddy")
+	await key(KEY_1)
+	check(await wait_until(func() -> bool: return wash.beat == 1, 3.0), "foam is right for mud")
+	var foamy := range(CarWash.PARTS).filter(func(i: int) -> bool: return wash.parts[i] == 1)
+	check(foamy.size() == 1 and wash._coats[foamy[0]][1].visible, "that part is under foam now")
+	await shot("car_wash", {"car": wash.car.global_position + Vector3(0, 1, 0)})
+	check(await play_game(wash, 60.0), "through")
+	check_eq(GameState.stat("wash_best"), CarWash.BEATS, "all twelve steps")
 	check(GameState.money >= money, "a perfect wash is free (and Blitzblank pays)")
+	check(game.camera.near < 0.2, "the camera sees near things again")
 	UI.close_dialog("")
+
+
+## The wrong button costs time and changes nothing.
+func test_car_wash_wrong_button() -> void:
+	await city()
+	await in_car("small", CarWash.ENTRY + Vector2(0, -2.5), 0.0)
+	var wash: CarWash = Gameplay.minigames["wash"]
+	wash.start(player())
+	await wait_until(func() -> bool: return wash.window_open(), 6.0)
+	await click_button("Wachs")
+	check(wash.state == "blunder" and wash.beat == 0 and wash.parts[wash.part] == 0, "wax on mud: no")
+	check(await wait_until(func() -> bool: return wash.window_open(), 3.0), "another try")
+	wash.quit()
 
 
 # --- Delivery ---------------------------------------------------------------------------------
@@ -235,39 +253,50 @@ func test_crane_stacks_wrecks() -> void:
 	await press("interact")
 	var g: CraneGame = Gameplay.minigames["crane"]
 	check(g.active, "at the crane")
-	# Moving with the keys.
-	var x0 := g.pos.x
+	var x0 := g.target.x
 	await hold("move_right", 0.6)
-	check(g.pos.x > x0 + 1.0, "the magnet moves with the keys")
-	for i in 5:
-		var w: Dictionary = g.wrecks.filter(func(x: Dictionary) -> bool: return not x["stacked"])[0]
-		g.pos = w["pos"]
-		await press("interact")
-		await wait_until(func() -> bool: return g.state == "move", 4.0)
-		check(not g.held.is_empty(), "wreck %d grabbed" % (i + 1))
-		g.pos = CraneGame.STACK
-		await press("interact")
-		await frames(2)
-	check_eq(g.height, 5, "five on the stack")
-	await shot("crane")
-	g.time = CraneGame.TIME
-	await wait_until(func() -> bool: return not g.active, 4.0)
-	check_eq(GameState.stat("crane_best"), 5, "best stack counted")
+	check(g.target.x > x0 + 1.0, "the keys move the magnet")
+	await drag(Vector2(-200, 0))
+	check(g.target.x < x0 + 2.0, "a finger, too")
+	await wait(0.3)
+	check(g.sway.length() > 0.02, "what hangs on the rope swings (%.2f)" % g.sway.length())
+	check(await play_game(g, 60.0, func() -> bool: return g.height == 3), "three wrecks on the stack (%d)" % g.height)
+	await shot("crane", {"stack": Vector3(CraneGame.STACK.x, 1.0, CraneGame.STACK.y)})
+	check(await play_game(g, 120.0), "until the time is up")
+	check(GameState.stat("crane_best") >= 5, "five and more (%d)" % GameState.stat("crane_best"))
+	check(result.get("won", false), "Siggi is content")
 	UI.close_dialog("")
 
 
+## A wreck dropped too far off slides down and can be picked up again; a grab beside a wreck brings nothing.
 func test_crane_off_the_stack_tumbles() -> void:
 	await city()
 	hold_npc("siggi", Vector3(296.5, 0, -177.3))
 	var g: CraneGame = Gameplay.minigames["crane"]
 	g.try_start(player())
 	await wait(0.3)
-	g.pos = g.wrecks[0]["pos"]
+	g.target = Vector2(322.0, -198.5)
+	g.pos = g.target
 	g.grab()
 	await wait_until(func() -> bool: return g.state == "move", 4.0)
-	g.pos = CraneGame.STACK + Vector2(1.8, 0)
+	check(g.held.is_empty(), "nothing there, nothing grabbed")
+	var w: Dictionary = g.wrecks[0]
+	g.target = w["pos"]
+	g.pos = g.target
+	g.sway = Vector2.ZERO
+	g._vel = Vector2.ZERO
 	g.grab()
-	check_eq(g.height, 0, "too far off: no stack")
+	await wait_until(func() -> bool: return g.state == "move", 4.0)
+	check(g.held == w, "a wreck on the magnet")
+	g.target = CraneGame.STACK + Vector2(0, 1.1)
+	g.pos = g.target
+	g._vel = Vector2.ZERO
+	g.sway = Vector2.ZERO
+	g._sway_v = Vector2.ZERO
+	g.grab()
+	check(await wait_until(func() -> bool: return g._falling.is_empty(), 5.0), "it falls and slides off")
+	check(g.height == 0 and (w["pos"] as Vector2).distance_to(CraneGame.STACK) > 2.0, "it lies beside the platform")
+	check(not w["stacked"] and not w.get("falls", false), "to be picked up again")
 	g.quit()
 	UI.close_dialog("")
 

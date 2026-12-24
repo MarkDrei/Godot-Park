@@ -112,7 +112,11 @@ void fragment() {
 	float rough = (0.1 + 0.12 * wind_strength) * (1.0 - ICE) / (1.0 + dist * 0.03);
 #ifdef SEA
 	bool open_sea = abs(ground) < 0.0001 || abs(v_world.x) > 129.9;   // no ground here: beyond the bay, or it is not loaded
-	depth = open_sea ? max(v_world.z - SHORE_Z, 0.0) * 0.06 + 0.15 : depth;
+	float outside = max(v_world.z - SHORE_Z, 0.0) * 0.06 + 0.15;
+	depth = open_sea ? outside : depth;
+	// East of the mole lies the harbour's basin, deep from quay to quay; it goes over into the open sea.
+	float basin = smoothstep(112.0, 126.0, v_world.x) * step(100.0, v_world.z);
+	depth = mix(depth, max(outside, 2.4), basin);
 	float e = 0.4;
 	vec2 slope = vec2(swells(p + vec2(e, 0.0), t) - swells(p - vec2(e, 0.0), t), swells(p + vec2(0.0, e), t) - swells(p - vec2(0.0, e), t));
 	wave = wave * 1.5 + slope * 1.4;
@@ -145,7 +149,7 @@ void fragment() {
 	float far_out = smoothstep(SHORE_Z, SHORE_Z + 80.0, v_world.z);
 	vec3 body = mix(SEA_SHALLOW, SEA_FAR, clamp(max(depth * 0.3, far_out), 0.0, 1.0));
 	float murk = 1.0 - exp(-depth * 1.15);
-	murk = open_sea ? 1.0 : max(murk, far_out);   // nothing lies under the open sea
+	murk = open_sea ? 1.0 : max(max(murk, far_out), basin);   // nothing lies under the open sea
 #else
 	vec3 body = mix(POND_SHALLOW, POND_DEEP, smoothstep(0.0, 0.75, depth));
 	float murk = 1.0 - exp(-depth * 3.2);

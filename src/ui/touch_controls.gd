@@ -15,6 +15,9 @@ var _drive_grid: GridContainer    # driving buttons (Gas, Bremse, Hupe, Aussteig
 var _car_action: Button           # while driving: what "Aktion" does at a spot (Bestellen …)
 var _gas: Button
 var _brake: Button
+var _extras: Array[Button] = []   # … horn and getting out
+var _zoom: Control
+var _slim := false
 var _pedals := {}                 # finger index -> "gas" / "brake"
 const RADIUS := 80.0
 ## Width the round buttons take at the right edge (margin included); other UI keeps out.
@@ -37,6 +40,7 @@ func build(g: Game) -> void:
 	_center_knob()
 	# Zoom buttons (right edge, middle); pinching with two fingers works too.
 	var zoom := VBoxContainer.new()
+	_zoom = zoom
 	zoom.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	zoom.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	zoom.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -83,8 +87,9 @@ func build(g: Game) -> void:
 	_drive_grid.add_theme_constant_override("v_separation", 14)
 	_drive_grid.visible = false
 	add_child(_drive_grid)
-	_drive_grid.add_child(_round("Hupe", func() -> void: game.player.special()))
-	_drive_grid.add_child(_round("Aussteigen", func() -> void: game.player.talk()))
+	_extras = [_round("Hupe", func() -> void: game.player.special()), _round("Aussteigen", func() -> void: game.player.talk())]
+	for b: Button in _extras:
+		_drive_grid.add_child(b)
 	_brake = _round("Bremse", func() -> void: pass)
 	_drive_grid.add_child(_brake)
 	_gas = _round("Gas", func() -> void: pass)
@@ -107,6 +112,14 @@ func build(g: Game) -> void:
 		var which: String = pedal[1]
 		b.button_down.connect(func() -> void: _set_pedal(which, true))
 		b.button_up.connect(func() -> void: _set_pedal(which, false))
+
+
+## Only the stick and the pedals (UI.slim_hud).
+func slim(on: bool) -> void:
+	_slim = on
+	for b in _extras:
+		b.visible = not on
+	_zoom.visible = not on
 
 
 func _circle(sz: Vector2, col: Color) -> Panel:
@@ -162,6 +175,7 @@ func _process(_delta: float) -> void:
 		return
 	for c in get_children():
 		(c as Control).visible = free
+	_zoom.visible = free and not _slim
 	_drive_grid.visible = free and driving
 	_grid.visible = free and not driving
 	_update_car_action(driving and free)

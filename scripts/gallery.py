@@ -9,6 +9,8 @@ another season, hour, camera or a changed shader costs seconds; changed GDScript
   scripts/gallery.py sheet name view@… …   # any views on one sheet (--cols 3 --scale 0.4)
   scripts/gallery.py run exp.gd pond       # func run(game) of a script, then pictures (experiments)
   scripts/gallery.py profile pond          # what each part of the world costs in a view
+  scripts/gallery.py film burg_rings       # a minigame played by tests/game_players.gd, as a sheet of pictures
+      (--every 0.6 --count 12 --from 0.5 --cols 3, winter|t21|w3|jens@… after an @, --idle: nobody plays)
   scripts/gallery.py stop
   scripts/gallery.py views                 # list the views
 
@@ -92,6 +94,13 @@ def alive(name: str) -> bool:
 
 def start(extra: list) -> None:
     setup()
+    # New classes (class_name) are only known after an import.
+    cache = ROOT / ".godot/global_script_class_cache.cfg"
+    known = cache.read_text() if cache.exists() else ""
+    names = {m for d in ("src", "tests") for f in (ROOT / d).rglob("*.gd") for m in re.findall(r"^class_name (\w+)", f.read_text(), re.M)}
+    if any(f'"{n}"' not in known for n in names):
+        print("==> Import (a new class)")
+        subprocess.run([str(ROOT / "scripts/godot.sh"), "--headless", "--path", str(ROOT), "--import"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     RUN.mkdir(parents=True, exist_ok=True)
     if not alive("xvfb"):
         p = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1920x1080x24", "-nolisten", "tcp"], env=env(),
@@ -103,7 +112,7 @@ def start(extra: list) -> None:
         f.unlink(missing_ok=True)
     log = RUN / "game.log"
     cmd = [str(ROOT / "scripts/godot.sh"), "--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method", "gl_compatibility",
-           "--", f"--gallery={REQUEST}", "--save=gallery", "--seed=1", "--time=11", "--season=1", "--weather=0", "--areas=all", *extra]
+           "--fixed-fps", "30", "--", f"--gallery={REQUEST}", "--save=gallery", "--seed=1", "--time=11", "--season=1", "--weather=0", "--areas=all", *extra]
     t0 = time.time()
     p = subprocess.Popen(cmd, env=env(), stdout=log.open("w"), stderr=subprocess.STDOUT, start_new_session=True)
     (RUN / "game.pid").write_text(str(p.pid))
@@ -205,19 +214,52 @@ def request(shots: list, sheet: dict | None = None, reload: bool = True, timeout
         if not alive("game"):
             print(log.read_text(errors="replace")[-3000:])
             sys.exit("the game ended")
+        if re.search(r"SCRIPT ERROR(?!: Parse).*\n\s+at: (run|take|_take) \(res://tests/", log.read_text(errors="replace")[offset:]):
+            show_errors(offset)
+            stop_game()
+            sys.exit("a script error in the gallery ended the request")
         time.sleep(0.1)
     show_errors(offset)
     sys.exit("timeout")
 
 
+def film(spec: str, a: argparse.Namespace) -> dict:
+    parts = spec.split("@")
+    out = {"game": parts[0], "from": getattr(a, "from"), "every": a.every, "count": a.count, "cols": a.cols, "play": not a.idle, "full": a.full,
+           "name": "_".join(p.replace(".", "") for p in parts)}
+    for m in parts[1:]:
+        if m in SEASONS:
+            out["season"] = SEASONS[m]
+        elif re.fullmatch(r"s\d+x\d+", m):
+            out["size"] = [int(v) for v in m[1:].split("x")]
+        elif re.fullmatch(r"t[\d.]+", m):
+            out["time"] = float(m[1:])
+        elif re.fullmatch(r"w\d", m):
+            out["weather"] = int(m[1:])
+        elif m in ("qlow", "qmedium", "qhigh"):
+            out["quality"] = m[1:]
+        elif m == "pc":
+            out["touch"] = False
+            out["size"] = [1280, 720]
+        else:
+            out["who"] = m
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["start", "stop", "take", "seasons", "sheet", "views", "profile", "run"])
+    ap.add_argument("command", choices=["start", "stop", "take", "seasons", "sheet", "views", "profile", "run", "film"])
     ap.add_argument("args", nargs="*")
-    ap.add_argument("--cols", type=int, default=2)
+    ap.add_argument("--cols", type=int, default=0)
     ap.add_argument("--scale", type=float, default=0.5)
     ap.add_argument("--no-reload", action="store_true")
+    ap.add_argument("--from", type=float, default=0.5)
+    ap.add_argument("--every", type=float, default=0.6)
+    ap.add_argument("--count", type=int, default=12)
+    ap.add_argument("--idle", action="store_true")
+    ap.add_argument("--full", action="store_true")     # film: every picture on its own, too
     a = ap.parse_args()
+    a.cols = a.cols or (3 if a.command == "film" else 2)
     if a.command == "start":
         start(a.args)
     elif a.command == "stop":
@@ -229,6 +271,8 @@ def main() -> None:
         request([parse(s) for s in a.args], reload=not a.no_reload)
     elif a.command == "run":
         request([parse(s) for s in a.args[1:]], reload=not a.no_reload, run=str(Path(a.args[0]).resolve()))
+    elif a.command == "film":
+        request([], films=[film(s, a) for s in a.args], reload=not a.no_reload, timeout=1800)
     elif a.command == "profile":
         for v in a.args:
             request([parse(v)], profile=True)

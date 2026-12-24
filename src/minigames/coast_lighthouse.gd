@@ -1,22 +1,24 @@
 class_name CoastLighthouse
-extends Minigame
-## Up the lighthouse with keeper Hinnerk (doc/moewenbucht.md): the camera climbs to the gallery
-## and turns once round the bay (the pier, the beach, the sandbank with the seals, the open sea,
-## the park behind the dunes). "Leuchtturmblick".
+extends Lookout
+## Up the lighthouse with keeper Hinnerk (doc/moewenbucht.md): the camera climbs to the gallery and goes once round
+## the bay (the pier, the beach, the sandbank with the seals, the open sea, the park behind the dunes).
+## "Leuchtturmblick".
 
-const DURATION := 18.0
 const GALLERY := 16.4           # the gallery's floor above the mole
-const RING := 2.0               # standing on the gallery, this far from the middle
+const RING := 2.1               # standing on the gallery, this far from the middle
 
-var t := 0.0
 var top := Vector3.ZERO
-var _from := Vector3.ZERO
 
 
 func _init() -> void:
 	title = "Leuchtturm"
 	host_id = "hinnerk"
 	cost = 50
+	stat = "lighthouse_view"
+	ending = "Was für ein Blick! Die Seebrücke, die Robben auf der Sandbank und hinter den Dünen der Stadtpark."
+	from_yaw = -PI * 0.5
+	to_yaw = -PI * 0.5 - TAU
+	length = 26.0
 
 
 func describe() -> String:
@@ -38,29 +40,21 @@ func talk_option(_player: Actor, _npc: Actor) -> String:
 func begin() -> void:
 	var p := CoastLayout.place("lighthouse")
 	top = Vector3(p.x, CoastLayout.MOLE_Y + GALLERY + 1.6, p.y)
-	_from = actor.global_position
-	actor.visible = false
-	t = 0.0
+	signs = [["Seebrücke", Vector3(CoastLayout.PIER_HEAD.x, 6, CoastLayout.PIER_HEAD.y)], ["Robbenbank", Vector3(CoastLayout.SANDBANK.x, 1.5, CoastLayout.SANDBANK.y)],
+		["Strand", Vector3(10, 3, 160)], ["Hafen", Vector3(96, 5, 158)], ["Stadtpark", Vector3(0, 18, 40)], ["Kirmes", Vector3(-260, 30, 0)],
+		["Offenes Meer", Vector3(60, 1, 620)]]
 	host_say("Hundertsechzehn Stufen. Halt dich am Geländer fest!", 3.0)
-	set_info("Von hier oben siehst du die ganze Bucht.")
+	start_view()
 
 
-func _process(delta: float) -> void:
-	if not active:
-		return
-	t += delta
-	var climb := clampf(t / 3.0, 0.0, 1.0)
-	# From looking at the bay (north-west) once round, walking round the gallery outside the lantern.
-	var a := -PI * 0.75 + (t - 3.0) / (DURATION - 3.0) * TAU if t > 3.0 else -PI * 0.75
-	var on_ring := top + Vector3(sin(a), 0, cos(a)) * RING
-	var eye := _from.lerp(on_ring, smoothstep(0.0, 1.0, climb)) + Vector3(0, 1.6 * (1.0 - climb), 0)
-	var at := on_ring + Vector3(sin(a), -0.3, cos(a)) * 60.0
-	look(eye, at)
-	show_power(clampf(t / DURATION, 0.0, 1.0))
-	if t >= DURATION:
-		GameState.add_stat("lighthouse_view")
-		end({"won": true, "joy": 20.0, "text": "Was für ein Blick! Die Seebrücke, die Robben auf der Sandbank und hinter den Dünen der Stadtpark."})
+func eye_at(a: float) -> Vector3:
+	return top + _dir(a, 0.0) * RING
 
 
-func cleanup() -> void:
-	actor.visible = true
+## Up over the harbour and the beach, not over the empty sea.
+func climb_at(k: float) -> Array:
+	var u := smoothstep(0.0, 1.0, k)
+	var a := from_yaw - 2.0 * (1.0 - u)
+	var ring := Vector3(top.x, lerpf(top.y - GALLERY + 0.6, top.y, u), top.z) + _dir(a, 0.0) * lerpf(9.5, RING, u)
+	var p := _start.lerp(ring, smoothstep(0.0, 0.35, k))
+	return [p, p + _dir(a, lerpf(-0.05, tilt, u)) * 40.0]

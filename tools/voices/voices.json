@@ -2239,10 +2239,6 @@
         "say": "[sighs] Hach …"
       },
       {
-        "text": "Die mit dem Ausrufezeichen haben Hunger, Kind!",
-        "where": "quest/minigame"
-      },
-      {
         "text": "Fein gemacht!",
         "where": "quest/minigame"
       },
@@ -2282,6 +2278,15 @@
       },
       {
         "text": "Langsam!"
+      },
+      {
+        "text": "Die mit dem Brot im Kopf haben Hunger, Kind!",
+        "where": "minigame"
+      },
+      {
+        "text": "Gustav! Pfui, du Gierschlund!",
+        "where": "minigame",
+        "say": "[scolding] Gustav! Pfui, du Gierschlund!"
       }
     ],
     "sabine": [
@@ -2447,6 +2452,11 @@
       },
       {
         "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Lauf, Balu!",
+        "where": "minigame",
+        "say": "[shouting] Lauf, Balu!"
       }
     ],
     "jacques": [
@@ -3140,6 +3150,10 @@
       },
       {
         "text": "Hoppla!"
+      },
+      {
+        "text": "Hier im Sandkasten!",
+        "where": "minigame"
       }
     ],
     "finja": [
@@ -3339,10 +3353,6 @@
         "where": "quest/minigame"
       },
       {
-        "text": "Daneben! Die Axt liegt im Gras.",
-        "where": "quest/minigame"
-      },
-      {
         "text": "Wer mehr Scheite schafft, gewinnt. Los!",
         "where": "quest/minigame"
       },
@@ -3409,6 +3419,18 @@
       },
       {
         "text": "Uiii!"
+      },
+      {
+        "text": "Zu früh!",
+        "where": "minigame"
+      },
+      {
+        "text": "Zu spät!",
+        "where": "minigame"
+      },
+      {
+        "text": "Übung macht den Meister.",
+        "where": "minigame"
       }
     ],
     "sepp": [
@@ -4227,10 +4249,6 @@
         "where": "quest/minigame"
       },
       {
-        "text": "Falsche Weiche!",
-        "where": "quest/minigame"
-      },
-      {
         "text": "Das Erz landet auf der Halde!",
         "where": "quest/minigame"
       },
@@ -4453,6 +4471,11 @@
       },
       {
         "text": "Pass doch auf!"
+      },
+      {
+        "text": "Naja … Hauptsache, die Mandeln sind noch da.",
+        "where": "minigame",
+        "say": "[yawns] Naja … Hauptsache, die Mandeln sind noch da."
       }
     ],
     "bernd": [
@@ -5376,6 +5399,10 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Du bist ein Naturtalent!",
+        "where": "minigame"
       }
     ],
     "geistgustav": [
@@ -6224,6 +6251,14 @@
       },
       {
         "text": "Hoppla!"
+      },
+      {
+        "text": "Nicht schlecht!",
+        "where": "minigame"
+      },
+      {
+        "text": "Mehr Gefühl im Finger!",
+        "where": "minigame"
       }
     ],
     "bodo": [
@@ -6535,6 +6570,14 @@
       },
       {
         "text": "Hm? Bin wach!"
+      },
+      {
+        "text": "Nächstes Mal!",
+        "where": "minigame"
+      },
+      {
+        "text": "Üben, üben, üben.",
+        "where": "minigame"
       }
     ],
     "siggi": [
@@ -6576,10 +6619,6 @@
         "where": "quest/minigame"
       },
       {
-        "text": "Da ist nichts!",
-        "where": "quest/minigame"
-      },
-      {
         "text": "Sitzt!",
         "where": "quest/minigame"
       },
@@ -6589,10 +6628,6 @@
       },
       {
         "text": "Noch einer!",
-        "where": "quest/minigame"
-      },
-      {
-        "text": "Daneben! Der ist runtergefallen.",
         "where": "quest/minigame"
       },
       {
@@ -6648,6 +6683,10 @@
       },
       {
         "text": "Huch!"
+      },
+      {
+        "text": "Na, das Stapeln üben wir noch.",
+        "where": "minigame"
       }
     ],
     "gianni": [
@@ -7435,6 +7474,10 @@
       },
       {
         "text": "Langsam!"
+      },
+      {
+        "text": "Vorbei!",
+        "where": "minigame"
       }
     ],
     "eckhard": [
@@ -7544,10 +7587,6 @@
         "where": "quest"
       },
       {
-        "text": "Lanze unten lassen – und hoch, wenn der Ring grün leuchtet!",
-        "where": "minigame"
-      },
-      {
         "text": "Getroffen!",
         "where": "minigame"
       },
@@ -7599,6 +7638,18 @@
       },
       {
         "text": "Langsam!"
+      },
+      {
+        "text": "Heb die Lanze auf die Höhe der Ringe – und dann durch die Mitte!",
+        "where": "minigame"
+      },
+      {
+        "text": "Zu hoch!",
+        "where": "minigame"
+      },
+      {
+        "text": "Zu tief!",
+        "where": "minigame"
       }
     ],
     "jolanda": [
@@ -7650,10 +7701,6 @@
         "where": "quest"
       },
       {
-        "text": "Lanze ruhig halten – und zustoßen, wenn sie auf der goldenen Mitte ist!",
-        "where": "minigame"
-      },
-      {
         "text": "Mitten auf den Schild! Die Lanze splittert!",
         "where": "minigame"
       },
@@ -7663,10 +7710,6 @@
       },
       {
         "text": "Daneben!",
-        "where": "minigame"
-      },
-      {
-        "text": "Zu spät gestoßen!",
         "where": "minigame"
       },
       {
@@ -7693,6 +7736,18 @@
       },
       {
         "text": "Hoppla!"
+      },
+      {
+        "text": "Lanze ruhig halten, mitten auf seinen Schild!",
+        "where": "minigame"
+      },
+      {
+        "text": "Zu hoch!",
+        "where": "minigame"
+      },
+      {
+        "text": "Zu tief!",
+        "where": "minigame"
       }
     ],
     "gernot": [
@@ -11577,10 +11632,6 @@
         "text": "Nix da, das ist für die Kundschaft!"
       },
       {
-        "text": "Ich schlag auf! Baggern, wenn er grün leuchtet!",
-        "where": "quest/minigame"
-      },
-      {
         "text": "Punkt für mich!",
         "where": "quest/minigame"
       },
@@ -11615,6 +11666,10 @@
       },
       {
         "text": "Uiii!"
+      },
+      {
+        "text": "Ich schlag auf!",
+        "where": "minigame"
       }
     ],
     "gesche": [

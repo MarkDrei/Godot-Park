@@ -30,10 +30,43 @@ static func wreck(col: Color, v: int) -> Mesh:
 		var kit := MeshKit.new()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = v
-		kit.box(Vector3(0, 0.35, 0), Vector3(1.75, 0.7, 4.0), col.darkened(0.25), col.darkened(0.1))
-		kit.box(Vector3(0, 0.78, -0.2), Vector3(1.5, 0.2, 2.0), col.darkened(0.35))
-		for i in 3:
-			kit.box(Vector3(rng.randf_range(-0.6, 0.6), 0.71, rng.randf_range(-1.6, 1.6)), Vector3(0.4, 0.04, 0.5), Color("8a5a34"))
+		# A pressed car: crumpled sides, the roof pushed in, glassless windows, a wheel hanging out, rust.
+		var n := 9
+		for s: float in [-1.0, 1.0]:
+			for k in n - 1:
+				var z0 := -2.0 + 4.0 * k / (n - 1)
+				var z1 := -2.0 + 4.0 * (k + 1) / (n - 1)
+				var x0 := s * (0.8 + 0.09 * sin(k * 2.3 + v))
+				var x1 := s * (0.8 + 0.09 * sin((k + 1) * 2.3 + v))
+				var t0 := 0.62 + 0.09 * cos(k * 1.7 + v)
+				var t1 := 0.62 + 0.09 * cos((k + 1) * 1.7 + v)
+				var c := col.darkened(0.12 * (k % 3))
+				var q := [Vector3(x0, 0.02, z0), Vector3(x1, 0.02, z1), Vector3(x1 * 0.96, t1, z1), Vector3(x0 * 0.96, t0, z0)]
+				if s > 0.0:
+					q.reverse()
+				kit.quad(q[0], q[1], q[2], q[3], c)
+				var top := [Vector3(x0 * 0.96, t0, z0), Vector3(x1 * 0.96, t1, z1), Vector3(0, t1 + 0.1 * sin(k + v), z1), Vector3(0, t0 + 0.1 * sin(k - 1 + v), z0)]
+				if s > 0.0:
+					top.reverse()
+				kit.quad(top[0], top[1], top[2], top[3], c.lightened(0.08))
+		for s: float in [-1.0, 1.0]:
+			kit.box(Vector3(0, 0.33, 1.98 * s), Vector3(1.58, 0.56, 0.08), col.darkened(0.25))
+			kit.box(Vector3(0, 0.2, 2.03 * s), Vector3(1.66, 0.14, 0.08), Color("9aa0a6"))
+			for x: float in [-0.6, 0.6]:
+				kit.box(Vector3(x, 0.42, 2.03 * s), Vector3(0.26, 0.14, 0.05), Color("e8e2c8") if s > 0.0 else Color("a8322a"))
+		kit.box(Vector3(0, 0.74, -0.15), Vector3(1.42, 0.24, 1.9), col.darkened(0.3), col.darkened(0.05))
+		for s: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.715 * s, 0.75, -0.15), Vector3(0.02, 0.12, 1.6), Color("1a1c20"))
+		kit.smooth = true
+		for q: Array in [[0.82, 1.25], [-0.82, 1.25], [0.82, -1.25], [-0.82, -1.25]]:
+			if rng.randf() < 0.75:
+				kit.push(Transform3D(Basis(Vector3.BACK, PI / 2 + rng.randf_range(-0.3, 0.3)), Vector3(q[0], 0.24, q[1])))
+				kit.torus(Vector3.ZERO, 0.2, 0.09, 14, 7, Color("26262a"))
+				kit.cylinder(Vector3(0, -0.04, 0), 0.08, 0.13, 0.13, 10, Color("8a8f96"))
+				kit.pop()
+		kit.smooth = false
+		for i in 5:
+			kit.box(Vector3(rng.randf_range(-0.6, 0.6), 0.74 + 0.02 * i, rng.randf_range(-1.6, 1.6)), Vector3(0.35, 0.03, 0.42), Color("9a5a2e"))
 		return kit.commit())
 
 
@@ -537,8 +570,12 @@ static func crane() -> Mesh:
 static func magnet() -> Mesh:
 	return cached("magnet", func() -> Mesh:
 		var kit := MeshKit.new()
-		kit.cylinder(Vector3(0, -0.4, 0), 0.4, 0.8, 0.8, 12, Color("3a3a3e"))
-		kit.box(Vector3(0, 0.15, 0), Vector3(0.4, 0.3, 0.4), Color("3a3a3e"))
+		kit.smooth = true
+		kit.cylinder(Vector3(0, -0.4, 0), 0.3, 0.86, 0.86, 28, Color("c8352a"))
+		kit.cylinder(Vector3(0, -0.42, 0), 0.05, 0.8, 0.8, 28, Color("8a9098"))
+		kit.torus(Vector3(0, -0.1, 0), 0.84, 0.05, 28, 6, Color("e8e2d0"))
+		kit.cylinder(Vector3(0, -0.1, 0), 0.24, 0.42, 0.2, 18, Color("4a4d54"))
+		kit.torus(Vector3(0, 0.24, 0), 0.13, 0.035, 14, 6, Color("c9ced6"))
 		return kit.commit())
 
 

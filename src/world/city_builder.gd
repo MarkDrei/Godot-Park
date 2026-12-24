@@ -502,6 +502,7 @@ func _karting() -> void:
 func _scrapyard() -> void:
 	var lot: Rect2 = CityLayout.LOTS["scrapyard"]["rect"]
 	add(CityModels.crane(), Vector2(328.0, -200.0), PI)
+	root.get_child(root.get_child_count() - 1).add_to_group("scrap_crane")
 	map.add_obstacle_rect(Vector2(328.0, -200.0), Vector2(3.0, 3.0), 0.0, ParkMap.BLOCK_ALL)
 	# Stacks of wrecks along the north and east fence.
 	var cols := [Color("8a3b2b"), Color("2a4a8a"), Color("5a6a4a"), Color("7a7a7e"), Color("a87a3a")]
@@ -559,6 +560,7 @@ func _petrol() -> void:
 	add(CityModels.pylon(), Vector2(197.5, -104.0), PI)
 	map.add_obstacle_rect(Vector2(197.5, -104.0), Vector2(1.6, 0.4), 0.0, ParkMap.BLOCK_ALL)
 	add(CityModels.wash_brushes(), Vector2(195.0, -127.0), 0.0)
+	root.get_child(root.get_child_count() - 1).add_to_group("wash_brushes")
 
 
 func _garage() -> void:

@@ -8,6 +8,8 @@ const RATE := 22050
 var _cache := {}
 var _pool: Array[AudioStreamPlayer3D] = []
 var _ui: AudioStreamPlayer
+var _notes: Array[AudioStreamPlayer] = []      # note(): one after the other
+var _note := 0
 var _ambient := {}
 var _volume := 0.8
 var _ambient_volume := 0.6
@@ -113,6 +115,23 @@ func play(name: String, pos = null, volume_db := 0.0, pitch := 1.0) -> void:
 			return
 
 
+## A note of music, in tune and beside others: `semitones` above the instrument's own tone (the cinema's piano).
+func note(instrument: String, semitones: float, volume_db := 0.0) -> void:
+	if _volume <= 0.01 or not is_inside_tree():
+		return
+	if _notes.is_empty():
+		for i in 12:
+			var p := AudioStreamPlayer.new()
+			add_child(p)
+			_notes.append(p)
+	_note = (_note + 1) % _notes.size()
+	var p := _notes[_note]
+	p.stream = _stream(instrument)
+	p.volume_db = volume_db + linear_to_db(_volume)
+	p.pitch_scale = pow(2.0, semitones / 12.0)
+	p.play()
+
+
 func _process(delta: float) -> void:
 	if _ambient.is_empty():
 		return
@@ -200,7 +219,10 @@ func _stream(name: String) -> AudioStreamWAV:
 			data = _surf(8.0)
 			loop = true
 		_:
-			return null
+			data = GameSounds.make(name, _rng)   # the minigames' sounds
+			if data.is_empty():
+				push_warning("Unknown sound '%s'" % name)
+				return null
 	var s := _to_wav(data, loop)
 	_cache[name] = s
 	return s

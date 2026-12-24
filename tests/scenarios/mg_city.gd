@@ -381,26 +381,34 @@ func test_fuel_game_at_the_pump() -> void:
 	await press("interact")
 	var g: FuelGame = Gameplay.minigames["fuel"]
 	check(g.active, "game started")
-	await shot("fuel", {"pump": Vector3(172, 2.6, -125)})
+	await shot("fuel", {"counter": g._digits.global_position})
 	var money := GameState.money
 	Engine.time_scale = 1.0     # finer steps: the counter runs up to 9 € a second
-	for i in FuelGame.ROUNDS:
-		await wait_until(func() -> bool: return g.state == "wait", 6.0)
-		await wait(0.5)
-		_action("interact", true)    # held: a real press event, released below
-		await frames(2)
-		var tgt := g.target
-		# Let go half a step (1/60 s) early.
-		await wait_until(func() -> bool: return g.amount >= tgt - FuelGame.fill_rate(g.held_time) / 30.0, 30.0)
-		_action("interact", false)
-		await frames(3)
-		check(g.points.size() == i + 1 and g.points[i] > 40, "round %d close (%s)" % [i + 1, str(g.points)])
+	# A drop at a time: every squeeze starts slowly again.
+	await press("interact")
+	check(g.amount > 0.0 and g.amount < 40.0, "a short squeeze is only cents (%.0f)" % g.amount)
+	check(await play_game(g, 120.0), "three rounds")
 	Engine.time_scale = Scenario.TIME_SCALE
-	await wait_until(func() -> bool: return not g.active, 8.0)
+	check(g.points.size() == FuelGame.ROUNDS and g.points.min() > 60, "close every time (%s)" % str(g.points))
 	check(GameState.money > money, "Toni pays for the points")
-	check(GameState.stat("fuel_best") > 40, "best round counted")
+	check(GameState.stat("fuel_best") > 60, "best round counted")
 	check(toni != null, "toni")
 	UI.close_dialog("")
+
+
+## Not letting go overflows: no points.
+func test_fuel_overflows() -> void:
+	await city()
+	hold_npc("toni", Vector3(162.7, 0, -128))
+	await in_car("small", Vector2(176.0, -125.0), 0.0)
+	var g: FuelGame = Gameplay.minigames["fuel"]
+	g.start(player())
+	await wait(0.3)
+	_action("interact", true)
+	check(await wait_until(func() -> bool: return g.points.size() == 1, 20.0), "the round ends by itself")
+	_action("interact", false)
+	check(g.points[0] == 0 and g.amount > g.target + FuelGame.OVER, "overflowed: nothing (%.0f of %d)" % [g.amount, g.target])
+	g.quit()
 
 
 ## Toni plays along at the pump: when he is far from his station, the game waits for him.

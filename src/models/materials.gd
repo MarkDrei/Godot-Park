@@ -22,6 +22,12 @@ const SEA := preload("res://src/shaders/sea.gdshader")
 const SEA_MIRROR := preload("res://src/shaders/sea_mirror.gdshader")
 const SURF := preload("res://src/shaders/surf.gdshader")
 const MARK := preload("res://src/shaders/mark.gdshader")
+const CHIPS := preload("res://src/shaders/chips.gdshader")
+const PUFF := preload("res://src/shaders/puff.gdshader")
+const RIPPLE := preload("res://src/shaders/ripple.gdshader")
+const TRAIL := preload("res://src/shaders/trail.gdshader")
+const CROWD := preload("res://src/shaders/crowd.gdshader")
+const HAUNTED := preload("res://src/shaders/haunted.gdshader")
 ## Surface patterns of the surface shader (paths, curbs, bridges).
 const PATTERNS := ["paved", "gravel", "earth", "curb", "planks", "cobbles", "masonry", "rings", "bark", "asphalt"]
 ## Finishes of the fair shader (booths, rides): painted boards, canvas (flutters where the vertex
@@ -69,6 +75,8 @@ static func get_material(name: String) -> Material:
 			mat = _shader(ROOF)
 		"glow":
 			mat = _shader(GLOW)
+		"haunted":
+			mat = _shader(HAUNTED)
 		"water":
 			mat = _shader(WATER)
 		"sea":
@@ -85,6 +93,18 @@ static func get_material(name: String) -> Material:
 			mat = _shader(CHARACTER, {"fur": 1.0})
 		"unshaded":
 			mat = _shader(MARK)
+		"chips":
+			mat = _shader(CHIPS)
+		"confetti":
+			mat = _shader(CHIPS, {"spin": 16.0, "shine": 1.0})
+		"puff":
+			mat = _shader(PUFF)
+		"ripple":
+			mat = _shader(RIPPLE)
+		"trail":
+			mat = _shader(TRAIL)
+		"crowd":
+			mat = _shader(CROWD)
 		_ when name in PATTERNS:
 			mat = _shader(SURFACE, {"pattern": PATTERNS.find(name)})
 			if name == "asphalt":

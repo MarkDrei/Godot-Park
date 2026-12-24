@@ -88,5 +88,7 @@ func test_read_stats_are_written() -> void:
 	var keys := {}
 	for m in written.search_all(src):
 		keys[m.get_string(1)] = true
+	for m in RegEx.create_from_string('\\bstat = "([a-z_0-9]+)"').search_all(src):      # Lookout counts it
+		keys[m.get_string(1)] = true
 	for m in read.search_all(src):
 		check(keys.has(m.get_string(1)), "stat %s is read and written" % m.get_string(1))

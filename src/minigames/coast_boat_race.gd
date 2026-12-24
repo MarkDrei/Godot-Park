@@ -1,10 +1,10 @@
 class_name CoastBoatRace
 extends DriveJob
 ## Tretbootrennen with boat renter Ole (doc/moewenbucht.md): in a pedal boat against two others
-## round three yellow buoys in the bay, numbered 1, 2, 3, and back through the start between the
-## two flags. The next buoy has the light pillar and glows; an arrow at the bottom of the screen
-## points to it with the metres left (also when it is behind the boat); touching it (within
-## REACH) counts. A countdown, then go; the other boats steer by themselves to their next buoy.
+## round three big yellow buoys in the bay, numbered 1, 2, 3, and back through the finish between the two flags. The
+## next buoy blinks and has the light pillar; an arrow at the bottom of the screen points to it with the metres left
+## (also when it is behind the boat); near it (within REACH) counts. A countdown, then go; the other boats steer by
+## themselves to their next buoy.
 
 const BUOYS := [Vector2(52, 200), Vector2(34, 238), Vector2(76, 246)]
 const START := Vector2(100, 190)          # between the flags; also the finish
@@ -19,8 +19,8 @@ var countdown := 0.0
 var race_time := 0.0
 var marks: Array[Node3D] = []
 var pointer: TargetArrow
-var _gold: StandardMaterial3D
-var _green: StandardMaterial3D
+var _lamps: Array[MeshInstance3D] = []      # one on every buoy, the next one blinks
+var _blink := 0.0
 
 
 func _init() -> void:
@@ -31,6 +31,7 @@ func _init() -> void:
 	on_radio = false
 	cost = 100
 	guide = false
+	slim = true
 
 
 func describe() -> String:
@@ -82,8 +83,14 @@ func begin() -> void:
 	for b in boats:
 		b.max_speed_factor = 0.0
 	_show_next()
+	for i in range(1, 3):      # somebody pedals the others
+		var who := GameExtra.new(Cast.visitor(rng.randi() % 40, rng)["look"])
+		scene.add_child(who)
+		who.kart = boats[i]
 	host_say("Um die gelben Bojen, eins, zwei, drei – und zurück zu mir!", 3.5)
-	set_info("Fahr um die gelben Bojen 1, 2, 3 und zurück durchs Ziel zwischen den Fahnen. Die nächste Boje leuchtet grün und hat die Lichtsäule. Gas: W / „Gas“, lenken: A/D oder Joystick.")
+	hint("Um die drei Bojen und zurück durchs Ziel")
+	later(8.0, func() -> void: hint(""))
+	_show_state()
 
 
 func _place_pointer() -> void:
@@ -92,57 +99,105 @@ func _place_pointer() -> void:
 		pointer.position = Vector2((hud.size.x - 150.0) * 0.5, hud.size.y - 260.0)
 
 
-## The three race buoys (numbered, yellow; the next one green) and the two flags of the start.
+## The three race buoys, numbered, and the finish between two flags.
 func _build_marks() -> void:
-	_gold = _glow(Color("f2c230"))
-	_green = _glow(Color("4ee05a"))
+	_lamps.clear()
 	for i in BUOYS.size():
 		var p: Vector2 = BUOYS[i]
 		var m := MeshInstance3D.new()
-		var kit := MeshKit.new()
-		kit.sphere(Vector3(0, 0.1, 0), Vector3(0.8, 0.7, 0.8), Color.WHITE, 3, 10)
-		kit.cylinder(Vector3(0, 0.6, 0), 1.6, 0.12, 0.12, 6, Color.WHITE)
-		m.mesh = kit.commit()
-		m.material_override = _gold
+		m.mesh = _buoy_mesh()
 		m.position = Vector3(p.x, ParkLayout.WATER_Y - 0.1, p.y)
 		m.add_to_group("bobbing")
-		var l := Label3D.new()
-		l.text = str(i + 1)
-		l.font_size = 160
-		l.pixel_size = 0.01
-		l.outline_size = 24
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.position = Vector3(0, 3.4, 0)
-		l.no_depth_test = true
-		m.add_child(l)
-		world.add_child(m)
+		scene.add_child(m)
+		for side: float in [0.0, PI]:
+			var l := Label3D.new()
+			l.text = str(i + 1)
+			l.font_size = 200
+			l.pixel_size = 0.007
+			l.outline_size = 0
+			l.modulate = Color("1f2a44")
+			l.position = Vector3(0, 1.35, 1.02).rotated(Vector3.UP, side + PI * 0.5)
+			l.rotation.y = side + PI * 0.5
+			m.add_child(l)
+		var lamp_ball := MeshInstance3D.new()
+		lamp_ball.mesh = _lamp_mesh()
+		lamp_ball.position = Vector3(0, 3.1, 0)
+		lamp_ball.visible = false
+		m.add_child(lamp_ball)
+		_lamps.append(lamp_ball)
 		marks.append(m)
-	for side: float in [-1.0, 1.0]:
-		var f := MeshInstance3D.new()
+	var f := put(_finish_mesh(), Transform3D(Basis(), Vector3(START.x, ParkLayout.WATER_Y, START.y)))
+	marks.append(f)
+	for side: float in [-PI / 2, PI / 2]:
+		var l := Label3D.new()
+		l.text = "ZIEL"
+		l.font_size = 160
+		l.pixel_size = 0.0075
+		l.outline_size = 0
+		l.modulate = Color("1f2a44")
+		l.position = Vector3(signf(side) * 0.05, 4.3, 0)
+		l.rotation.y = side
+		f.add_child(l)
+
+
+## A big inflated buoy with white rings and a lamp mast.
+static func _buoy_mesh() -> Mesh:
+	return NatureModels.cached("race_buoy", func() -> Mesh:
 		var kit := MeshKit.new()
-		kit.cylinder(Vector3(0, -1.0, 0), 4.0, 0.08, 0.08, 6, Color.WHITE)
-		kit.box(Vector3(0.45, 2.6, 0), Vector3(0.9, 0.6, 0.04), Color("c8352e"))
-		f.mesh = kit.commit()
-		f.position = Vector3(START.x, ParkLayout.WATER_Y, START.y + side * 7.0)
-		world.add_child(f)
-		marks.append(f)
+		kit.use("lacquer")
+		kit.smooth = true
+		kit.lathe(PackedVector2Array([Vector2(0.0, -0.5), Vector2(1.0, -0.45), Vector2(1.16, -0.1), Vector2(1.1, 0.35), Vector2(1.02, 1.2), Vector2(0.94, 2.1), Vector2(0.7, 2.38), Vector2(0.0, 2.45)]), 28, Color("ffc928"))
+		for y: float in [0.42, 2.0]:
+			kit.torus(Vector3(0, y, 0), 1.085 - (y - 0.42) * 0.09, 0.05, 28, 8, Color("fbfaf4"))
+		kit.torus(Vector3(0, -0.02, 0), 1.16, 0.12, 28, 8, Color("e8a81e"))
+		kit.rod(Vector3(0, 2.4, 0), Vector3(0, 3.0, 0), 0.05, 0.04, 9, Color("fbfaf4"))
+		return kit.commit())
 
 
-func _glow(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.emission_enabled = true
-	m.emission = c
-	m.emission_energy_multiplier = 0.7
-	return m
+static func _lamp_mesh() -> Mesh:
+	return NatureModels.cached("race_buoy_lamp", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.use("glow")
+		kit.smooth = true
+		kit.sphere(Vector3.ZERO, Vector3(0.2, 0.2, 0.2), Color("fff0a8"), 9, 14)
+		return kit.commit())
 
 
-## The light pillar and the green glow on the player's next mark.
+## Two poles with flags and a banner with checkers between them, high enough for the swans' heads.
+static func _finish_mesh() -> Mesh:
+	return NatureModels.cached("race_finish", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.use("lacquer")
+		kit.smooth = true
+		for s: float in [-1.0, 1.0]:
+			kit.rod(Vector3(0, -3.0, s * 7.0), Vector3(0, 5.6, s * 7.0), 0.11, 0.08, 12, Color("fbfaf4"))
+			for k in 4:
+				kit.cylinder(Vector3(0, 0.4 + k * 1.1, s * 7.0), 0.5, 0.114 - k * 0.006, 0.112 - k * 0.006, 12, Color("e8442e"))
+			kit.sphere(Vector3(0, 5.65, s * 7.0), Vector3(0.15, 0.15, 0.15), Color("e2c050"), 8, 12)
+		kit.smooth = false
+		kit.use("nosnow")
+		kit.box(Vector3(0, 4.3, 0), Vector3(0.04, 1.0, 13.7), Color("fbfaf4"))
+		for k in 46:
+			for row in 2:
+				if (k + row) % 2 == 0:
+					for y: float in [4.68 + row * 0.12, 3.8 + row * 0.12]:
+						kit.box(Vector3(0, y, -6.75 + k * 0.3), Vector3(0.055, 0.12, 0.3), Color("1f2a44"))
+		return kit.commit())
+
+
+## The light pillar on the player's next mark; its lamp blinks.
 func _show_next() -> void:
 	var n: int = next.get(boats[0], 0)
-	for i in BUOYS.size():
-		(marks[i] as MeshInstance3D).material_override = _green if i == n else _gold
-	show_target(BUOYS[n] if n < BUOYS.size() else START, "Boje %d" % (n + 1) if n < BUOYS.size() else "Ziel", Color("4ee05a"))
+	show_target(BUOYS[n] if n < BUOYS.size() else START, "", Color("ffe08a"))
+
+
+## The buoys done as dots, the place beside them.
+func _show_state() -> void:
+	var dots: Array[int] = []
+	for i in BUOYS.size() + 1:
+		dots.append(GameHud.Pips.HIT if i < int(next.get(boats[0], 0)) else GameHud.Pips.LEFT)
+	set_pips(dots)
+	set_score("Platz %d" % place_of(boats[0]) if race_time > 1.5 else "")
 
 
 func mark_pos(i: int) -> Vector2:
@@ -153,7 +208,7 @@ func job_tick(delta: float) -> void:
 	if countdown > 0.0:
 		var before := ceili(countdown)
 		countdown -= delta
-		set_cue(str(maxi(1, ceili(countdown))) if countdown > 0.0 else "LOS!", UiTheme.GOLD)
+		set_cue(str(maxi(1, ceili(countdown))) if countdown > 0.0 else "Los!", UiTheme.GOLD)
 		if ceili(countdown) != before:
 			Sound.play("beep" if countdown > 0.0 else "bell")
 		if countdown <= 0.0:
@@ -170,10 +225,11 @@ func job_tick(delta: float) -> void:
 		_check_mark(b)
 	for i in range(1, boats.size()):
 		_ai(boats[i])
-	var me := boats[0]
-	var n: int = next[me]
-	set_score("%s · Platz %d · %d s" % ["Boje %d von 3" % (n + 1) if n < 3 else "Ins Ziel!", place_of(me), int(race_time)])
-	if finished_boats.has(me):
+	_show_state()
+	_blink += delta
+	for i in _lamps.size():
+		_lamps[i].visible = i == int(next[boats[0]]) and fmod(_blink, 0.8) < 0.5
+	if finished_boats.has(boats[0]):
 		_finish()
 
 
@@ -201,11 +257,10 @@ func _check_mark(b: Car) -> void:
 		if b == boats[0]:
 			Sound.play("coin" if n < BUOYS.size() else "success", b.global_position)
 			if n < BUOYS.size():
-				set_cue("Boje %d!" % (n + 1), Color("4ee05a"))
-				var s := session
-				get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
-					if still_running(s):
-						set_cue(""))
+				var at := Vector3(BUOYS[n].x, ParkLayout.WATER_Y + 3.6, BUOYS[n].y)
+				pop("Boje %d" % (n + 1), at, UiTheme.GOLD, 54)
+				GameFx.burst(scene, "confetti", at)
+				learned()
 				_show_next()
 
 
@@ -258,10 +313,8 @@ func cleanup() -> void:
 	if is_instance_valid(pointer):
 		pointer.queue_free()
 	pointer = null
-	for m in marks:
-		if is_instance_valid(m):
-			m.queue_free()
 	marks.clear()
+	_lamps.clear()
 	for b in boats:
 		if is_instance_valid(b):
 			b.max_speed_factor = 1.0
@@ -290,7 +343,7 @@ class TargetArrow extends Control:
 		var rot := PackedVector2Array()
 		for p in pts:
 			rot.append(c + p.rotated(angle))
-		draw_colored_polygon(rot, Color("4ee05a"))
+		draw_colored_polygon(rot, UiTheme.GOLD)
 		rot.append(rot[0])
 		draw_polyline(rot, Color(0, 0, 0, 0.8), 3.0)
 		var f := get_theme_default_font()

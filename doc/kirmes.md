@@ -115,15 +115,17 @@ Each phase ships on its own with scenario tests and rows in `doc/test-scenarios.
   `fair_candy`, `fair_almonds`, `fair_sausage`, `fair_crepes`. Oasis seats rest 2× faster
   (`Seat.oasis`), joy rises at the Kirmes (`Needs.FAIR_JOY`, `FAIR_ENJOY`), the organ waltz
   (`Sound.fair_music_level`). Achievements Oasen-Entdecker and Zuckerschock 2.0.
-- Phase 3: `Ride` (a `Minigame`: pay, ride along with the camera, joy, stamp) with `FerrisRide`
-  (stop at the top with the view), `CarouselRide`, `ChainRide`, `SwingRide`, `GhostRide` (a dark
-  inside built only for the ride, five frights), `CoasterRide` (one lap) and `BumperCars` (a
-  minute of bumping, `bumper_best`). The rides take over their part of `Fair` (`ride_wheel`,
+- Phase 3: `Ride` (a `Minigame`: pay, ride along with the camera, joy, stamp; dragging looks
+  about, others sit in the other seats) with `FerrisRide` (from the gondola, a stop at the top),
+  `CarouselRide` (beside the horse), `ChainRide`, `SwingRide` (from the bench when it swings
+  high), `GhostRide` (a stone hall in its own light, `haunted.gdshader`, built only for the ride;
+  five frights; holding shuts the eyes), `CoasterRide` (one lap in the dragon's front seat) and
+  `BumperCars` (a minute of bumping, `bumper_best`). The rides take over their part of `Fair` (`ride_wheel`,
   `ride_boat`, `ride_ghost`, `player_scooter`, `coaster_board`). `FairPass`: the stamp card (16
   stamps, notebook entry), ride counters. Open 10:00–24:00; the wheel, the bumper cars and the
   ghost train need their operator. Achievements Karussell-Profi and Stempelpass voll.
-- Phase 4: `BoothGame` (a `Minigame` at a booth: counter, camera over the shoulder, tickets,
-  stamp; `pace` slows markers for tests) with `CanThrow`, `DuckFishing`, `RingToss`,
+- Phase 4: `BoothGame` (a `Minigame` at a booth, seen across the counter: tickets, stamp; Dosen
+  and Darts share `AimBooth`) with `CanThrow` (real tins that topple), `DuckFishing`, `RingToss`,
   `BalloonDarts`, `WhackAMole`, `WheelOfFortune`, `HighStriker`. Tickets are `GameState.tickets`
   (HUD, bag screen, save). `FairTrade`: Los-Lothar's lottery tickets and the prize counter
   (honey, ore, cherry wood, duck horn, fishing rod, gem, iron axe and pickaxe, the Bauchladen:
@@ -144,9 +146,10 @@ Each phase ships on its own with scenario tests and rows in `doc/test-scenarios.
   board with mirrors, the chain swing's striped roof, the swing boats' crests, the coaster's tent
   station and footings), the ghost train (battlements, sign, gravestones, a pumpkin), the bumper
   hall's sign, the arcade (light panels, posters, marquee) and the magic stage.
-- Phase 5: `ArcadeGame` (a `Minigame` at a cabinet: a 240 × 180 "pixel" screen drawn into a
-  panel, touch buttons, a high-score table with the fair people's scores in
-  `ArcadeGame.TABLE`, tickets by score) with `SnakeMachine` (Schlangenfraß), `AstroMachine`
+- Phase 5: `ArcadeGame` (a `Minigame` at a cabinet: the camera goes up to it until its screen
+  fills the picture, a 240 × 180 picture in big pixels, `ArcadeArt`; first the title with the
+  high-score table, `ArcadeGame.TABLE`; swipes steer the snake, dragging moves paddle and cannon;
+  tickets by score) with `SnakeMachine` (Schlangenfraß), `AstroMachine`
   (Astro-Abwehr) and `BricksMachine` (Ziegelbrecher) at the back of the arcade hall. Achievement
   Highscore-König (first place on all three).
 - Phase 6: `FairStories`: Madame Esmeralda's daily hint (the first secret not found yet, from
@@ -156,7 +159,7 @@ Each phase ships on its own with scenario tests and rows in `doc/test-scenarios.
   twist: he never vanished him on purpose), Gisbert the fair ghost (22–3 h, his pocket watch at
   the top of the Ferris wheel), Lia's teddy, the hunger delivery for Muskel-Max (hot dog and
   fries to go from the city park, warm within six game hours), and `AlmondShift` (the tired
-  showman: serve eight customers). Easter eggs: the golden duck (a new place every day), the
+  showman: behind the counter, a line of customers, over each a bubble with what they want). Easter eggs: the golden duck (a new place every day), the
   golden gondola, the rose arbour's flock of birds (ten sits), Los-Lothar's third line, the
   retro code on the machines, the back room for the Highscore-König. Nine new achievements
   (five of them hidden).

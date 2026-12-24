@@ -244,6 +244,10 @@ func _coaster_target_speed(s: float, pose: Array) -> float:
 	return v
 
 
+func coaster_speed() -> float:
+	return 0.0 if _coaster_wait > 0.0 else _coaster_v
+
+
 func _update_coaster(delta: float) -> void:
 	if coaster_cars.is_empty() or _coaster_len <= 0.0:
 		return

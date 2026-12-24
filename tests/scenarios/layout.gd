@@ -144,8 +144,8 @@ func test_title_and_starter() -> void:
 
 func test_mg_boule() -> void:
 	var m: BouleGame = await in_minigame("boule")
-	await wait(2.0)
-	await _each("mg_boule", func() -> Dictionary: return {"court": Vector3(m.court_c.x, m.court_y, m.court_c.y)})
+	await wait_until(func() -> bool: return m.turn == "player", 10.0)
+	await _each("mg_boule", func() -> Dictionary: return {"jack": Vector3(m.jack.p.x, m.court_y, m.jack.p.y)})
 
 
 func test_mg_minigolf() -> void:
@@ -197,6 +197,22 @@ func test_mg_bottles() -> void:
 	await in_minigame("bottles")
 	await wait(1.0)
 	await _each("mg_bottles", _me)
+
+
+## While a game has the camera, passers-by keep quiet: their bubbles would stand before the lens.
+func test_no_chatter_before_the_lens() -> void:
+	await reset("jens")
+	var gertrud := hold_npc("gertrud", player().global_position + Vector3(2.5, 0, 0))
+	gertrud.say("Schönes Wetter heute!", 20.0)
+	check(gertrud.rig.is_speaking(), "she speaks in the park")
+	var m := await in_minigame("ttt")
+	check(not gertrud.rig.is_speaking(), "quiet when the game starts")
+	gertrud.global_position = player().global_position + Vector3(2.5, 0, 0)
+	gertrud.say("Schönes Wetter heute!", 5.0)
+	check(not gertrud.rig.is_speaking(), "and during it")
+	m.quit()
+	gertrud.say("Schönes Wetter heute!", 5.0)
+	check(gertrud.rig.is_speaking(), "afterwards she speaks again")
 
 
 ## An achievement during a minigame: both panels sit at the top centre.
@@ -254,7 +270,7 @@ func test_mg_axes() -> void:
 func test_mg_chopping() -> void:
 	var m: ChopGame = await in_minigame("chopping")
 	await wait(1.0)
-	await _each("mg_chopping", func() -> Dictionary: return {"block": m.block, "player": head(player())})
+	await _each("mg_chopping", func() -> Dictionary: return {"block": m.me.block, "player": head(player())})
 
 
 func test_mg_switch() -> void:

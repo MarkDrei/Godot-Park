@@ -47,7 +47,6 @@ func begin() -> void:
 		hook_spot.action_fn = func(_a: Actor) -> void: _hook_action()
 		world.add_child(hook_spot)
 	hook_spot.visible = true
-	set_info("Fahr rückwärts an das Pannenauto heran und kopple es an (Aktion).")
 	radio("Kurt hier. Da steht einer mit Warnblinker. Hol ihn mir her!")
 	_next_car()
 
@@ -122,14 +121,13 @@ func _hook_action() -> void:
 		towing = true
 		bumps = 0
 		car().ignore = broken
-		Sound.play("click")
+		Sound.play("clang", car().global_position, 0.0, 0.7)
 		radio(pick(["Hängt dran? Gut. Jetzt schön langsam zum Hof.", "Sitzt fest. Und jetzt keine Kurven wie im Rennen!"]))
 		show_target(YARD.get_center(), "Hof der Werkstatt", Color(0.5, 0.9, 1.0))
-		set_info("Vorsichtig zum Hof der Werkstatt ziehen und dort abkoppeln.")
 
 
 func job_tick(delta: float) -> void:
-	set_score("Panne %d/%d · %s · %s" % [mini(done_count + 1, CARS), CARS, GameState.format_money(earned), way_text()])
+	show_job(done_count, CARS, GameState.format_money(earned))
 	if broken:
 		_hazard += delta
 		if _hazard_mesh:
@@ -154,6 +152,7 @@ func _deliver() -> void:
 	towing = false
 	car().ignore = null
 	var pay := maxi(300, 900 - bumps * 150)
+	pop("+%s" % GameState.format_money(pay), car().global_position + Vector3(0, 3.0, 0), UiTheme.GOLD if bumps == 0 else UiTheme.CREAM, 46)
 	earned += pay
 	done_count += 1
 	GameState.add_stat("cars_towed")

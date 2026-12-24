@@ -124,11 +124,13 @@ more than vending machine snacks.
 
 ## Minigames
 
-1. **Axe throwing** (lumber camp): target with rings, wind, five throws, aim + power like boule.
-2. **Wood chopping** (lumber camp): rhythm duel against the lumberjack, split as many logs as
-   possible in 30 s; gives logs.
-3. **Switchman** (dwarves): carts roll out of the mountain; flip the switches so ore carts go to
-   the smelter and rock carts to the dump. Gets faster; dwarves pay per correct cart.
+1. **Axe throwing** (lumber camp): the target swings on ropes past a chalk line on the log wall;
+   the axe flies straight at the line for a third of a second. Five throws, faster each time.
+2. **Wood chopping** (lumber camp): held, the axe goes up, let go, it comes down as hard as it was
+   high; thick logs want the whole swing. A duel with Holger, 30 s; gives logs.
+3. **Switchman** (dwarves): carts roll out of the mountain; the lever sends ore and gems to the
+   furnace on the right, rock to the dump on the left; arrows on the open track show where the
+   next goes. Gets faster; dwarves pay per correct cart.
 
 ## NPCs
 

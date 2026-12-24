@@ -557,6 +557,11 @@ static func place_name(id: String) -> String:
 	return PLACES[id]["name"]
 
 
+## A tree here would stand in the picture when somebody gets into one of the town's own vehicles.
+static func _by_job_car(p: Vector2) -> bool:
+	return VEHICLES.any(func(v: Array) -> bool: return v[4] != "" and p.distance_to(v[2]) < 13.0)
+
+
 ## Parking bays along the streets: [{pos, yaw}] centred on the parking strips, away from
 ## crossings and driveways. yaw: the car faces along the street in the lane direction.
 static func parking_bays() -> Array:
@@ -582,7 +587,7 @@ static func parking_bays() -> Array:
 					var p := Vector2(px, z)
 					if not drives.any(func(d: Rect2) -> bool: return d.has_point(p) or d.has_point(Vector2(x + side * (half(s) + 1.5), z))):
 						count += 1
-						out.append({"pos": p, "yaw": yaw, "street": s["name"], "tree": count % 6 == 3})
+						out.append({"pos": p, "yaw": yaw, "street": s["name"], "tree": count % 6 == 3 and not _by_job_car(p)})
 					z += BAY
 	for s: Dictionary in Z_STREETS:
 		var z: float = s["z"]
@@ -598,7 +603,7 @@ static func parking_bays() -> Array:
 					var p := Vector2(x, pz)
 					if not drives.any(func(d: Rect2) -> bool: return d.has_point(p) or d.has_point(Vector2(x, z + side * 7.5))):
 						count += 1
-						out.append({"pos": p, "yaw": yaw, "street": s["name"], "tree": count % 6 == 3})
+						out.append({"pos": p, "yaw": yaw, "street": s["name"], "tree": count % 6 == 3 and not _by_job_car(p)})
 					x += BAY
 	return out
 

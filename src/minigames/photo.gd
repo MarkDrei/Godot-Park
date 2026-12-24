@@ -1,23 +1,28 @@
 class_name PhotoGame
 extends Minigame
-## Take a holiday photo of Peggy in front of a landmark. Frame her and the
-## landmark, and press the shutter while she smiles. Three shots, best counts.
+## A holiday photo of Peggy in front of a landmark, seen through the camera: she and the landmark have to be on it,
+## and she should smile. Peggy fidgets, looks about, straightens her hat; now and then she throws up her arms and
+## beams. Three shots; the print shows what was good about it. The best counts.
+
+const SHOTS := 3
+const NEAR := 26.0                # the zoom's ends (opening angle)
+const FAR := 72.0
 
 var tourist: Actor
 var landmark := {}
 var eye := Vector3.ZERO
-var yaw := 0.0
-var pitch := 0.0
-var fov := 55.0
+var aim := GameAim.new()          # radians: to the right, up
+var facing := 0.0                 # where the view first points
+var fov := 58.0
 var smile := false
 var smile_t := 0.0
 var shots := 0
 var best := 0
-var t := 0.0
-var frame: Control
-var smile_label: Label
-var photo_rect: TextureRect
 var _busy := false
+var _finder: Finder
+var _print: Control
+var _flash: ColorRect
+var _pips: Array[int] = []
 
 
 func _init() -> void:
@@ -31,7 +36,6 @@ func describe() -> String:
 
 func goal_done() -> bool:
 	return GameState.stat("perfect_photos") > 0
-
 
 
 ## Peggy's wish: "Mach ein Foto von mir vor dem Brunnen!" (voiced for these places).
@@ -48,98 +52,93 @@ func begin() -> void:
 	shots = 0
 	best = 0
 	_busy = false
+	_print = null
+	_pips.assign([0, 0, 0])
 	var options := []
 	for l in world.landmarks:
 		if l["id"] in ["pavilion", "fountain", "statue", "donut", "pier"] or (l["id"] as String).begins_with("bridge_Stein"):
 			options.append(l)
-	landmark = options[randi() % options.size()]
+	landmark = options[rng.randi() % options.size()]
 	var focus: Vector3 = landmark["pos"]
 	# Peggy stands a few metres in front of the landmark, the player further out.
+	# … where nothing grows between them or hangs into the picture.
 	var dir := Vector3(1, 0, 0)
+	var least := INF
 	for i in 16:
-		var a := TAU * i / 16.0 + randf() * 0.2
+		var a := TAU * i / 16.0 + rng.randf() * 0.2
 		var d := Vector3(cos(a), 0, sin(a))
-		var pp := focus + d * 5.5
-		var cp := focus + d * 11.0
-		if not world.map.is_solid(Vector2(pp.x, pp.z)) and not world.map.is_solid(Vector2(cp.x, cp.z)):
+		var bad := rng.randf() * 2.0
+		for k in 28:
+			var q := focus + d * lerpf(4.8, 10.5, minf(k / 14.0, 1.0)) + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (0.5 if k < 14 else 3.0)
+			if world.map.is_solid(Vector2(q.x, q.z)):
+				bad += 4.0 if k < 14 else 1.0
+		if bad < least:
+			least = bad
 			dir = d
-			break
-	var peggy_pos := focus + dir * 5.5
+	var side := dir.cross(Vector3.UP)
+	var peggy_pos := focus + dir * 5.5 + side * rng.randf_range(0.5, 1.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 	tourist.teleport(peggy_pos)
 	tourist.face(peggy_pos + dir, true)
 	tourist.set_item("")
-	actor.teleport(focus + dir * 11.0)
+	actor.teleport(focus + dir * 10.5)
 	actor.face(peggy_pos, true)
+	actor.visible = false
 	eye = actor.global_position + Vector3(0, actor.rig.height - 0.12, 0)
-	var to := (focus + Vector3(0, -0.5, 0)) - eye
-	yaw = atan2(to.x, to.z) + randf_range(-0.25, 0.25)
-	pitch = 0.0
-	fov = 60.0
-	actor.set_item("camera")
-	actor.anim = "photo"
-	actor.rig.visible = false
-	tourist.say(ask_line(landmark["id"], landmark["name"]), 4.0)
-	_build_frame()
-	set_info("Zielen: WASD/Pfeile oder Ziehen · Zoom: Mausrad oder +/- · Aktion/Klick: auslösen")
-	add_button("-", func() -> void: fov = clampf(fov + 6.0, 25.0, 75.0), 80)
-	add_button("Auslösen!", func() -> void: _shoot(), 200)
-	add_button("+", func() -> void: fov = clampf(fov - 6.0, 25.0, 75.0), 80)
-	_update()
+	var to := peggy_pos + Vector3(0, 1.0, 0) - eye
+	facing = atan2(to.x, to.z)
+	keep_clear(peggy_pos.lerp(eye, 0.5), 3.2)
+	keep_clear(eye, 2.6)
+	aim.at = Vector2(rng.randf_range(0.16, 0.3) * (1.0 if rng.randf() < 0.5 else -1.0), 0.05)
+	aim.limits = Rect2(-0.8, -0.42, 1.6, 0.84)
+	aim.per_px = 0.0011
+	aim.mouse_px = 0.0011
+	aim.key_speed = 0.55
+	fov = 58.0
+	smile = false
+	smile_t = 2.2
+	tap_anywhere = not Controls.touch_mode      # a finger drags the view, the button takes the picture
+	host_say(ask_line(landmark["id"], landmark["name"]), 4.0)
+	hud.aside = true
+	_finder = Finder.new()
+	hud.add_child(_finder)
+	hud.move_child(_finder, 0)
+	_flash = ColorRect.new()
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.color = Color(1, 1, 1, 0)
+	hud.add_child(_flash)
+	hint("%s richtet die Kamera, Peggy soll lächeln" % ("Ziehen" if Controls.touch_mode else "Die Maus"))
+	add_button("−", func() -> void: fov = clampf(fov + 7.0, NEAR, FAR), 84)
+	add_button("+", func() -> void: fov = clampf(fov - 7.0, NEAR, FAR), 84)
+	main_button("Auslösen")
+	set_pips(_pips)
+	_view(0.0)
 
 
-func _build_frame() -> void:
-	frame = Control.new()
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.draw.connect(func() -> void:
-		var s := frame.size
-		var m := Vector2(s.x * 0.08, s.y * 0.1)
-		var col := Color(1, 1, 1, 0.85)
-		var l := 40.0
-		for c: Vector2 in [m, Vector2(s.x - m.x, m.y), Vector2(m.x, s.y - m.y), s - m]:
-			var sx := 1.0 if c.x < s.x * 0.5 else -1.0
-			var sy := 1.0 if c.y < s.y * 0.5 else -1.0
-			frame.draw_line(c, c + Vector2(l * sx, 0), col, 3.0)
-			frame.draw_line(c, c + Vector2(0, l * sy), col, 3.0)
-		frame.draw_circle(s * 0.5, 4.0, col)
-		frame.draw_arc(s * 0.5, 18.0, 0, TAU, 24, col, 1.5))
-	hud.add_child(frame)
-	hud.move_child(frame, 0)
-	smile_label = UiTheme.label("", 30, UiTheme.GOLD)
-	smile_label.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	smile_label.position = Vector2(40, 60)
-	hud.add_child(smile_label)
-
-
-func _update() -> void:
-	set_score("Foto %d/3  ·  Bestes Foto: %d Punkte" % [mini(shots + 1, 3), best])
+func _view(delta: float) -> void:
+	var a := facing - aim.at.x
+	var b := aim.at.y
+	look(eye, eye + Vector3(sin(a) * cos(b), sin(b), cos(a) * cos(b)) * 10.0)
+	zoom(fov, delta if delta > 0.0 else -1.0, 9.0)
 
 
 func _process(delta: float) -> void:
 	if not active:
 		return
-	t += delta
-	var turn := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	yaw -= turn.x * delta * 0.8
-	pitch = clampf(pitch - turn.y * delta * 0.6, -0.6, 0.6)
-	var basis := Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, pitch)
-	game.camera.set_override(Transform3D(basis, eye))
-	game.camera._override_blend = 1.0
-	game.camera.fov = lerpf(game.camera.fov, fov, clampf(delta * 8.0, 0.0, 1.0))
-	actor.yaw = yaw
-	actor.rotation.y = yaw
+	if not _busy:
+		aim.tick(delta)
+	_view(delta)
 	# Peggy's smile comes and goes.
 	smile_t -= delta
-	if smile_t <= 0.0:
+	if smile_t <= 0.0 and not _busy:
 		smile = not smile
-		smile_t = randf_range(1.0, 1.6) if smile else randf_range(1.5, 3.5)
+		smile_t = rng.randf_range(1.3, 1.9) if smile else rng.randf_range(1.4, 3.0)
 		if smile:
-			tourist.say("Cheese!", 1.0)
+			Voice.host(tourist.voice(), "Cheese!")
 			tourist.play_anim("cheer", smile_t)
 		else:
-			tourist.play_anim(["idle", "wave", "talk"][randi() % 3], smile_t)
+			tourist.play_anim(["phone", "stretch", "talk", "look_map"][rng.randi() % 4], smile_t)
 	(tourist.rig as HumanRig).set_mood(90.0 if smile else 35.0)
-	smile_label.text = "Peggy lächelt!" if smile else ""
 
 
 func _in_frame(p: Vector3, margin := 0.08) -> bool:
@@ -151,89 +150,67 @@ func _in_frame(p: Vector3, margin := 0.08) -> bool:
 	return sp.x > s.x * margin and sp.x < s.x * (1.0 - margin) and sp.y > s.y * margin and sp.y < s.y * (1.0 - margin)
 
 
-func _shoot() -> void:
-	if _busy or shots >= 3:
-		return
-	_busy = true
+func act() -> void:
+	_shoot()
+
+
+## What is right about a picture taken now: [[text, whether, points], …].
+func judge() -> Array:
 	var cam: Camera3D = game.camera
 	var head := tourist.global_position + Vector3(0, tourist.rig.height, 0)
 	var feet := tourist.global_position + Vector3(0, 0.1, 0)
+	var whole := _in_frame(head, 0.04) and _in_frame(feet, 0.04)
+	var part := _in_frame(head, 0.04) or _in_frame(feet, 0.04)
+	var tall := absf(cam.unproject_position(feet).y - cam.unproject_position(head).y) / get_viewport().get_visible_rect().size.y
+	var out := [["Peggy von Kopf bis Fuß" if whole or not part else "Peggy ganz im Bild", whole, 40 if whole else (15 if part else 0)],
+		["Peggy groß genug", part and tall > 0.24, 20],
+		[landmark["name"], _in_frame(landmark["pos"], 0.03), 25],
+		["Peggys Lächeln", part and smile, 15]]
+	return out
+
+
+func _shoot() -> void:
+	if _busy or shots >= SHOTS or not active:
+		return
+	_busy = true
+	learned()
+	var checks := judge()
 	var score := 0
-	var notes: Array[String] = []
-	if _in_frame(head) and _in_frame(feet):
-		score += 40
-		var h := absf(cam.unproject_position(feet).y - cam.unproject_position(head).y) / get_viewport().get_visible_rect().size.y
-		if h > 0.22 and h < 0.85:
-			score += 20
-		else:
-			notes.append("Peggy ist zu %s." % ("klein" if h <= 0.22 else "groß"))
-	elif _in_frame(head) or _in_frame(feet):
-		score += 15
-		notes.append("Peggy ist abgeschnitten!")
-	else:
-		notes.append("Peggy ist gar nicht drauf!")
-	if _in_frame(landmark["pos"], 0.04):
-		score += 30
-	else:
-		notes.append("Der Ort „%s“ fehlt." % landmark["name"])
-	if smile:
-		score += 10
-	else:
-		score = maxi(0, score - 20)
-		notes.append("Peggy hat nicht gelächelt.")
+	for c: Array in checks:
+		score += int(c[2]) if c[1] or c == checks[0] else 0
 	shots += 1
 	best = maxi(best, score)
-	Sound.play("click")
-	# Flash and polaroid.
+	_pips[shots - 1] = GameHud.Pips.PERFECT if score >= 90 else (GameHud.Pips.HIT if score >= 60 else GameHud.Pips.MISS)
+	Sound.play("clack", null, 0.0, 1.5)
+	Sound.play("click", null, -4.0)
 	var img: Image
 	if DisplayServer.get_name() == "headless":
-		# No rendering in headless test runs (frame_post_draw never comes): blank polaroid.
+		# No rendering in headless test runs (frame_post_draw never comes): a blank print.
 		img = Image.create(64, 36, false, Image.FORMAT_RGB8)
 	else:
+		hud.visible = false       # nothing but the world on the photo
+		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		img = get_viewport().get_texture().get_image()
-	_show_photo(img, score, notes)
-	_update()
-	var s := session
-	await get_tree().create_timer(2.6, false).timeout
-	if not still_running(s):
-		return
-	if photo_rect:
-		photo_rect.get_parent().queue_free()
-		photo_rect = null
-	_busy = false
-	if shots >= 3 or score >= 90:
-		_finish()
-
-
-func _show_photo(img: Image, score: int, notes: Array[String]) -> void:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.panel(Color("f6f2e8"), 6))
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.rotation = deg_to_rad(randf_range(-4, 4))
-	var v := VBoxContainer.new()
-	p.add_child(v)
-	img.resize(384, 216)
-	photo_rect = TextureRect.new()
-	photo_rect.texture = ImageTexture.create_from_image(img)
-	photo_rect.custom_minimum_size = Vector2(384, 216)
-	v.add_child(photo_rect)
-	var verdict := "Perfekt!" if score >= 90 else ("Schön!" if score >= 60 else ("Geht so." if score >= 30 else "Hm …"))
-	var l := UiTheme.label("%s  %d Punkte" % [verdict, score], 20, Color("1f3a2e"))
-	v.add_child(l)
-	if not notes.is_empty():
-		var n := UiTheme.label(" ".join(notes), 15, Color("6a3a20"))
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		n.custom_minimum_size = Vector2(384, 0)
-		v.add_child(n)
-	hud.add_child(p)
-	await get_tree().process_frame
-	if is_instance_valid(p):
-		p.position = (hud.size - p.size) * 0.5
+		if not is_instance_valid(hud):
+			return
+		hud.visible = true
+	_flash.color.a = 0.95
+	_flash.create_tween().tween_property(_flash, "color:a", 0.0, 0.45)
+	set_pips(_pips)
+	_print = Print.new(img, checks, score)
+	hud.add_child(_print)
+	Sound.play("success" if score >= 90 else ("coin" if score >= 60 else "click"), null, -6.0)
+	later(3.0, func() -> void:
+		if is_instance_valid(_print):
+			_print.queue_free()
+		_busy = false
+		if shots >= SHOTS or score >= 90:
+			_finish())
 
 
 func _finish() -> void:
-	var text := "Peggy schaut sich die Fotos an. Bestes Foto: %d Punkte." % best
+	var text := "Peggy schaut sich die Fotos an."
 	var money := 100
 	if best >= 90:
 		GameState.add_stat("perfect_photos")
@@ -248,33 +225,100 @@ func _finish() -> void:
 
 
 func game_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact"):
-		_shoot()
-	elif event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			fov = clampf(fov - 3.0, 25.0, 75.0)
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			fov = clampf(fov + 3.0, 25.0, 75.0)
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not UI.point_blocked(mb.position) and not Controls.touch_mode:
-			_shoot()
-	elif event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_RIGHT):
-		yaw -= (event as InputEventMouseMotion).relative.x * 0.004
-		pitch = clampf(pitch - (event as InputEventMouseMotion).relative.y * 0.004, -0.6, 0.6)
-	elif event is InputEventScreenDrag:
-		yaw -= (event as InputEventScreenDrag).relative.x * 0.005
-		pitch = clampf(pitch - (event as InputEventScreenDrag).relative.y * 0.005, -0.6, 0.6)
-	elif event is InputEventKey and event.pressed:
-		if (event as InputEventKey).keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL]:
-			fov = clampf(fov - 6.0, 25.0, 75.0)
-		elif (event as InputEventKey).keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
-			fov = clampf(fov + 6.0, 25.0, 75.0)
+	if _busy:
+		return
+	if aim.feed(event, hud.size):
+		return
+	var mb := event as InputEventMouseButton
+	var k := event as InputEventKey
+	if mb and mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		fov = clampf(fov + (-3.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 3.0), NEAR, FAR)
+	elif k and k.pressed and k.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL]:
+		fov = clampf(fov - 7.0, NEAR, FAR)
+	elif k and k.pressed and k.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+		fov = clampf(fov + 7.0, NEAR, FAR)
 
 
 func cleanup() -> void:
-	actor.rig.visible = true
-	actor.set_item("")
-	actor.anim = "idle"
-	game.camera.fov = 62.0
 	if tourist:
 		tourist.look_target = Vector3.INF
+	go_home()
+
+
+## The camera's view finder: corners, thirds, a small ring in the middle.
+class Finder extends Control:
+	func _init() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var m := Vector2(size.x * 0.06, size.y * 0.08)
+		var col := Color(1, 1, 1, 0.9)
+		var l := 52.0
+		for c: Vector2 in [m, Vector2(size.x - m.x, m.y), Vector2(m.x, size.y - m.y), size - m]:
+			var sx := 1.0 if c.x < size.x * 0.5 else -1.0
+			var sy := 1.0 if c.y < size.y * 0.5 else -1.0
+			draw_polyline(PackedVector2Array([c + Vector2(l * sx, 0), c, c + Vector2(0, l * sy)]), Color(0, 0, 0, 0.35), 7.0)
+			draw_polyline(PackedVector2Array([c + Vector2(l * sx, 0), c, c + Vector2(0, l * sy)]), col, 4.0)
+		for k in [1, 2]:
+			draw_line(Vector2(size.x * k / 3.0, m.y), Vector2(size.x * k / 3.0, size.y - m.y), Color(1, 1, 1, 0.13), 1.5)
+			draw_line(Vector2(m.x, size.y * k / 3.0), Vector2(size.x - m.x, size.y * k / 3.0), Color(1, 1, 1, 0.13), 1.5)
+		draw_arc(size * 0.5, 16.0, 0, TAU, 24, Color(1, 1, 1, 0.7), 2.0, true)
+
+
+## The print that slides out: the picture, a word, and what was good about it.
+class Print extends PanelContainer:
+	func _init(img: Image, checks: Array, score: int) -> void:
+		var sb := UiTheme.panel(Color("faf6ec"), 6)
+		sb.set_content_margin_all(14)
+		add_theme_stylebox_override("panel", sb)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		add_child(row)
+		var w := 520
+		var h := int(w * img.get_height() / float(img.get_width()))
+		img.resize(w, h, Image.INTERPOLATE_LANCZOS)
+		var tex := TextureRect.new()
+		tex.texture = ImageTexture.create_from_image(img)
+		tex.custom_minimum_size = Vector2(w, h)
+		row.add_child(tex)
+		var v := VBoxContainer.new()
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_theme_constant_override("separation", 8)
+		row.add_child(v)
+		v.add_child(UiTheme.label("Perfekt!" if score >= 90 else ("Schön!" if score >= 60 else ("Geht so." if score >= 30 else "Hm …")), 38, Color("1f3a2e")))
+		for c: Array in checks:
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 10)
+			line.add_child(Mark.new(c[1]))
+			line.add_child(UiTheme.label(c[0], 23, Color("1f3a2e") if c[1] else Color("9a6a50")))
+			v.add_child(line)
+
+	func _ready() -> void:
+		reset_size()
+		var s := (get_parent() as Control).size
+		pivot_offset = size * 0.5
+		var to := (s - size) * 0.5
+		position = to + Vector2(0, s.y * 0.7)
+		rotation = 0.12
+		var tw := create_tween().set_parallel()
+		tw.tween_property(self, "position", to, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		tw.tween_property(self, "rotation", -0.035, 0.35).set_ease(Tween.EASE_OUT)
+
+
+## A tick or a cross.
+class Mark extends Control:
+	var good := false
+
+	func _init(ok: bool) -> void:
+		good = ok
+		custom_minimum_size = Vector2(26, 26)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func _draw() -> void:
+		if good:
+			draw_polyline(PackedVector2Array([Vector2(3, 14), Vector2(10, 22), Vector2(24, 4)]), Color("3f9a4a"), 5.0, true)
+		else:
+			draw_line(Vector2(5, 5), Vector2(21, 21), Color("c8563a"), 4.5, true)
+			draw_line(Vector2(21, 5), Vector2(5, 21), Color("c8563a"), 4.5, true)

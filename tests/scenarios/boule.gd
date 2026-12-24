@@ -31,57 +31,63 @@ func test_reach_by_talking_to_jacques() -> void:
 	check(_boule().active, "choosing starts boule")
 
 
-func test_aim_with_keys_and_buttons() -> void:
+func _turn() -> BouleGame:
 	var m := await in_minigame("boule") as BouleGame
 	check(await wait_until(func() -> bool: return m.turn == "player", 20.0), "player's turn comes")
-	var a0 := m.aim
-	await hold("move_left", 0.5)
-	check(m.aim < a0 - 3.0, "holding left aims left (%.1f -> %.1f)" % [a0, m.aim])
-	var a1 := m.aim
-	check(await click_button(">"), "'>' button exists")
-	check(is_equal_approx(m.aim, a1 + 3.0), "'>' turns 3° right")
+	return m
+
+
+func test_aim_by_dragging_and_keys() -> void:
+	var m := await _turn()
+	var a0 := m.aim.at.x
+	await drag(Vector2(-120, 0))
+	check(m.aim.at.x < a0 - 3.0, "dragging left turns left (%.1f -> %.1f)" % [a0, m.aim.at.x])
 	await hold("move_right", 10.0)
-	check(m.aim <= 25.0, "aim is clamped (%.1f)" % m.aim)
+	check(m.aim.at.x <= 22.0 and m.aim.at.x > 20.0, "the right key turns right, up to a limit (%.1f)" % m.aim.at.x)
 
 
-func test_throw_with_action() -> void:
-	var m := await in_minigame("boule") as BouleGame
-	check(await wait_until(func() -> bool: return m.turn == "player", 20.0), "player's turn comes")
-	await frames(2)
-	check(m._power.visible, "power bar visible on the player's turn")
-	await press("interact")
-	check(m.player_left == BouleGame.BALLS - 1, "one ball used")
-	check(m.turn == "wait", "waiting for the ball to settle")
-	check(not m._power.visible, "power bar hidden after the throw")
+## The boule comes to rest at the ring, give or take a hand's breadth.
+func test_boule_stops_at_the_ring() -> void:
+	var m := await _turn()
+	m.jack.p.y += 1.5 if m.jack.p.y < m.court_c.y else -1.5     # out of the way
+	m.press_down()
+	await frames(1)
+	m.let_up()
+	check(m.player_left == BouleGame.BALLS and m.turn == "player", "a tap throws nothing")
+	_action("interact", true)
+	await wait_until(func() -> bool: return m.held > 0.6 and m._ring.visible, 5.0)
+	await shot("boule_hold", {"jack": Vector3(m.jack.p.x, m.court_y, m.jack.p.y)})
+	_action("interact", false)
+	await wait_until(func() -> bool: return m.turn == "wait", 1.0)
+	var ring := m.ring_at()
+	check(m.player_left == BouleGame.BALLS - 1 and m._main.disabled, "one boule used, the button waits")
+	check(await wait_until(func() -> bool: return m.flying.is_empty() and m.sim.resting(), 10.0), "it rolls and stops")
+	check(m._last.p.distance_to(ring) < 0.3, "at the ring (%.2f m off)" % m._last.p.distance_to(ring))
 
 
-## The camera moves close to the ball while it rolls and back to the overview afterwards.
-func test_camera_follows_throw() -> void:
-	var m := await in_minigame("boule") as BouleGame
-	await wait_until(func() -> bool: return m.turn == "player", 20.0)
-	var overview := m._goal_eye
-	await press("interact")
+## Passers-by do not walk through the picture; afterwards they are there again.
+func test_court_is_kept_clear() -> void:
+	var lena := hold_npc("lena")
+	var m := await _turn()
+	lena.teleport(Vector3(m.jack.p.x, m.court_y, m.jack.p.y))
 	await wait(0.6)
-	check(m._goal_eye.distance_to(overview) > 2.0, "camera goal moves to a close-up")
-	check(await wait_until(func() -> bool: return m.turn in ["player", "ai", "done"], 30.0), "next turn after settling")
-	await wait(1.5)
-	check(m._goal_eye.distance_to(overview) < 0.5 or m.turn == "ai", "back to the overview")
+	check(not lena.visible, "nobody stands on the jack")
+	check(m.host().visible, "Jacques is there")
+	m.quit()
+	await frames(2)
+	check(lena.visible, "Lena is back")
 
 
-func test_full_game_by_pressing_action() -> void:
+## Somebody who looks at the ring gets close to the jack and usually wins; the result pays.
+func test_full_game() -> void:
 	var m := await in_minigame("boule") as BouleGame
-	var wins := GameState.stat("boule_wins")
 	var money := GameState.money
-	var finished := await wait_until(func() -> bool:
-		if m.turn == "player":
-			_action("interact", true)
-			_action("interact", false)
-		return not m.active, 240.0)
-	check(finished, "game ends after six balls")
+	check(await play_game(m, 240.0, func() -> bool: return m.turn == "done"), "six boules are thrown")
+	check(m.closest("player") < 0.8, "close to the jack (%.2f m)" % m.closest("player"))
+	await shot("boule_end")
+	await play_game(m, 5.0)
 	check(UI.is_dialog_open(), "result dialog shown")
-	if GameState.stat("boule_wins") > wins:
-		check(GameState.money > money, "a win pays money")
-	check(not UI.blocks_game_input() or UI.is_dialog_open(), "no stale modal")
+	check((GameState.money > money) == bool(result.get("won", false)), "a win pays money")
 	UI.close_dialog("")
 	check(game.player.input_enabled, "player input back after the game")
 
@@ -90,6 +96,5 @@ func test_quit_with_pause() -> void:
 	var m := await in_minigame("boule")
 	await press("pause")
 	check(not m.active, "Esc ends the game")
-	check(UI.is_dialog_open(), "abort dialog shown")
-	UI.close_dialog("")
+	check(not UI.is_dialog_open(), "without a dialog")
 	check(game.player.input_enabled, "player can walk again")

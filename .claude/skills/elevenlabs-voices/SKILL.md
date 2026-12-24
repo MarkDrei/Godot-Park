@@ -98,6 +98,10 @@ scripts/test.sh unit && scripts/scenario.sh voices
   speaker from `UI.dialog`, then with the host from `Voice.dialog`; only the second counts).
 - ~1 110 clips, 34 000 characters: 11 800 credits. Short lines cost 2–10 credits each.
 - `generate > file` buffers its output: count the new mp3s (`git status -uall`) for progress.
+- After minigames changed their hosts' lines (2026-12-24): a script that takes the string literals of
+  `host_say(…)`, `radio(…)`, `quote(…)` and quoted words („…“) per file with its `host_id`, and compares
+  them with voices.json, finds the silent ones in seconds. 22 short lines: 259 credits. Remove the old
+  texts from voices.json by hand, then `check --prune`.
 
 ## Crowd voices (2026-10-20)
 

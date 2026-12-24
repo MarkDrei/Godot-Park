@@ -30,6 +30,7 @@
   "beach": {"doc": "the beach at eye level", "areas": ["coast"], "cam": [-30, 2.6, 142, 10, 0.5, 190], "time": 14},
   "pier": {"doc": "the pier", "areas": ["coast"], "cam": [18, 3, 150, -4, 1.5, 200], "time": 18},
   "promenade": {"doc": "the promenade", "areas": ["coast"], "cam": [-50, 3, 110, -20, 1.2, 113], "time": 11},
+  "coast_mole": {"doc": "the mole and the harbour's basin from the lighthouse", "areas": ["coast"], "cam": [105, 20, 214, 160, -1, 236], "time": 14, "season": 1},
   "coast_high": {"doc": "the bay from above", "areas": ["coast"], "cam": [-60, 35, 95, 20, 0, 180], "time": 11},
   "oak_close": {"doc": "trees at a few metres", "cam": [-26, 1.8, 14, -31, 3.2, 5], "time": 10},
   "crown": {"doc": "a crown from close by", "cam": [-14, 2.0, -78, -3, 4.0, -79], "time": 10},
@@ -49,6 +50,7 @@
   "horse": {"doc": "a horse of the castle", "areas": ["burg"], "actor": "blitz", "at": [-300, -120], "yaw": 160, "face": [3.6, 40, 1.2], "time": 10},
   "street2": {"doc": "houses along a street", "areas": ["city"], "cam": [196, 2.2, -46, 186, 3.5, -78], "time": 10},
   "shops": {"doc": "shop fronts", "areas": ["city"], "cam": [373, 1.8, -92, 367, 1.8, -100.7], "time": 15},
+  "city_cinema": {"doc": "the drive-in cinema: by day the poster, from 19:00 the film", "areas": ["city"], "cam": [183, 2.6, -186, 173, 6.4, -228], "time": 14},
   "city_market": {"doc": "the market square", "areas": ["city"], "cam": [262, 5, -8, 285, 2, -32], "time": 11},
   "kirmes_stalls": {"doc": "booths", "areas": ["fair"], "cam": [-250, 2.6, 14, -262, 2.0, 4], "time": 15},
   "wheel": {"doc": "the Ferris wheel", "areas": ["fair"], "cam": [-292, 3, 10, -320, 12, -22], "time": 17.5},
@@ -57,6 +59,7 @@
   "windows": {"doc": "windows of a house close by", "areas": ["city"], "cam": [264.5, 3.2, -11, 262, 3.0, -20], "time": 11},
   "harbour": {"doc": "the harbour with the cutter", "areas": ["coast"], "cam": [70, 4, 136, 96, 1.5, 160], "time": 10},
   "surf": {"doc": "the water's edge", "areas": ["coast"], "cam": [-52, 2.2, 168, -20, 0.0, 184], "time": 17.5},
+  "stands": {"doc": "the audience at the tournament ground", "areas": ["burg"], "cam": [-290, 2.6, -113, -294, 1.6, -128], "time": 14.5},
   "rocks": {"doc": "rocks in the west", "areas": ["coast"], "cam": [-92, 3, 160, -112, 1.5, 182], "time": 15},
   "forest_night": {"doc": "the lumber camp at night", "cam": [-28, 2.6, -150, -41, 1.0, -160], "time": 22},
   "cherry": {"doc": "under a cherry tree", "cam": [-50, 1.8, -3, -43, 2.0, 9], "time": 10},
@@ -78,5 +81,6 @@
   "snowman": {"doc": "a snowman by the fountain", "cam": [-50.5, 1.7, 24.5, -52.6, 1.0, 22.2], "season": 3, "time": 12},
   "carousel": {"doc": "the carousel's horses", "cam": [-290, 2.4, 30, -300, 1.8, 25], "season": 1, "time": 15, "areas": ["fair"]},
   "springs": {"doc": "spring animals on the playground", "cam": [-29, 1.6, 68.5, -26, 0.7, 65], "season": 1, "time": 15},
-  "statue": {"doc": "the duck statue", "cam": [25.2, 2.4, 30.5, 22, 1.6, 26], "season": 1, "time": 11}
+  "statue": {"doc": "the duck statue", "cam": [25.2, 2.4, 30.5, 22, 1.6, 26], "season": 1, "time": 11},
+  "taxi_back": {"doc": "the taxis from behind, as one gets into them", "cam": [206, 5, 24, 198, 1.2, 11], "time": 12}
 }

@@ -40,7 +40,7 @@ func get_prompt(a: Actor) -> String:
 		return ""
 	var g := Gameplay.gathering
 	if g and not g.fishing.is_empty():
-		return "Biss! Schnell einholen!" if g.fishing["bite_left"] > 0.0 else "Angeln … warte auf einen Biss"
+		return Gathering.FISHING
 	if not boat.is_standing():
 		return ""
 	return "Angeln"

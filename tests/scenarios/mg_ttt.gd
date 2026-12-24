@@ -27,6 +27,17 @@ func test_click_on_board() -> void:
 	check_eq(m.board[0], 1, "click on the top left cell")
 
 
+func test_arrow_keys() -> void:
+	var m := await _ttt()
+	await press("move_left")
+	check(m.pick.at == 4, "the first arrow key marks the middle")
+	await press("move_left")
+	await press("move_forward")
+	check(m.pick.at == 0 and m._ghost.visible, "left and up: the corner (%d)" % m.pick.at)
+	await press("interact")
+	check_eq(m.board[0], 1, "Aktion sets the cross")
+
+
 func test_win_pays_four_euro() -> void:
 	var m := await _ttt()
 	m.board = [1, 1, 0, 2, 2, 0, 0, 0, 0] as Array[int]  # start state: one move from winning

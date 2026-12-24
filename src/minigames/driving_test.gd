@@ -79,7 +79,12 @@ static func limit_at(p: Vector2) -> float:
 func job_tick(delta: float) -> void:
 	time += delta
 	var c := car()
-	set_score("Punkt %d/%d · Fehler %d/%d · %d km/h (max %d)" % [point + 1, ROUTE.size(), errors, MAX_ERRORS, CarSpecs.kmh(c.speed), CarSpecs.kmh(limit_at(c.pos2()))])
+	var wrong: Array[int] = []
+	for i in MAX_ERRORS:
+		wrong.append(GameHud.Pips.MISS if i < errors else GameHud.Pips.LEFT)
+	set_pips(wrong)
+	set_score("%d km/h, erlaubt %d" % [CarSpecs.kmh(c.speed), CarSpecs.kmh(limit_at(c.pos2()))])
+	show_progress(float(point) / ROUTE.size())
 	# Red lights (counted by the traffic).
 	var reds: int = world.city.traffic.red_runs
 	if reds > _red_runs:

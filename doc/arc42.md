@@ -120,12 +120,12 @@ flowchart TB
 | `src/models/` | `MeshKit`, `Materials`, `NatureModels` (trees, plants), `PropModels` (benches, landmarks, stands, city, items, easter-egg models), `CityModels`, `CarModels`, `TownProps` (gardens, street furniture), `FairModels` (rides, booths, halls, string lights), `StallParts` (reusable stand parts in the booths' detail: awning, board siding, counter, name board, price boards, string lights, bunting, crates, barrels, shelves of goods, roof symbols; used by the coast's stands, the park's kiosk and donut stand, the Oststadt's booths, the castle's market and the Nordwald's farm shop) |
 | `src/shaders/` | the light and what it falls on (table in `doc/graphics.md`) |
 | `src/world/` | `World` (build orchestration and registries), the areas (`areas/`: `Area` and one class per area), builders on `WorldBuilder` (ground height, directions, single meshes, signs, benches, picnic tables, an own RNG per part) with `TreePlanter` for trees, `EnvironmentController` (sun, weather, all global shader values), `LandMaps`, `SeasonPalette`, `TreeField`, `GrassField`, `Drift`, `SeasonalDecor`, `SkyLife`, `LampHalos`, `BlobShadows` (doc/graphics.md), `InstanceBatcher`, `MapImage`, `Projectile` |
-| `src/actors/` | `Actor` (movement, sitting, items, leash), `Needs`, rigs and `RigBuilder`, `EmoteIcons` |
+| `src/actors/` | `Actor` (movement, sitting, items, leash; `puppet`: a game places the hands), `Needs`, rigs (`HumanRig`, `HorseRig` …) and `RigBuilder`, `EmoteIcons` |
 | `src/ai/` | `Brain`, `HumanBrain`, `AnimalBrain`, `Activity`, `Activities` |
 | `src/interact/` | `Interactable`, `Seat`, `Bench`, `Shop`, `Food`, `Bottle`, `FunctionSpot`, `StashSpot` |
-| `src/game/` | `Game` (`game.gd`), `GraphicsQuality`, `ShaderWarmup`, `PlayerController`, `Conversations`, `Gameplay`, `QuestModule` and the quest modules (`Quests`, …), `QuestMarkers`, `EasterEggs`, `TaskBoard`, `DevOptions`; Nordwald: `Gathering`, `Crafting`, `DwarfQuests`; Oststadt: `DriveIn`, `Cinema`; Westpark: `FairPass` (stamp card), `FairTrade` (tickets, lottery, prize counter), `FairStories` (figures, quests, secrets) |
+| `src/game/` | `Game` (`game.gd`), `GraphicsQuality`, `ShaderWarmup`, `PlayerController`, `Conversations`, `Gameplay`, `QuestModule` and the quest modules (`Quests`, …), `QuestMarkers`, `EasterEggs`, `TaskBoard`, `DevOptions`; Nordwald: `Gathering` (with `FishingLine`, the float that shows the bite), `Crafting`, `DwarfQuests`; Oststadt: `DriveIn`, `Cinema`; Westpark: `FairPass` (stamp card), `FairTrade` (tickets, lottery, prize counter), `FairStories` (figures, quests, secrets) |
 | `src/vehicles/` | `Car` (kinematic car, safety brake), `CarDoor`, `CarSpecs` |
-| `src/minigames/` | `Minigame` base, `BallSim` and the games: three in the Nordwald, twelve in the Oststadt (the driving jobs share `DriveJob`), in the Westpark seven rides (`Ride`), seven booth games (`BoothGame`), three arcade machines (`ArcadeGame`) and `AlmondShift` |
+| `src/minigames/` | `Minigame` base with its helpers (`GameHud`, `GameFx`, `GameAim`, `GamePick`, `GameHand`, `GameExtra`; [minigames.md](minigames.md)), `BallSim` and the games: three in the Nordwald, twelve in the Oststadt (the driving jobs share `DriveJob`), in the Westpark seven rides (`Ride`), seven booth games (`BoothGame`), three arcade machines (`ArcadeGame`) and `AlmondShift` |
 | `src/ui/` | `UI` autoload, `Hud` (need bars: `NeedBar`), `TouchControls`, `MapScreen`, `TasksScreen`, `UiTheme` |
 | `tests/` | Unit tests (`tests/unit`), scenario tests (`tests/scenarios`, `tests/scenario.gd`), web screenshot script (`tests/web`) |
 
@@ -377,10 +377,12 @@ classDiagram
 `Gameplay.setup` wires the games and quest modules once the park is built; the start spots of the
 Oststadt's and the Westpark's games follow when those are loaded (`setup_city`, `setup_fair`).
 
-- **Minigames** (`Gameplay.minigames`, ~50): the `Minigame` base handles start/end, entry fee,
-  rewards (joy, money), the camera take-over (or `free_roam`: the player keeps walking), a HUD
-  with info, score, power bar and touch buttons, `primary_pressed`/`clicked` for the main button
-  (Aktion, space bar, click) and `end_after` for a delayed end. A game says itself when its
+- **Minigames** (`Gameplay.minigames`, ~50; how they are built: [minigames.md](minigames.md)):
+  the `Minigame` base handles start/end, entry fee, rewards (joy, money), the camera take-over
+  (or `free_roam`: the player keeps walking), the one main action (`act`, `let_go`: button,
+  Aktion, space bar, a finger in the view), a slim HUD (`GameHud`: score, tries as dots, time,
+  one hint) and what the world answers (`GameFx`, sounds, the crowd). What to do and when
+  follows from the scene, no text calls out the moment. A game says itself when its
   notebook goal is reached (`goal_done`) and what its host offers (`host_options`, `talk_option`);
   whether the host must be there (`host_needed`, `host_near` to the start spot). Families
   share a base: `DriveJob` (the Oststadt's jobs), `Ride`, `BoothGame`, `ArcadeGame`.

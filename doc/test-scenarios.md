@@ -148,42 +148,44 @@ Reach tests for all games: `minigames_reach.gd` (spot + Aktion for boule, minigo
 ducks, bottles; talking for frisbee, photo, shell; fees 2 € for minigolf and shell; no start
 without money; "(… ist nicht da)" when the host is away).
 
+All games are played by `Scenario.play_game`: the bots of `tests/game_players.gd` decide from what the screen
+shows, with a person's delay (doc/minigames.md). The rules every game keeps to (no text calls out the moment,
+short hints without keys, every sound clean, the ring shown is where the ball lies) are unit tests:
+`tests/unit/test_minigames.gd`. What a game looks like: `scripts/gallery.py film <id>`.
+
 ### 5.1 Boule — `boule.gd`
 
 | Feature | Status | Test / how to test |
 |---|---|---|
 | Start at the court / via Jacques | ✅ | `test_reach_by_walking_to_the_court`, `test_reach_by_talking_to_jacques` |
-| Aim with held keys, `<`/`>` buttons, clamp ±25° | ✅ | `test_aim_with_keys_and_buttons` |
-| Power bar on the player's turn, throw with Aktion | ✅ | `test_throw_with_action` |
-| Camera close-up while the ball rolls, back to the overview | ✅ | `test_camera_follows_throw` |
-| Full game (6 balls, petanque turn order), result dialog, money on a win | ✅ | `test_full_game_by_pressing_action` |
+| Dragging and keys turn the throw | ✅ | `test_aim_by_dragging_and_keys` |
+| Held, a ring wanders over the ground; let go, the boule comes to rest there; a mere tap throws nothing | ✅ | `test_boule_stops_at_the_ring` |
+| Passers-by stay out of the picture and are back afterwards | ✅ | `test_court_is_kept_clear` |
+| Full game (six boules, petanque turn order), result, money on a win | ✅ | `test_full_game` |
 | Esc quits | ✅ | `test_quit_with_pause` |
-| Throw by mouse click on the view | ⬜ | `click_at(center)` on the player's turn, check `player_left` |
-| Swaying aim line (±6°) | ⬜ | Sample `_sway()` over time, check range and that the thrown direction includes it |
 | Jacques sometimes shoots at the player's ball | ⬜ | Seed + many AI throws, check a player ball moved |
-| Boule-König (3 wins) | ⬜ | 🔶 possible: `GameState.add_stat("boule_wins")` ×3; better: win 3 games with a seed that wins |
+| Boule-König (3 wins) | ⬜ | 🔶 possible: `GameState.add_stat("boule_wins")` ×3 |
 
 ### 5.2 Minigolf — `mg_minigolf.gd`
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Aim with keys and buttons | ✅ | `test_aim_keys_and_buttons` |
-| Putt with Aktion, ball rolls and stops | ✅ | `test_putt_with_action` |
-| Full round of six holes by pressing Aktion, result dialog | ✅ | `test_full_round_by_pressing_action` |
-| Hole-in-one counts (Ass!) | 🔶 | `test_hole_in_one_counts` calls `_holed()` with 1 stroke (a real ace needs exact power timing) |
-| Under par: money and Minigolf-Profi | 🔶 | `test_under_par_pays_and_unlocks_pro` sets `total` |
-| Water on the bridge hole: +1 penalty, ball back | ⬜ | `m.hole = 5; m._start_hole()`, aim off the bridge, putt, check `strokes` +2 and `ball.p == _last_safe` |
-| Windmill blocks the ball | ⬜ | Hole 3, putt while `windmill_closed(t)`, check the ball bounces |
-| Six strokes max per hole | ✅ | Covered by `test_full_round_by_pressing_action` (round always ends) |
-| Putt by mouse click | ⬜ | `click_at(center)` in aim state |
+| Dragging and keys turn the putter | ✅ | `test_aim_by_dragging_and_keys` |
+| The ring runs up the lane, off the walls too; the ball stops where it was | ✅ | `test_ball_stops_at_the_ring` |
+| A mere tap is no stroke | ✅ | `test_tap_does_not_count` |
+| A slow ball drops, a fast one runs over the cup | ✅ | `test_cup_catches_slow_balls` |
+| The windmill's sails stop the ball where they are seen | ✅ | `test_windmill_sails` |
+| Water: one stroke more, the ball back | ✅ | `test_water_costs_a_stroke` |
+| Full round of six lanes, result | ✅ | `test_full_round` |
+| Hole-in-one counts (Ass!); under par: money and Minigolf-Profi | 🔶 | `test_hole_in_one_counts`, `test_under_par_pays_and_unlocks_pro` (state set) |
 
 ### 5.3 Hütchenspiel — `mg_shell.gd`
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Nut shown, then shuffled | ✅ | `test_shows_nut_then_shuffles` |
+| Nut shown, then Harry's hands push the cups | ✅ | `test_shows_nut_then_shuffles` |
 | Pick with keys 1–3, right cup wins 4 € | ✅ | `test_right_pick_with_key_wins` |
-| Pick with the buttons, wrong cup loses, streak reset | ✅ | `test_wrong_pick_with_button_loses` |
+| Pick with the arrow keys and Aktion, wrong cup loses, streak reset | ✅ | `test_wrong_pick_with_arrow_keys_loses` |
 | Pick by clicking a cup | ✅ | `test_pick_by_clicking_the_cup` |
 | Adlerauge (3 wins in a row) | ✅ | `test_eagle_eye_after_three_wins` |
 | No picking while shuffling | ✅ | `test_no_pick_while_shuffling` |
@@ -193,31 +195,30 @@ without money; "(… ist nicht da)" when the host is away).
 | Feature | Status | Test / how to test |
 |---|---|---|
 | Key places a cross (numpad layout), Boris answers, occupied cells ignored | ✅ | `test_key_places_cross_and_boris_answers` |
-| Click on the board | ✅ | `test_click_on_board` |
-| Win: 4 €, Großmeister | 🔶 | `test_win_pays_four_euro` starts one move before winning |
-| Draw: 1 € | 🔶 | `test_draw` starts one move before a draw |
-| Full game with keys | ✅ | `test_full_game_with_keys` |
-| Esc quits | ✅ | `test_quit_with_pause` |
+| Click on the board; arrow keys and Aktion | ✅ | `test_click_on_board`, `test_arrow_keys` |
+| Win: 4 €, Großmeister; draw: 1 € | 🔶 | `test_win_pays_four_euro`, `test_draw` start one move before |
+| Full game with keys; Esc quits | ✅ | `test_full_game_with_keys`, `test_quit_with_pause` |
 | Boris wins | ⬜ | Board where Boris wins next, player move elsewhere |
 
 ### 5.5 Futterchaos — `mg_ducks.gd`
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Move the target with keys, throw bread with Aktion | ✅ | `test_move_target_and_throw` |
-| Hungry duck eats → +1 | 🔶 | `test_feeding_a_hungry_duck_scores` aims at the duck by setting `target` (keys move it too, see above) |
-| Goose steals → −1 | ⬜ | Put Gustav next to the target, throw, check `score` and info text |
+| A tap on the water throws the bread there | ✅ | `test_tap_throws_there` |
+| Hungry ducks (bread in their bubble) that get a piece are full: +1 | ✅ | `test_feeding_hungry_ducks_scores` |
+| Gustav the goose gets a piece: one away | ✅ | `test_goose_takes_one_away` |
 | Time runs out: result, money 20 ct per duck, best score | 🔶 | `test_time_runs_out` sets `time_left`/`score` |
-| Own bread is restored afterwards | ✅ | `test_bread_inventory_restored` |
-| Aim with the mouse / click to throw | ⬜ | Mouse motion over the water, check `target` |
+| Own bread stays untouched | ✅ | `test_bread_inventory_untouched` |
 | Futterchaos achievement (15) | ⬜ | `m.score = 15`, let time run out |
 
 ### 5.6 Pfandjagd — `mg_bottles.gd`
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| 14 bottles spawn, free walking | ✅ | `test_collect_and_return_bottles` |
-| Walk to bottles, "Pfandflasche aufheben", return at the machine, 25 ct each | ✅ | `test_collect_and_return_bottles` |
+| 14 bottles spawn, free walking; "Pfandflasche aufheben", return at the machine, 25 ct each | ✅ | `test_collect_and_return_bottles` |
+| Most bottles stand by benches; for each one returned another appears; a ring before the machine while bottles are in the bag | ✅ | `test_bottles_by_benches_and_more_of_them` |
+| Bottles flash in the sun, to be seen from 30 m | 🔶 | film `bottles` (no effects headless) |
+| The camera stays out of the kiosk beside the machine | ✅ | `test_camera_stays_out_of_the_kiosk` |
 | Esc opens the pause menu, game keeps running | ✅ | `test_esc_pauses_instead_of_quitting` |
 | "Beenden" button; time up → result | ✅ | `test_beenden_button_and_timeout` |
 | 10+ bottles: 1 € bonus; Pfandkönig (50) | ⬜ | Return 10 in the game (`add_item("empty_bottle", 10)` + machine), check bonus; 50 via machine |
@@ -227,33 +228,32 @@ without money; "(… ist nicht da)" when the host is away).
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Aim and throw, Balu runs | ✅ | `test_throw_and_balu_runs` |
+| Held, the ring runs out; let go, the disc flies there and Balu catches it | ✅ | `test_throw_and_balu_catches` |
+| Too far away from Balu: it lands in the grass | ✅ | `test_too_far_away_from_balu` |
 | Five throws end the game, catches saved | ✅ | `test_five_throws_end_the_game` |
-| Play as Balu: Lukas throws, run to the disc, catch | 🔶 | `test_play_as_balu_and_catch` runs with `go_to(land)` (pathfinding) instead of the stick |
-| Wind in rain/storm | ⬜ | Weather STORM, check `wind.length() > 1` and landing offset |
+| Play as Balu: Lukas throws, run to the disc, catch | 🔶 | `test_play_as_balu_and_catch` runs with `go_to` instead of the stick |
 | Frisbee-Profi (5 catches) | ⬜ | As Balu, catch all five |
 
 ### 5.8 Foto für Peggy — `mg_photo.gd`
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Look around with keys, zoom buttons, shoot with Aktion, busy while shown | ✅ | `test_look_zoom_and_shoot` |
-| Three photos end the game, money ≥ 1 € | ✅ | `test_three_photos_end_the_game` |
+| Look around by dragging and keys, zoom, shoot, busy while the print is shown | ✅ | `test_look_zoom_and_shoot` |
+| Peggy whole, the landmark on it and a smile: perfect | ✅ | `test_perfect_photo` |
+| The print says what was missing; three photos end the game, money ≥ 1 € | ✅ | `test_three_photos_end_the_game` |
 | A second game with Peggy works | ✅ | `test_play_twice` (regression) |
-| Scoring: Peggy in frame, landmark, smile | ⬜ | Point the camera at Peggy and the landmark (set `yaw`/`pitch`), wait for `smile`, shoot; check `best >= 90` and Starfotograf |
-| Mouse drag to look, wheel zoom, touch drag | ⬜ | Mouse motion with right button, `InputEventScreenDrag` |
-| Polaroid image | ⬜ | Only with rendering (browser screenshot); headless uses a blank image |
+| The print's picture | ⬜ | Only with rendering: `scripts/gallery.py film photo`; headless uses a blank image |
 
 ### 5.9 Axtwerfen, Holzhacken, Stellwerk (Nordwald) — `mg_forest.gd`
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Axe throwing: crosshair wanders, Action throws, wind, five throws, 30 points to win | ✅ | `test_axe_throw_full_game` |
-| Rings score 10/8/6/4/2, a wild throw misses | ✅ | `test_axe_miss_scores_nothing` (wind set for a sure miss) |
-| Wood chopping duel: Action in the green zone splits, beat Holger, firewood into the bag | ✅ | `test_chop_duel` |
-| A miss costs a moment | ✅ | `test_chop_miss_costs_time` |
-| Switchman: flip the switch per cart, 15 right wins (Thrain's job) | ✅ | `test_switchman` |
-| Three wrong carts end the shift | ✅ | `test_switch_mistakes_end_shift` |
+| Axe throwing: the axe flies at the chalk line; thrown a little before the target swings there it sticks; five throws, faster each time, 30 points to win | ✅ | `test_axe_throw_full_game` |
+| Thrown while the target is far out: into the wall | ✅ | `test_axe_miss_scores_nothing` |
+| Wood chopping duel: as high as the log needs, beat Holger, firewood into the bag, halves pile up | ✅ | `test_chop_duel` |
+| A blow from low down sticks, the next finishes it; a tap does nothing | ✅ | `test_chop_weak_blow` |
+| Switchman: ore and gems to the furnace, rock to the dump, 15 right wins (Thrain's job) | ✅ | `test_switchman` |
+| Three wrong carts end the shift; left and right set the switch directly | ✅ | `test_switch_mistakes_end_shift` |
 | Start spots at the target, the block and the signal box; fee 1 € for axe throwing | ✅ | `test_reach_forest_games` |
 | Layout on all screens | ✅ | `layout::test_mg_axes`, `test_mg_chopping`, `test_mg_switch`; screenshots `mg_axes`, `mg_chopping`, `mg_switch` |
 
@@ -267,7 +267,7 @@ without money; "(… ist nicht da)" when the host is away).
 | Taxi only in a taxi; getting out ends the shift; fare and tip | ✅ | `test_taxi_only_in_a_taxi`, `test_taxi_ends_when_getting_out`, `test_taxi_fare_and_tip` |
 | Tow truck: start in the tow truck, hook a broken car, tow it, unhook in the yard, three cars; Kurt on the radio | 🔶 | `test_tow_three_cars` (truck placed at the car and in the yard; towing a stretch is driven) |
 | Parking practice: Friedrich puts you into the driving school car, three boxes, stars | 🔶 | `test_parking_by_talking_to_friedrich` (car placed in the boxes), `test_parking_forward_by_driving` (driven), `test_parking_rating` |
-| Petrol pump: fill up to the cent, three rounds, Toni pays; only with Toni at his station (25 m) | ✅ | `test_fuel_game_at_the_pump`, `test_fuel_points`, `test_fuel_game_needs_toni_at_the_station` |
+| Petrol pump: the petrol rises to the mark, fill up to the cent, three rounds, Toni pays; not letting go overflows; only with Toni at his station (25 m) | ✅ | `test_fuel_game_at_the_pump`, `test_fuel_overflows`, `test_fuel_points`, `test_fuel_game_needs_toni_at_the_station` |
 | The games are in the notebook | ✅ | `test_city_games_in_the_notebook` |
 | Navigation: the route along the streets (crossings, U-turn, out of a lot by its driveway) and the next turn | ✅ | `test_route_along_the_streets` |
 | Navigation arrow on the road in front of the car in driving jobs: following only the arrow (real input) reaches the fare; the panel shows metres and the next turn; it goes with the job | ✅ | `test_arrow_leads_to_the_target` (traffic moved aside) |
@@ -281,7 +281,7 @@ without money; "(… ist nicht da)" when the host is away).
 |---|---|---|
 | Driving test: Friedrich, the route checkpoint by checkpoint (along the Südring, north on the Kastanienallee's inner lane, left into the Nordstraße), the licence | 🔶 | `test_driving_test_passed` (car placed at the checkpoints) |
 | Driving test: speeding in the 30 zone is an error | ✅ | `test_driving_test_speeding_is_an_error` |
-| Car wash: pay, the belt pulls the car, press the lit step in time, a perfect wash is free | ✅ | `test_car_wash_rhythm` |
+| Car wash: every part shows what it needs (mud: foam, foam: brushes, wet: wax), twelve steps in time make it blitzblank and free; the wrong one costs time only | ✅ | `test_car_wash`, `test_car_wash_wrong_button` |
 | Delivery: in the van without an order the prompt sends you to Bodo; on foot Bodo hands out the orders ("Lieferaufträge übernehmen", toast where the van is), getting into the van starts them; three orders, warm bonus; Bodo on the radio | 🔶 | `test_delivery_three_orders` (van placed at the addresses) |
 | Kart race: grid, countdown, three laps, place | 🔶 | `test_kart_race_win` (the player's kart placed along the track); AI karts drive: `test_ai_karts_drive_the_track` |
 | Ice cream van: stop in a residential street, jingle, children come and ask, the right flavour | ✅ | `test_ice_cream_van` (van placed in the street) |
@@ -378,7 +378,7 @@ without money; "(… ist nicht da)" when the host is away).
 | Stempelpass voll (Westpark) | ⬜ | All 16 stamps: play every ride, booth and a machine once (`FairPass.STAMPS`) |
 | Highscore-König (Westpark) | ✅ | `fair_arcade::test_highscore_king_and_layout` |
 | Der verschwundene Assistent, Geisterstunde, Zauberlehrling, Teddy-Retter; hidden: Goldene Ente, Goldene Gondel, Vogelschwarm, Retro-Code, Hinterzimmer (Westpark) | ✅ | `fair_stories.gd` (one test each) |
-| Maulwurf-Jäger, Dosenkönig, Hauptgewinn (Westpark) | 🔶 | `fair_booths::test_whack_a_mole` (counter), `test_can_throw_king`, `test_lots_and_prizes` |
+| Maulwurf-Jäger, Dosenkönig, Hauptgewinn (Westpark) | 🔶 | `fair_booths::test_whack_a_mole` (counter), `test_can_king_and_miss`, `test_lots_and_prizes` |
 | Goldener Maulwurf (hidden) | ⬜ | Rare (2.5 % per mole); `WhackAMole.whack` sets `golden_mole` |
 | Spielplatz-Profi, Spielplatzbande, Bis in den Himmel; hidden: König Bruno (playground) | ✅ | `playground::test_slide_climb_jump_and_balance`, `test_the_gangs_wishes`, `test_swing_duel`, `test_brunos_chest` |
 | Möwenbucht: Leinen los!, Kapitän, Petri Heil an der Küste; hidden: Ein Paar Gummistiefel | ✅ | `coast_stories::test_achievements` |
@@ -569,10 +569,11 @@ The forest north of the park (plan and phases: `doc/nordwald.md`).
 | In the car: Aktion (E) orders, also a car's length off the post, and waits while rolling; Ansprechen (T) / touch "Aussteigen" gets out; on touch a button named after the spot ("Bestellen") left of the pedals; layout on all screens | ✅ | `test_order_from_the_car_and_get_out_apart` |
 | Family order (memory game): all right → tip; wrong → over | ✅ | `test_family_order_memory_game`, `test_family_order_wrong_answer` |
 | No order on foot, closed at night | ✅ | `test_no_order_on_foot`, `test_drive_in_closed_at_night` |
-| Drive-in cinema: ticket in the evening, park facing the screen, film raises joy | 🔶 | `test_film_in_the_evening` (car placed in the bay directly) |
-| Popcorn during the film | ✅ | `test_popcorn_during_the_film` |
+| Drive-in cinema: ticket in the evening, park facing the screen, the film from the driver's seat (every reel once), joy rises, the car is back afterwards | 🔶 | `test_film_in_the_evening` (car placed in the bay directly); screenshots `cinema_*` |
+| Popcorn during the film (a tub on the dashboard, no second one while there is some); honking is answered with horn and headlights | ✅ | `test_popcorn_during_the_film` |
+| The silent film: music in every reel, titles fit into their frame, noises within their reel | ✅ | unit `test_minigames::test_the_silent_film` |
 | No film by day; must face the screen | ✅ | `test_no_film_by_day`, `test_must_face_the_screen` |
-| Drive-ins look right (film on the screen at night) | ⬜ | Visual: `scripts/web_test.sh city_drivein city_cinema` |
+| Drive-ins look right (poster by day, film on the screen at night) | ⬜ | Visual: `scripts/web_test.sh city_drivein city_cinema`, film `cinema@t22.5` |
 
 ## 10i. Traffic — `traffic.gd`
 
@@ -672,27 +673,27 @@ Plan and phases: [kirmes.md](kirmes.md).
 | Phase 2: the Kirmes's visitors and children stay in the Westpark (20+ out in the afternoon), park people stay out | ✅ | `fair_people.gd::test_fair_people_stay_in_the_westpark` |
 | Phase 2: a hungry Kirmes visitor eats at a Kirmes stand | ✅ | `fair_people.gd::test_visitors_eat_at_the_stands` |
 | Phase 2: the organ waltz plays near the rides, softly at an oasis, not in the park | ✅ | `fair_people.gd::test_music_near_the_rides` |
-| Phase 3: Riesenrad: up to the top (rider over 18 m high), stop with the view over the park, down; paid, stamped, back on the ground, joy up | ✅ | `fair_rides.gd::test_ferris_wheel_view` |
+| Phase 3: Riesenrad: up to the top (rider over 18 m high) seen from the gondola, dragging looks about, stop with the view over the park, down; paid, stamped, back on the ground, joy up | ✅ | `fair_rides.gd::test_ferris_wheel_view` |
 | Phase 3: Karussell and Kettenkarussell: the rider goes round, the chain swing spins up | ✅ | `fair_rides.gd::test_carousel_and_chain_swing` |
 | Phase 3: Schiffschaukel swings high, then the boat swings on its own again | ✅ | `fair_rides.gd::test_swing_boat` |
-| Phase 3: Geisterbahn: the car rolls inside past five frights; the inside exists only during the ride | ✅ | `fair_rides.gd::test_ghost_train` |
+| Phase 3: Geisterbahn: the car rolls inside past five frights; looked at with open eyes they count, holding shuts the eyes; the inside exists only during the ride | ✅ | `fair_rides.gd::test_ghost_train` |
 | Phase 3: Achterbahn: up the lift hill, once round on a smooth track (no kinks), the bar follows the train, back in the station; afterwards the player stands upright at the station, the camera follows again and they can walk away | ✅ | `fair_rides.gd::test_roller_coaster` |
 | Phase 3: Autoscooter: the scooter is a `Car` driven like in the Oststadt (same controls, driving and camera) in the rink; no getting out during the round; a bump from the side counts; afterwards out of the scooter, best score kept | ✅ | `fair_rides.gd::test_bumper_cars` |
 | Phase 3: rides closed before 10:00; the stamp card in the notebook; every ride three times: Karussell-Profi | ✅ | `fair_rides.gd::test_closed_card_and_profi` |
-| Phase 4: Dosenwerfen: three balls at the pyramid; a hit at the bottom middle brings it all down (Dosenkönig, 6 + 5 tickets) | ✅ | `fair_booths.gd::test_can_throw_king` |
-| Phase 4: Entenangeln: pull when a duck is under the hook, five tries, tickets by the ducks' numbers | ✅ | `fair_booths.gd::test_duck_fishing` |
-| Phase 4: Ringwurf: fifteen bottles on a stepped table, stop the marker twice, three tickets per ring on a bottle | ✅ | `fair_booths.gd::test_ring_toss` |
+| Phase 4: Dosenwerfen: three balls at a pyramid of real tins; a hit at the bottom middle brings it all down (Dosenkönig, 6 + 5 tickets); past them all brings nothing | ✅ | `fair_booths.gd::test_can_throw`, `test_can_king_and_miss` |
+| Phase 4: Entenangeln: the hook dips where its shadow is, a duck whose ring passes there hangs on it; five tries, tickets by the ducks' numbers; beside a duck nothing | ✅ | `fair_booths.gd::test_duck_fishing`, `test_duck_fishing_misses` |
+| Phase 4: Ringwurf: held until the outline lies round a neck, the ring lands on the bottle (three tickets, five in the back row); beside it, it clinks off | ✅ | `fair_booths.gd::test_ring_toss`, `test_ring_toss_misses` |
 | Phase 4: the host steps out of the booth for the game (not between camera and targets) and back to the counter afterwards | ✅ | `fair_booths.gd::test_host_steps_aside` |
-| Phase 4: Ballon-Darts: throw when the wobbling crosshair is on a balloon | ✅ | `fair_booths.gd::test_balloon_darts` |
+| Phase 4: Ballon-Darts: the strings of balloons draw past, thrown at where a balloon will be the dart pops it | ✅ | `fair_booths.gd::test_balloon_darts` |
 | Phase 4: Hau den Maulwurf: six holes in two rows (keys 1–6 like the number pad), close camera, 30 s, counted for Maulwurf-Jäger | ✅ | `fair_booths.gd::test_whack_a_mole` |
 | Phase 4: Glücksrad: pick a colour (keys 1–4), six tickets for your colour, 25 on gold | ✅ | `fair_booths.gd::test_wheel_of_fortune` |
-| Phase 4: Hau den Lukas: strike at the top of the bar, the bell rings (12 tickets) | ✅ | `fair_booths.gd::test_high_striker` |
+| Phase 4: Hau den Lukas: let go when the mallet is right up: the bell (12 tickets); too early or held too long: less | ✅ | `fair_booths.gd::test_high_striker` |
 | Phase 4: Los-Lothar's lottery tickets (0,50 €); the prize counter trades tickets for a gem, the Bauchladen (+6 bag slots, Hauptgewinn); not enough tickets | ✅ | `fair_booths.gd::test_lots_and_prizes` |
 | Phase 4: tickets in the HUD and in the save | ✅ | `fair_booths.gd::test_tickets_saved_and_shown` |
-| Phase 5: Schlangenfraß: the snake eats a cherry and grows; into the wall it is over; the arcade stamped, best score in the high-score table | ✅ | `fair_arcade.gd::test_snake` |
-| Phase 5: Astro-Abwehr: shoot a meteor; meteors that land cost lives | ✅ | `fair_arcade.gd::test_astro` |
-| Phase 5: Ziegelbrecher: the ball breaks a brick; three balls lost, game over | ✅ | `fair_arcade.gd::test_bricks` |
-| Phase 5: the machine's screen and high-score table fit on every screen; first place on all three: Highscore-König | ✅ | `fair_arcade.gd::test_highscore_king_and_layout` |
+| Phase 5: Schlangenfraß: the title with the high-score table, the first swipe starts and steers; it eats a cherry and grows, two quick turns both count, a turn a moment late still saves it; into the hedge it is over; stamped, best score in the table | ✅ | `fair_arcade.gd::test_snake` |
+| Phase 5: Astro-Abwehr: dragging moves the cannon, holding fires; meteors that land cost lives | ✅ | `fair_arcade.gd::test_astro` |
+| Phase 5: Ziegelbrecher: the paddle follows the finger, a tap plays the ball, it breaks a brick; three balls lost, game over | ✅ | `fair_arcade.gd::test_bricks` |
+| Phase 5: the machine's screen fits on every screen; first place on all three: Highscore-König | ✅ | `fair_arcade.gd::test_highscore_king_and_layout` |
 | Phase 6: Madame Esmeralda reads one hint a day (1 €) about a secret not found yet; the second time she is tired | ✅ | `fair_stories.gd::test_fortune_teller` |
 | Phase 6: Zambini's four tricks (binary cards, 1089, always four, guess the number); the first time each gives tickets; all four: Zauberlehrling | ✅ | `fair_stories.gd::test_magician_tricks` |
 | Phase 6: Der verschwundene Assistent: Zambini's story → Esmeralda's clue → Hoppel in the ghost train → Gustav → the carrot trail → Hoppel at the rose arbour → back to Zambini (30 tickets, achievement) | ✅ | `fair_stories.gd::test_lost_assistant` |
@@ -703,7 +704,7 @@ Plan and phases: [kirmes.md](kirmes.md).
 | Phase 6: ten times on the bench under the rose arbour: a flock of birds | ✅ | `fair_stories.gd::test_rose_arbour_birds` |
 | Phase 6: Los-Lothar's third conversation has a secret | ✅ | `fair_stories.gd::test_lothar_third_line` |
 | Phase 6: the retro code at a machine (W W S S A D A D) shows a bonus picture; the arcade's back room opens for the Highscore-König | ✅ | `fair_stories.gd::test_retro_code_and_back_room` |
-| Phase 6: Der müde Budenbesitzer: Manni naps (15–18 h, once a day), the player serves eight customers with keys 1–4 or buttons | ✅ | `fair_stories.gd::test_almond_shift` |
+| Phase 6: Der müde Budenbesitzer: Manni naps (15–18 h, once a day), eight customers in a line, each with a wish in a bubble: bag, cinnamon, hand over (keys 1–3, E); an empty hand serves nobody, changing one's mind works | ✅ | `fair_stories.gd::test_almond_shift` |
 | Phase 6: Hunger-Lieferung: hot dog and fries to go from the city park for Muskel-Max, paid more while still warm | ✅ | `fair_stories.gd::test_hunger_delivery` |
 | Looks of Gisbert at night | ⬜ | Visual: `scripts/web_test.sh fair_ghost` |
 | Looks of the machines | ⬜ | Visual: `scripts/web_test.sh arcade_snake arcade_astro arcade_bricks arcade_touch fair_arcade_hall` |
@@ -723,9 +724,9 @@ Plan and phases: [kirmes.md](kirmes.md).
 | Robin, Finja and Mika play there and use several kinds of equipment; they stay at the playground | ✅ | `test_kids_play_on_the_devices` |
 | The gang's wishes: apple, unicorn, toy car, each with a hint where to find it; quest rings; then the hint about the sandbox treasure; Spielplatzbande | ✅ | `test_the_gangs_wishes` |
 | Unicorn at the prize counter (12 tickets); Kindermenü at the drive-in gives a toy car | ✅ | `test_unicorn_and_toy_car_can_be_had` |
-| Schaukel-Duell: pushing at the turning point swings to 100 % and beats Finja; pushing in the middle brakes | ✅ | `test_swing_duel`, `test_swing_duel_wrong_timing_brakes` |
-| Trampolin mit Robin: push off on landing, somersaults, beat Robin | ✅ | `test_trampoline_game` |
-| Schatzsuche mit Mika: dig where you stand, "Heiß" next to a find, the rusty key once | ✅ | `test_sand_dig_finds_the_key` |
+| Schaukel-Duell: legs out on the way forward, in on the way back gets to the cloud before Finja; held out all the time gains nothing | ✅ | `test_swing_duel`, `test_swing_duel_without_rhythm` |
+| Trampolin mit Robin: pushing off while the mat is down goes higher, held in the air it turns a somersault, beat Robin; upside down onto the mat: no points | ✅ | `test_trampoline_game`, `test_trampoline_flop` |
+| Schatzsuche mit Mika: a ring where one would dig, "Heiß" next to a find, the rusty key once; Mika stays and watches | ✅ | `test_sand_dig_finds_the_key` |
 | Bruno's chest: Bruno knows the key, the chest opens with it (15 €, the crown), the crown back to Bruno, König Bruno | ✅ | `test_brunos_chest` |
 | Looks: overview, entrance, every device up close | ⬜ | Visual: `scripts/web_test.sh pg_top pg_overview pg_entrance pg_swings pg_nest pg_seesaw_carousel pg_sandbox pg_tower pg_net_springs pg_trampoline_beam`; draw calls: `perf_playground` |
 
@@ -794,17 +795,17 @@ Plan and phases: [kirmes.md](kirmes.md).
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Tjost (Jolanda, 2 €): three runs on Blitz against Kunibert on Donner; Kunibert's shield big at the side (zones 3/2/1), the lance points at the crosshair; striking with the crosshair in the middle scores 3, the hit and both scores shown big; a win counts; off the horse, lances gone, Blitz back in the paddock after | ✅ | `test_joust`; screenshots `burg_joust`, `burg_joust_hit` |
-| Ringstechen (Till, 1 €): a thrust far from the rings costs nothing; the ring ahead glows green with „JETZT!“ while a thrust reaches it; pressing then spears it onto the lance; all five, Ringmeister | ✅ | `test_ring_tilting`; screenshots `burg_rings`, `burg_rings_now` |
-| Ringstechen misses: a thrust next to a ring knocks it („Zu früh!“), a ring ridden past is missed | ✅ | `test_ring_tilting_misses` |
-| Bogenschießen (Adelheid, 1 €): the crosshair stays in front of the leaning target and passes the middle every few seconds; the camera follows the (thick, slower) arrow; three bullseyes, Ins Schwarze | ✅ | `test_archery`; screenshots `burg_archery`, `burg_archery_arrow` |
-| Tauziehen (Kunibert): pulling on every beat wins | ✅ | `test_tug_of_war` |
+| Tjost (Jolanda, 2 €): three runs on Blitz against Kunibert; the lance held on the middle of his shield scores 3; a win counts; the riders are themselves again, Blitz back in the paddock after | ✅ | `test_joust` |
+| Ringstechen (Till, 1 €): lifting the lance to each ring's height spears all five, they stay on the lance; Ringmeister | ✅ | `test_ring_tilting` |
+| Ringstechen misses: the lance left hanging misses every ring, Till says why, the hint comes back | ✅ | `test_ring_tilting_misses` |
+| Bogenschießen (Adelheid, 1 €): holding draws and steadies, dragging aims, the wind is allowed for: bullseyes, Ins Schwarze; a tap wastes no arrow; held too long the arm shakes | ✅ | `test_archery` |
+| Tauziehen (Kunibert): pulling with the drum wins, beside the beat one slips and loses | ✅ | `test_tug_of_war`, `test_tug_beside_the_beat` |
 | Wette (Gernot): 2 € on Till, three times back if he wins the fight | ✅ | `test_sword_fight_bet` |
 | Würfelspiel (Fritz, 1 €): keep, roll again, the sums decide the pay | ✅ | `test_dice` |
 | Kristallkugel (Morwen, 1 €): repeated rows grow, a wrong colour ends it, the best row is kept | ✅ | `test_crystal_ball` |
-| Aussichtsturm (Ottilie, 0,50 €): up, once round, down, Turmblick | ✅ | `test_tower` |
-| The joust show on the hour (11–18): Kunibert and Adelheid ride three runs, no Tjost for the player meanwhile, horses back after | ✅ | `test_joust_show` |
-| Looks of every game | ⬜ | Visual: `scripts/web_test.sh scenario:burg_games` (one test per call: `scenario:burg_games:test_dice`) |
+| Aussichtsturm (Ottilie, 0,50 €): up, past the sights with their names, dragging looks about; Turmblick | ✅ | `test_tower` |
+| The joust show on the hour (11–18): Kunibert and Adelheid ride three runs, no Tjost, Tauziehen or Bogenschießen for the player meanwhile ("… reitet gerade"), horses back after | ✅ | `test_joust_show` |
+| Looks of every game | ⬜ | Visual: `scripts/gallery.py film burg_rings` (any id); browser: `scripts/web_test.sh scenario:burg_games:test_dice` |
 
 ## 10t. The Ritterburg's stories and quests — `burg_stories.gd` (doc/burg.md, phase 4)
 
@@ -841,7 +842,7 @@ Plan and phases: [kirmes.md](kirmes.md).
 | Feature | Status | Test / how to test |
 |---|---|---|
 | The coast's vendors and hosts are at their posts in their working hours | ✅ | `test_people_at_their_posts`; screenshot `coast_stands` |
-| Fishing on the pier: "Angeln", too early costs the try, the bite shown by the prompt, "Aktion" catches from the pier's table (no trout), counted | ✅ | `test_fishing_on_the_pier`; screenshot `coast_fishing_pier` |
+| Fishing on the pier: "Angeln", the float lies on the water, too early costs the try, a bite pulls the float under (the prompt does not call it out), "Aktion" catches from the pier's table (no trout), counted | ✅ | `test_fishing_on_the_pier`; screenshot `coast_fishing_pier` |
 | The surf rod brings bites sooner | ✅ | `test_surf_rod_bites_sooner` |
 | Fishing from a rowing boat lying still: needs a rod, "Angeln" while sitting, a fish of the deep bay, still in the boat | ✅ | `test_fishing_from_a_rowboat`; screenshot `coast_fishing_boat` |
 | Shells along the water's edge: "Muscheln sammeln", two shells, the spot regrows; amber now and then | ✅ | `test_shells_and_amber` |
@@ -855,16 +856,16 @@ Plan and phases: [kirmes.md](kirmes.md).
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Tretbootrennen: started at the boat rental, in a pedal boat, countdown 3-2-1-LOS; steered towards the light pillar round buoys 1, 2, 3 (the next one green, the pillar moves on) and through the finish; the other boats race too; the result names the place; an achievement unlocked meanwhile ("Leinen los!") shows only after the race | ✅ | `test_boat_race` (steers with real input towards the pillar) |
+| Tretbootrennen: started at the boat rental, in a pedal boat, only stick and pedals on the screen, countdown (pedalling meanwhile does nothing); steered towards the light pillar round buoys 1, 2, 3 (the next one blinks) and through the finish; the other boats race too; the result names the place; an achievement unlocked meanwhile shows only after the race | ✅ | `test_boat_race` (steers with real input towards the pillar) |
 | A buoy out of turn counts nothing; the arrow at the bottom points back to the next buoy with its distance | ✅ | `test_boat_race_buoys_in_turn`; screenshot `coast_race_buoys` |
-| Steine flitschen: the angle gauge, "JETZT!" while the needle is in the green, thrown then: five skips or more, each counted big; thrown with the needle in the red: "Plopp! Zu steil"; three stones, the best counts | ✅ | `test_stone_skipping`; screenshots `coast_skipping_now` (the decision moment), `coast_skipping_hops` |
+| Steine flitschen: held, one ring close by, then more and further out; let go, it skips as often as there were rings; at once: "Plopp!"; a mere tap throws nothing; three stones, the best counts | ✅ | `test_stone_skipping`; screenshot `coast_skipping_rings` |
 | Leuchtturm with Hinnerk: up on the gallery (outside the lantern), once round, counted | ✅ | `test_lighthouse`; screenshot `coast_lighthouse_view` |
-| Münzfernrohr: a narrow round view first towards the seals, "Rechts" turns it, "Fertig" brings the view back | ✅ | `test_telescope`; screenshot `coast_telescope` |
-| Sandburg bauen: "JETZT!" with the ring green, a storey per drop on the cue; beside the castle the top crumbles, far beside it nothing; the tide ends it, the storeys counted | ✅ | `test_sandcastle`; screenshot `coast_sandcastle_now` |
-| Beachvolleyball: the landing ring, "JETZT!" with the ball green, bumped back; too early and not at all are points for Piet; played to five | ✅ | `test_volleyball`; screenshots `coast_volleyball_now`, `coast_volleyball_point` |
-| Möwenalarm: the red ring over the roll a gull dives at, its button shoos it, a button where none comes costs nothing, an unguarded gull steals its roll; the result counts the rolls | ✅ | `test_gull_alarm`; screenshot `coast_gulls_now` |
-| Angelwettbewerb: needs a rod; on the pier head the catches and Gesche's counted, the time runs out | ✅ | `test_fishing_contest`; screenshot `coast_contest` |
-| Phone screenshots of the decision moments looked at with the minigame-design skill's four questions | ⬜ | `scripts/web_test.sh scenario:coast_games:<test>` |
+| Münzfernrohr: a narrow round view, dragging turns it, five sights are found and named, "Fertig" brings the view back | ✅ | `test_telescope`; screenshot `coast_telescope` |
+| Sandburg bauen: the bucket comes down where it is and the storey stays there; over the edge it takes the top along, far beside it nothing breaks; the tide reaches the castle and ends it | ✅ | `test_sandcastle`; screenshot `coast_sandcastle_tower` |
+| Beachvolleyball: the player runs to the landing ring; played at the arms the ball goes back cleanly; too early costs a moment, not the point; not at all is Piet's; played to five | ✅ | `test_volleyball`; screenshot `coast_volleyball_point` |
+| Möwenalarm: a tap on a gull near its roll scares it off, far away the towel only waves; an unguarded gull carries the roll away; the rolls left count; Uwe's goods are back afterwards | ✅ | `test_gull_alarm`; screenshot `coast_gulls_near` |
+| Angelwettbewerb: needs a rod; on the pier head the catches (no boots) and Gesche's counted, she fishes beside the player, the time runs out | ✅ | `test_fishing_contest`; screenshot `coast_contest` |
+| Looks of every game | ⬜ | Visual: `scripts/gallery.py film coast_gulls` (any id); browser: `scripts/web_test.sh scenario:coast_games:<test>` |
 
 ## 10x. Möwenbucht: quests and stories — `coast_stories.gd` (doc/moewenbucht.md, phase 4)
 
@@ -950,6 +951,7 @@ rendering).
 | Title and starter choice | ✅ | `test_title_and_starter` |
 | All eight minigames: panel, buttons, game objects visible | ✅ | `test_mg_*` |
 | Achievement during a minigame sits below the minigame panel | ✅ | `test_achievement_during_minigame` |
+| While a game has the camera, passers-by have no speech bubbles (they would stand before the lens) | ✅ | `test_no_chatter_before_the_lens` |
 | Portrait phone (web) | ⬜ | Not supported by the layout (Android is landscape only); add a portrait screen to `SCREENS` if needed |
 
 ## Bugs found by the scenario tests

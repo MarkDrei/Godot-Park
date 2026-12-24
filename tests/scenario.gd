@@ -138,6 +138,7 @@ func reset(who := "jens", hour := 11.0) -> void:
 	if is_instance_valid(UI._achievement):
 		UI._achievement.queue_free()
 	UI._achievement = null
+	Voice.stop()      # nobody of the last test is still talking
 	game.title_mode = false
 	Controls.set_touch_mode(false)
 	_release_all()
@@ -542,6 +543,44 @@ func play_until_done(m: Minigame, step: Callable, timeout: float) -> Dictionary:
 	return result
 
 
+## Plays a minigame as a person would (GamePlayers: what to do follows from what is on the screen), with the main
+## button and a dragging finger, until it ends or `until` holds. False if that takes longer than `timeout`. What the
+## game ended with is in `result`.
+func play_game(m: Minigame, timeout := 120.0, until := Callable()) -> bool:
+	result = {}
+	var keep := func(r: Dictionary) -> void: result = r
+	m.finished.connect(keep)
+	var down := false
+	var t := 0.0
+	var over := func() -> bool: return not m.active or (until.is_valid() and bool(until.call()))
+	while t < timeout and not over.call():
+		GamePlayers.others(m, get_process_delta_time())
+		var want := m.active and GamePlayers.wants(m)
+		if want != down:
+			down = want
+			_action("interact", down)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if down:
+		_action("interact", false)
+	m.finished.disconnect(keep)
+	return over.call()
+
+
+## The result of the last game played to its end by play_game ({} while it is running).
+var result := {}
+
+
+## Drags a finger over the view by `by` canvas pixels in `steps` frames.
+func drag(by: Vector2, steps := 10, from := Vector2(420, 380)) -> void:
+	for i in steps:
+		var ev := InputEventScreenDrag.new()
+		ev.position = get_tree().root.get_final_transform() * (from + by * float(i) / steps)
+		ev.relative = by / steps
+		Input.parse_input_event(ev)
+		await frames(1)
+
+
 ## The world position of a minigame's start spot (FunctionSpot, INF if the game has none).
 func minigame_spot(id: String) -> Vector3:
 	var s := world.get_node_or_null("MinigameSpot_" + id) as Node3D
@@ -665,13 +704,16 @@ func click_at(p: Vector2) -> void:
 		await frames(2)
 
 
-## Clicks a visible button by its text (emits "pressed", like a mouse click).
+## Clicks a visible button by its text (emits its signals like a mouse click).
 func click_button(text: String) -> bool:
 	var b := find_button(text)
-	if b == null:
+	if b == null or b.disabled:
 		return false
+	b.button_down.emit()
 	b.pressed.emit()
 	await frames(2)
+	if is_instance_valid(b):
+		b.button_up.emit()
 	return true
 
 

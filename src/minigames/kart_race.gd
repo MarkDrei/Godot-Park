@@ -19,6 +19,7 @@ var best_lap := INF
 var tops := {}                      # AI kart -> top speed
 var track_len := 0.0
 var _pts: Array = []
+var _last_place := 0
 
 
 func _init() -> void:
@@ -26,6 +27,7 @@ func _init() -> void:
 	title = "Kartrennen"
 	host_id = ""
 	cost = PRICE
+	slim = true
 
 
 func describe() -> String:
@@ -62,13 +64,18 @@ func begin() -> void:
 	for i in range(1, 4):
 		tops[karts[i]] = [12.2, 11.4, 10.6][i - 1]
 		karts[i].activate()
+		var d := GameExtra.new(GameExtra.somebody(rng))
+		scene.add_child(d)
+		d.kart = karts[i]
+		d.helmet([Color("2e86de"), Color("f2c230"), Color("27ae60")][i - 1])
 	arrived_karts.clear()
-	countdown = 3.0
+	countdown = 3.4
+	_last_place = 0
 	race_time = 0.0
 	best_lap = INF
 	for k in karts:
 		k.max_speed_factor = 0.0
-	set_info("Drei Runden! Gas: W / „Gas“, lenken mit A/D oder dem Joystick.")
+	show_job(0, LAPS, "Drei Runden!")
 
 
 ## Arc length position of p along the closed track centre line.
@@ -105,9 +112,11 @@ func job_tick(delta: float) -> void:
 	if countdown > 0.0:
 		var before := ceili(countdown)
 		countdown -= delta
-		set_score("%d …" % maxi(1, ceili(countdown)) if countdown > 0.0 else "Los!")
 		if ceili(countdown) != before:
 			Sound.play("beep" if countdown > 0.0 else "whistle")
+			set_cue(str(ceili(countdown)) if countdown > 0.0 else "Los!", UiTheme.GOLD, 0.5, 0.24)
+			if countdown <= 0.0:
+				later(0.9, func() -> void: set_cue(""))
 		if countdown <= 0.0:
 			for k in karts:
 				k.max_speed_factor = 1.0
@@ -119,7 +128,12 @@ func job_tick(delta: float) -> void:
 	for i in range(1, karts.size()):
 		_ai(karts[i], delta)
 	var me := karts[0]
-	set_score("Runde %d/%d · Platz %d · %.1f s" % [mini(laps[me] + 1, LAPS), LAPS, place_of(me), race_time])
+	var place := place_of(me)
+	show_job(laps[me], LAPS, "Platz %d" % place)
+	if _last_place > 0 and place < _last_place and race_time > 2.0:
+		pop("Platz %d" % place, me.global_position + Vector3(0, 1.9, 0), UiTheme.GOLD, 46)
+		Sound.play("coin", null, -8.0)
+	_last_place = place
 	if laps[me] >= LAPS:
 		_finish()
 

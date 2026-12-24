@@ -1,22 +1,24 @@
 class_name CanThrow
-extends BoothGame
-## Dosenwerfen with Dosen-Doris: three balls at a pyramid of six cans. A marker wanders over
-## the pyramid; throw when it is where you want to hit. A hit at the bottom middle can brings
-## the whole pyramid down (Dosenkönig).
+extends AimBooth
+## Dosenwerfen with Dosen-Doris: three balls at a pyramid of six tin cans, which really topple, roll and clatter down
+## (rigid bodies). A ball well placed at the foot of the pyramid brings all of them down at once (Dosenkönig).
 
-const CAN_R := 0.13
-const CAN_H := 0.32
-var cans: Array[MeshInstance3D] = []
-var _down: Array[bool] = []
-var _fall: Array[float] = []
-var _marker: MeshInstance3D
-var _ball: MeshInstance3D
-var balls := 3
+const CAN_R := 0.135
+const CAN_H := 0.33
+const TABLE := 1.12               # the table's height
+const BALL_R := 0.095
+const FLIGHT := 0.22
+const WATCH := 1.7                # seconds the cans may tumble before they are counted
+
+var cans: Array[RigidBody3D] = []
+var balls: int:
+	get: return tries
 var knocked := 0
-var _t := 0.0
-var _flying := 0.0
-var _hit := Vector2.ZERO          # where the ball goes (x, y on the pyramid's plane)
-var _speed := 1.0
+var _ball: RigidBody3D
+var _seen := 0.0
+var _down: Array[bool] = []
+var _clink := 0.0
+var _pips: Array[int] = []
 
 
 func _init() -> void:
@@ -34,136 +36,197 @@ func goal_done() -> bool:
 	return GameState.stat("cans_best") >= 6
 
 
+func camera() -> Array:
+	return [lp(0, 1.86, 2.3), lp(0, 1.52, -0.5), 44.0]
+
+
 func booth_begin() -> void:
 	cans.clear()
 	_down.clear()
-	_fall.clear()
-	var kit := MeshKit.new()
-	kit.box(Vector3(0, 0.55, 0), Vector3(1.2, 1.1, 0.5), Color("8a5a34"), Color("b98a57"))
-	add_prop(kit.commit(), lp(0, 0.1, -0.4))
-	for i in 6:
-		var c := add_prop(_can_mesh(i), Vector3.ZERO)
-		cans.append(c)
-		_down.append(false)
-		_fall.append(0.0)
-		_place_can(i)
-	var mk := MeshKit.new()
-	mk.use("unshaded")
-	mk.torus(Vector3.ZERO, 0.07, 0.015, 12, 4, Color("ff3030"))
-	_marker = add_prop(mk.commit(), Vector3.ZERO)
-	_marker.rotate_object_local(Vector3.RIGHT, PI / 2)
-	_ball = add_prop(PropModels.ball(Color("f1eee6"), 0.07), Vector3.ZERO)
-	_ball.visible = false
-	balls = 3
+	_ball = null
 	knocked = 0
-	_speed = 1.0
-	_t = 0.0
-	_flying = 0.0
-	set_score("Bälle: 3 · Dosen: 0")
-	set_info("Wirf, wenn der rote Kreis auf der Pyramide liegt! (Leertaste, Klick oder „Werfen“)")
-	add_button("Werfen", _throw, 160)
+	_pips.assign([0, 0, 0])
+	plane = -0.4
+	middle = Vector2(0, TABLE + CAN_H * 1.1)
+	var kit := MeshKit.new()
+	kit.use("boards")
+	# A narrow stand: what is pushed a hand's breadth falls off it.
+	kit.box(Vector3(0, TABLE * 0.5 - 0.03, 0), Vector3(0.74, TABLE - 0.06, 0.3), Color("a06a3c"))
+	kit.box(Vector3(0, TABLE - 0.035, 0), Vector3(0.9, 0.06, 0.37), Color("8a5630"))
+	kit.use("canvas")
+	kit.box(Vector3(0, TABLE - 0.004, 0), Vector3(0.91, 0.014, 0.38), Color("f3e6c4"))
+	add_prop(kit.commit(), lp(0, 0, plane))
+	_wall(Vector3(0.9, 0.1, 0.37), lp(0, TABLE - 0.046, plane))        # the stand
+	_wall(Vector3(0.74, TABLE - 0.1, 0.3), lp(0, TABLE * 0.5 - 0.05, plane))
+	_wall(Vector3(5.0, 0.2, 5.0), lp(0, 0.0, 0.0))                     # the floor
+	_wall(Vector3(5.0, 3.0, 0.2), lp(0, 1.5, -1.5))                    # the back wall
+	_wall(Vector3(0.2, 3.0, 3.0), lp(-2.3, 1.5, 0))
+	_wall(Vector3(0.2, 3.0, 3.0), lp(2.3, 1.5, 0))
+	for i in 6:
+		var b := RigidBody3D.new()
+		b.mass = 0.16
+		b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+		b.freeze = true
+		b.contact_monitor = true
+		b.max_contacts_reported = 3
+		var pm := PhysicsMaterial.new()
+		pm.friction = 0.25
+		pm.bounce = 0.22
+		b.physics_material_override = pm
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = CAN_R
+		cyl.height = CAN_H
+		cs.shape = cyl
+		b.add_child(cs)
+		var mi := MeshInstance3D.new()
+		mi.mesh = _can_mesh(i)
+		b.add_child(mi)
+		scene.add_child(b)
+		var q := can_xy(i)
+		b.global_transform = Transform3D(basis() * Basis(Vector3.UP, i * 1.1), lp(q.x, q.y, plane))
+		b.body_entered.connect(func(_other: Node) -> void: _rattle(b))
+		cans.append(b)
+		_down.append(false)
+	aim_begin(PropModels.ball(Color("f6f1e2"), BALL_R), Transform3D(Basis(), Vector3(-0.012, 0.075, -0.02)), 3, 0.105)
 	host_say("Ziel auf die untere Mitte!")
+	set_pips(_pips)
+	show_tickets()
 
 
+func _wall(size: Vector3, at: Vector3) -> void:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	b.add_child(cs)
+	scene.add_child(b)
+	b.global_transform = Transform3D(basis(), at)
+
+
+## A tin can (origin: its middle): ribbed steel, a paper label with a star.
 func _can_mesh(i: int) -> Mesh:
 	var kit := MeshKit.new()
-	kit.cylinder(Vector3(0, -CAN_H * 0.5, 0), CAN_H, CAN_R, CAN_R, 10, [Color("e8442e"), Color("c8ccd0"), Color("2e86de")][i % 3], true, Color("d8dcdf"))
-	kit.cylinder(Vector3(0, -0.04, 0), 0.08, CAN_R + 0.005, CAN_R + 0.005, 10, Color("f1eee6"), false)
+	kit.smooth = true
+	var h := CAN_H * 0.5
+	kit.use("lacquer", 0.2)
+	var steel := Color("d4d9de")
+	kit.lathe(PackedVector2Array([Vector2(0.0, -h), Vector2(CAN_R - 0.006, -h), Vector2(CAN_R, -h + 0.008), Vector2(CAN_R, -h + 0.022), Vector2(CAN_R - 0.007, -h + 0.03),
+		Vector2(CAN_R - 0.007, h - 0.03), Vector2(CAN_R, h - 0.022), Vector2(CAN_R, h - 0.008), Vector2(CAN_R - 0.006, h), Vector2(CAN_R - 0.02, h - 0.008), Vector2(0.0, h - 0.008)]), 28, steel)
+	kit.use("nosnow")
+	var col: Color = [Color("e8442e"), Color("2e86de"), Color("f2b530")][i % 3]
+	kit.cylinder(Vector3(0, -h + 0.04, 0), CAN_H - 0.08, CAN_R - 0.003, CAN_R - 0.003, 28, col, false)
+	for y: float in [-h + 0.05, h - 0.06]:
+		kit.cylinder(Vector3(0, y, 0), 0.012, CAN_R - 0.001, CAN_R - 0.001, 28, Color("fff6dc"), false)
+	for k in 4:
+		var a := TAU * k / 4
+		var n := Vector3(sin(a), 0, cos(a))
+		var u := Vector3(cos(a), 0, -sin(a))
+		for p in 5:
+			var b0 := TAU * p / 5
+			var tip := n * (CAN_R + 0.002) + (u * sin(b0) + Vector3.UP * cos(b0)) * 0.062
+			var l := n * (CAN_R + 0.003) + (u * sin(b0 - 0.63) + Vector3.UP * cos(b0 - 0.63)) * 0.026
+			var r := n * (CAN_R + 0.003) + (u * sin(b0 + 0.63) + Vector3.UP * cos(b0 + 0.63)) * 0.026
+			kit.tri(n * (CAN_R + 0.004), r, tip, Color("fff6dc"))
+			kit.tri(n * (CAN_R + 0.004), tip, l, Color("fff6dc"))
 	return kit.commit()
 
 
-func _can_xy(i: int) -> Vector2:
+## Where can i stands (x, y of its middle in the booth): three, two, one.
+func can_xy(i: int) -> Vector2:
 	var row := 0 if i < 3 else (1 if i < 5 else 2)
 	var k: int = i - [0, 3, 5][row]
-	var w := CAN_R * 2.15
-	return Vector2((k - (2 - row) * 0.5) * w, 1.2 + CAN_H * 0.5 + row * CAN_H)
+	return Vector2((k - (2 - row) * 0.5) * CAN_R * 2.13, TABLE + 0.004 + CAN_H * (0.5 + row))
 
 
-func _place_can(i: int) -> void:
-	var q := _can_xy(i)
-	var p := lp(q.x, q.y, -0.4)
-	var tilt := _fall[i]
-	cans[i].transform = Transform3D(basis() * Basis(Vector3.RIGHT, -tilt * 1.4), p + Vector3(0, -tilt * 0.4, 0) - fwd() * tilt * 0.35)
+func throw_at(to: Vector2, from: Vector3) -> void:
+	for c in cans:
+		c.freeze = false
+	_ball = RigidBody3D.new()
+	_ball.mass = 1.1      # (continuous_cd would swallow its momentum)
+	var cs := CollisionShape3D.new()
+	var s := SphereShape3D.new()
+	s.radius = BALL_R
+	cs.shape = s
+	_ball.add_child(cs)
+	var mi := MeshInstance3D.new()
+	mi.mesh = PropModels.ball(Color("f6f1e2"), BALL_R)
+	_ball.add_child(mi)
+	scene.add_child(_ball)
+	_ball.global_position = from
+	var goal := lp(to.x, to.y, plane)
+	_ball.linear_velocity = (goal - from) / FLIGHT + Vector3(0, 0.5 * 9.8 * FLIGHT, 0)
+	scene.add_child(GameFx.Trail.new(_ball, Color(1, 1, 1, 0.45), 0.1, 0.12))
+	Sound.play("whoosh", null, -6.0, 1.2)
+	_seen = 0.0
 
 
-func _process(delta: float) -> void:
-	if not active:
+## Tin on tin, on wood.
+func _rattle(c: RigidBody3D) -> void:
+	if _clink > 0.0 or not active or c.linear_velocity.length() < 0.7:
 		return
-	_t += delta * _speed * pace
-	# The marker wanders over the pyramid (and a bit beyond).
-	var m := Vector2(sin(_t * 1.7) * 0.42, 1.2 + CAN_H * 1.5 + sin(_t * 2.3 + 0.7) * 0.42)
-	if _flying <= 0.0:
-		_marker.global_position = lp(m.x, m.y, -0.2)
-	for i in 6:
-		if _down[i] and _fall[i] < 1.0:
-			_fall[i] = minf(1.0, _fall[i] + delta * 3.0)
-			_place_can(i)
-	if _flying > 0.0:
-		_flying -= delta
-		var k := 1.0 - _flying / 0.45
-		var from := actor.global_position + Vector3.UP * 1.5
-		var to := lp(_hit.x, _hit.y, -0.4)
-		_ball.global_position = from.lerp(to, k) + Vector3.UP * sin(k * PI) * 0.3
-		if _flying <= 0.0:
-			_impact()
+	_clink = 0.045
+	Sound.play("tin_one", c.global_position, clampf(-16.0 + c.linear_velocity.length() * 4.0, -16.0, 0.0), rng.randf_range(0.85, 1.25))
 
 
-func _throw() -> void:
-	if _flying > 0.0 or balls <= 0 or not active:
+func booth_tick(delta: float) -> void:
+	_clink -= delta
+	if not throwing:
 		return
-	var m := _marker.global_position
-	var c := lp(0, 0, -0.2)
-	var rel := m - c
-	_hit = Vector2(rel.dot(right()), m.y - world.map.height_at(c.x, c.z))
-	balls -= 1
-	_flying = 0.45
-	_ball.visible = true
-	actor.play_anim("throw", 0.6)
-	Sound.play("click", actor.global_position, -6.0)
+	_seen += delta
+	if _seen > FLIGHT * 0.8 and _seen - delta <= FLIGHT * 0.8 and is_instance_valid(_ball) and cans.any(func(c: RigidBody3D) -> bool: return c.global_position.distance_to(_ball.global_position) < 0.5 and not _down[cans.find(c)]):
+		later(FLIGHT * 0.25, func() -> void:
+			Sound.play("tin", lp(0, 1.4, plane), 3.0)
+			kick(0.08))
+	if _seen > WATCH:
+		_count()
 
 
-func _impact() -> void:
-	_ball.visible = false
+## A can is down if it lies or has fallen from the table.
+func fallen(c: RigidBody3D) -> bool:
+	return c.global_basis.y.dot(Vector3.UP) < 0.75 or local(c.global_position).y < TABLE + CAN_H * 0.35
+
+
+func _count() -> void:
+	throwing = false      # counted once
 	var before := knocked
-	var hits: Array[int] = []
-	for i in 6:
-		if not _down[i] and _can_xy(i).distance_to(_hit) < CAN_R * 1.5:
-			hits.append(i)
-	# The bottom middle can carries the pyramid: hit it squarely and everything falls.
-	var king := 1 in hits and _can_xy(1).distance_to(_hit) < CAN_R * 0.9 and knocked == 0
-	if king:
-		hits.assign([0, 1, 2, 3, 4, 5])
-	for i in hits:
-		_down[i] = true
-	# Cans on top of a fallen one fall too.
-	var changed := true
-	while changed:
-		changed = false
-		for i in [3, 4, 5]:
-			if _down[i]:
-				continue
-			var below: Array = [[0, 1], [1, 2], [3, 4]][i - 3]
-			if _down[below[0]] or _down[below[1]]:
-				_down[i] = true
-				changed = true
+	for i in cans.size():
+		if not _down[i] and fallen(cans[i]):
+			_down[i] = true
 	knocked = _down.count(true)
-	if knocked > before:
-		Sound.play("hit", lp(0, 1.4, -0.4), 0.0)
-	set_score("Bälle: %d · Dosen: %d" % [balls, knocked])
+	for i in cans.size():       # what still stands stands firm
+		if not _down[i]:
+			cans[i].linear_velocity = Vector3.ZERO
+			cans[i].angular_velocity = Vector3.ZERO
+			cans[i].freeze = true
+	if is_instance_valid(_ball):
+		_ball.queue_free()
+	var fell := knocked - before
+	var king := knocked == 6 and tries == 2
+	_pips[2 - tries] = GameHud.Pips.PERFECT if king else (GameHud.Pips.HIT if fell > 0 else GameHud.Pips.MISS)
+	set_pips(_pips)
+	var at := lp(0, TABLE + CAN_H * 2.2, plane)
 	if king:
+		win_tickets(11, at, true)
 		GameState.set_stat("can_king", 1)
+		GameFx.burst(world, "confetti", at + fwd() * 0.4, Vector3.UP, 1.2)
+		Sound.play("success", null, -2.0)
 		host_say("Alle auf einmal! Du bist der Dosenkönig!")
-	elif knocked > before:
-		host_say(["Treffer!", "Gut geworfen!", "Weiter so!"][randi() % 3], 2.0)
+		crowd(true, lp(0, 0, 4), 12.0)
+	elif fell > 0:
+		win_tickets(fell, at)
+		host_say(["Treffer!", "Gut geworfen!", "Weiter so!"][rng.randi() % 3], 2.0)
 	else:
-		host_say(["Daneben! Nochmal!", "Knapp vorbei.", "Die Dosen lachen dich aus."][randi() % 3], 2.0)
-	_speed += 0.25
-	if knocked == 6 or balls == 0:
-		tickets = knocked + (5 if king else 0)
+		host_say(["Daneben! Nochmal!", "Knapp vorbei.", "Die Dosen lachen dich aus."][rng.randi() % 3], 2.0)
+	if knocked == 6 or tries == 0:
+		tries = 0      # nothing left to throw at
 		GameState.set_stat_max("cans_best", knocked)
 		finish_round("Alle sechs Dosen auf einmal – Dosenkönig!" if king else ("Alle sechs Dosen sind gefallen!" if knocked == 6 else "%d von 6 Dosen gefallen." % knocked), knocked >= 4)
+	else:
+		next_throw()
 
 
-func game_input(event: InputEvent) -> void:
-	if primary_pressed(event) or clicked(event):
-		_throw()
+func booth_end() -> void:
+	super()
+	cans.clear()

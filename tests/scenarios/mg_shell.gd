@@ -1,6 +1,6 @@
 extends Scenario
-## Hütchenspiel with Harry: watch the nut, shuffling, pick with keys 1-3, a click or the
-## buttons; win pays 4 €, Adlerauge after three wins in a row.
+## Hütchenspiel with Harry: watch the nut, his hands shuffle, pick with a tap, the keys 1-3 or the arrow keys; a
+## win pays 4 €, Adlerauge after three wins in a row.
 
 
 func _shell() -> ShellGame:
@@ -14,6 +14,10 @@ func test_shows_nut_then_shuffles() -> void:
 	check_eq(m.state, "show", "first the nut is shown")
 	check(await wait_until(func() -> bool: return m.state == "shuffle", 5.0), "then the cups are shuffled")
 	check(m.swaps_left > 0, "swaps planned")
+	await wait(1.0)
+	var cup := m.cups[m.slots[m.swap_a]].global_position
+	check(minf(m._hands[0].distance_to(cup), m._hands[1].distance_to(cup)) < 0.45, "Harry's hand pushes the cup")
+	await shot("shell_shuffle", {"cup": m._slot_pos(1)})
 
 
 func test_right_pick_with_key_wins() -> void:
@@ -27,11 +31,18 @@ func test_right_pick_with_key_wins() -> void:
 	check_eq(GameState.stat("shell_streak_now"), 1, "streak 1")
 
 
-func test_wrong_pick_with_button_loses() -> void:
+func test_wrong_pick_with_arrow_keys_loses() -> void:
 	var m := await _shell()
 	var money := GameState.money
 	var slot := (m.slots.find(m.nut_cup) + 1) % 3
-	check(await click_button(["Links", "Mitte", "Rechts"][slot]), "pick button")
+	await press("move_left")
+	check(m.pick.at == 1 and m.picked < 0, "the arrow keys mark a cup")
+	if slot != 1:
+		await press("move_left" if slot == 0 else "move_right")
+	await frames(2)
+	check(m.pick.at == slot and m._mark.visible, "the marked cup has a ring")
+	await press("interact")
+	check_eq(m.picked, slot, "Aktion takes it")
 	check(await wait_until(func() -> bool: return not m.active, 5.0), "game ends")
 	check_eq(GameState.money, money, "no money for the wrong cup")
 	check_eq(GameState.stat("shell_streak_now"), 0, "streak reset")

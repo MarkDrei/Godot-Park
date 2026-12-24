@@ -108,16 +108,15 @@ func panel_line(who: String, text: String) -> void:
 
 
 func _next_line() -> void:
-	if not is_instance_valid(_line_label):
+	if not is_instance_valid(hud):
 		_radio.clear()
 		return
 	if _radio.is_empty():
 		_radio_time = 0.0
-		_line_label.visible = false
+		hud.hush()
 		return
 	var l: Dictionary = _radio.pop_front()
-	_line_label.text = l["text"]
-	_line_label.visible = true
+	hud.say(l["text"])
 	_radio_time = l["secs"]
 
 
@@ -183,7 +182,7 @@ func show_target(p: Vector2, name := "", color := Color(1.0, 0.82, 0.3)) -> void
 	_beam.visible = true
 	_beam.position = Vector3(p.x, 20.0, p.y)
 	if name != "":
-		set_info("Ziel: %s (Lichtsäule)" % name)
+		set_info(name)
 	_beam_mat.set_shader_parameter("color", color)
 	if guide:
 		if arrow == null:
@@ -204,6 +203,17 @@ func hide_target() -> void:
 func arrived(radius := ARRIVE) -> bool:
 	var c := car()
 	return c != null and target != Vector2.INF and c.is_standing() and c.pos2().distance_to(target) < radius
+
+
+## The stages of the job as dots (done, wrong), the money or whatever counts beside them, and under it where to go.
+func show_job(done: int, all: int, score := "") -> void:
+	var dots: Array[int] = []
+	for i in all:
+		dots.append(GameHud.Pips.HIT if i < done else GameHud.Pips.LEFT)
+	set_pips(dots)
+	set_score(score)
+	if target_name != "" and target != Vector2.INF:
+		set_info("%s · %s" % [target_name, way_text()])
 
 
 ## The way to the target for the panel ("320 m, in 40 m rechts"): along the streets, with the

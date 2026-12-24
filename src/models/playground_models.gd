@@ -390,9 +390,11 @@ static func sandbox_big(size: Vector2) -> Mesh:
 			var sp: Vector2 = spots[i]
 			var p := Vector3(sp.x * (size.x - 1.0), 0.12, sp.y * (size.y - 1.0))
 			if i % 2 == 0:
-				kit.sphere(p, Vector3(0.45, 0.14, 0.38), SAND, 3, 7)
+				kit.smooth = true
+				kit.sphere(p, Vector3(0.45, 0.14, 0.38), SAND, 7, 18)
+				kit.smooth = false
 			else:
-				kit.disc(p + Vector3(0, 0.003, 0), 0.3, 9, SAND_DARK.darkened(0.1))
+				kit.disc(p + Vector3(0, 0.003, 0), 0.3, 22, SAND_DARK.darkened(0.1))
 		return kit.commit())
 
 

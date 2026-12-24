@@ -8,8 +8,9 @@ extends RefCounted
 
 ## MeshKit surfaces the park needs at some time or other, and those that come with an area. What
 ## stands in view at the start compiles on its own.
-const PARK := ["solid", "plant", "wildflower", "ground", "glow", "water", "facade", "roof", "rock", "flame", "paved", "character", "unshaded", "boards"]
-const AREAS := {"city": ["car"], "fair": ["bulbs"], "burg": [], "coast": ["surf", "sea"]}
+const PARK := ["solid", "plant", "wildflower", "ground", "glow", "water", "facade", "roof", "rock", "flame", "paved", "character", "unshaded", "boards",
+	"chips", "puff", "ripple", "trail"]
+const AREAS := {"city": ["car"], "fair": ["bulbs", "haunted"], "burg": ["crowd"], "coast": ["surf", "sea"]}
 const PER_FRAME := 3
 const LAYER := 1 << 18
 

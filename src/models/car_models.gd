@@ -81,6 +81,114 @@ static func st(z: float, y0: float, w: float, belt: float, top: float, tw: float
 	return {"z": z, "y0": y0, "w": w, "belt": belt, "top": top, "tw": tw, "gt": top - 0.06 if gt < 0.0 else gt}
 
 
+## The inside of a car as the driver sees it from leaning back (Cinema): the camera is at the origin and looks along
+## -Z. `half`: half the picture's width at one metre. Dashboard, wheel, dials, pillars, roof edge, mirror.
+static func cockpit(col: Color, half: float) -> Mesh:
+	var kit := MeshKit.new()
+	var dark := Color("2b2622")
+	var soft := Color("3c3530")
+	kit.smooth = true
+	# The bonnet in the car's colour, then the dashboard with its padded edge.
+	kit.use("car", PAINT)
+	kit.sphere(Vector3(0, -0.62, -2.2), Vector3(1.05, 0.16, 0.9), col, 10, 28)
+	kit.use("solid")
+	var edge := PackedVector3Array()
+	for i in 25:
+		var x := lerpf(-half - 0.25, half + 0.25, i / 24.0)
+		edge.append(Vector3(x, -0.315 + 0.05 * exp(-pow(x / 0.2, 2.0)) - 0.05 * x * x, -1.0 + 0.1 * x * x))
+	kit.tube(edge, 0.036, 10, soft)
+	for i in 24:
+		var a := edge[i]
+		var b := edge[i + 1]
+		kit.quad(a + Vector3(0, -0.02, 0.03), a + Vector3(0, -0.4, 0.3), b + Vector3(0, -0.4, 0.3), b + Vector3(0, -0.02, 0.03), dark)
+		kit.quad(a + Vector3(0, 0.03, 0), b + Vector3(0, 0.03, 0), b + Vector3(0, -0.02, -0.4), a + Vector3(0, -0.02, -0.4), soft.darkened(0.25))
+	# Two dials, faintly lit.
+	for s: float in [-1.0, 1.0]:
+		kit.push(Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(s * 0.062, -0.302, -0.955)))
+		kit.torus(Vector3.ZERO, 0.036, 0.005, 20, 6, Color("a8a49a"))
+		kit.use("glow")
+		kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+		kit.disc(Vector3(0, 0.002, 0), 0.034, 20, Color("6a5a34"))
+		kit.disc(Vector3(0, 0.003, 0), 0.027, 20, Color("1c1812"))
+		kit.pop()
+		kit.rod(Vector3(0, 0, 0.004), Vector3(s * 0.016, 0.018, 0.004), 0.002, 0.001, 5, Color("ff8a5a"))
+		kit.use("solid")
+		kit.pop()
+	# The wheel, seen over its upper half.
+	kit.push(Transform3D(Basis(Vector3.RIGHT, -0.42), Vector3(0, -0.43, -0.82)))
+	var ring := PackedVector3Array()
+	for i in 40:
+		ring.append(Vector3(cos(i * TAU / 40) * 0.185, sin(i * TAU / 40) * 0.185, 0))
+	kit.tube(ring, 0.0135, 9, Color("1d1a18"), true)
+	for a: float in [0.25, PI - 0.25]:
+		kit.rod(Vector3(cos(a) * 0.03, sin(a) * 0.03, 0.02), Vector3(cos(a) * 0.18, sin(a) * 0.18, 0), 0.012, 0.009, 8, Color("8f8a82"))
+	kit.sphere(Vector3(0, 0, 0.02), Vector3(0.055, 0.055, 0.022), Color("1d1a18"), 8, 18)
+	kit.pop()
+	# The windscreen's frame.
+	for s: float in [-1.0, 1.0]:
+		kit.rod(Vector3(s * (half + 0.05), -0.36, -1.0), Vector3(s * (half - 0.045), 0.42, -0.9), 0.05, 0.045, 10, soft)
+	var roof := PackedVector3Array()
+	for i in 13:
+		var x := lerpf(-half - 0.2, half + 0.2, i / 12.0)
+		roof.append(Vector3(x, 0.352 - 0.02 * x * x, -0.98))
+	kit.tube(roof, 0.042, 10, soft)
+	# The mirror hangs below the edge of the roof.
+	kit.rod(Vector3(0, 0.33, -0.97), Vector3(0, 0.292, -0.96), 0.006, 0.006, 7, Color("1d1a18"))
+	kit.push(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0.274, -0.955)))
+	kit.smooth = false
+	for m: Array in [[0.105, 0.029, 0.0, Color("1d1a18")], [0.096, 0.022, 0.003, Color("55606e")]]:
+		for i in 40:
+			var q := []
+			for k: float in [float(i), i + 1.0]:
+				var c := cos(k * TAU / 40)
+				var d := sin(k * TAU / 40)
+				q.append(Vector3(signf(c) * pow(absf(c), 0.45) * float(m[0]), signf(d) * pow(absf(d), 0.45) * float(m[1]), m[2]))
+			kit.tri_c(Vector3(0, 0, m[2]), q[0], q[1], m[3], m[3], m[3])
+	kit.smooth = true
+	kit.pop()
+	return kit.commit()
+
+
+## The rubber duck on the dashboard.
+static func dash_duck() -> Mesh:
+	return CityModels.cached("dash_duck", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		var yellow := Color("f7c93c")
+		kit.sphere(Vector3(0, 0.026, 0), Vector3(0.036, 0.027, 0.046), yellow, 10, 18)
+		kit.sphere(Vector3(0, 0.041, -0.04), Vector3(0.012, 0.014, 0.018), yellow, 8, 12)
+		kit.sphere(Vector3(0, 0.069, 0.018), Vector3(0.026, 0.025, 0.026), yellow, 10, 18)
+		kit.sphere(Vector3(0, 0.064, 0.045), Vector3(0.013, 0.006, 0.014), Color("f08030"), 7, 12)
+		for s: float in [-1.0, 1.0]:
+			kit.sphere(Vector3(s * 0.012, 0.077, 0.039), Vector3(0.0045, 0.0055, 0.003), Color("1a1614"), 6, 9)
+			kit.sphere(Vector3(s * 0.034, 0.03, -0.004), Vector3(0.009, 0.015, 0.026), yellow.darkened(0.07), 7, 12)
+		return kit.commit())
+
+
+## A striped tub of popcorn, as high as `full` (0..1) is left in it; the middle of its foot is the origin.
+static func popcorn(full: float) -> Mesh:
+	var kit := MeshKit.new()
+	kit.smooth = true
+	var n := 24
+	for i in n:
+		var a0 := i * TAU / n
+		var a1 := (i + 1) * TAU / n
+		var c := Color("f7f2e6") if i % 4 < 2 else Color("d8402e")
+		var lo := [Vector3(cos(a0) * 0.036, 0, sin(a0) * 0.036), Vector3(cos(a1) * 0.036, 0, sin(a1) * 0.036)]
+		var hi := [Vector3(cos(a0) * 0.052, 0.105, sin(a0) * 0.052), Vector3(cos(a1) * 0.052, 0.105, sin(a1) * 0.052)]
+		kit.quad(lo[1], lo[0], hi[0], hi[1], c)
+		kit.quad(lo[0], lo[1], hi[1], hi[0], c.darkened(0.25))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var top := lerpf(0.03, 0.105, full)
+	for i in 46:
+		var r := sqrt(rng.randf()) * (lerpf(0.036, 0.052, top / 0.105) - 0.007)
+		var a := rng.randf() * TAU
+		var y := top + 0.022 * (1.0 - r / 0.05) * full + rng.randf() * 0.008
+		kit.sphere(Vector3(cos(a) * r, y, sin(a) * r), Vector3.ONE * rng.randf_range(0.008, 0.012), [Color("fff6dc"), Color("ffe9b0"), Color("fffbf0")][i % 3], 5, 8)
+	return kit.commit()
+
+
 ## Right half of a station's ring, from the underside centre up to the roof centre.
 static func _ring(s: Dictionary) -> PackedVector2Array:
 	var w: float = s["w"]

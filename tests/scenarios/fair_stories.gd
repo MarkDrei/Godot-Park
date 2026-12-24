@@ -268,9 +268,23 @@ func test_almond_shift() -> void:
 	check(manni.seat != null, "Manni naps on a bench")
 	var money := GameState.money
 	for i in AlmondShift.CUSTOMERS:
-		await wait(0.2)
+		var there := await wait_until(func() -> bool: return m._customer != null and m._customer.way == Vector3.INF, 10.0)
+		check(there, "customer %d comes to the counter" % (i + 1))
+		if not there:
+			return
+		if i == 2:      # nothing in the hand, nothing to hand over
+			await key(KEY_E)
+			check_eq(m.served, 2, "an empty hand serves nobody")
+		if i == 3:      # changed their mind: another bag, cinnamon on and off again
+			await key(KEY_1 if m._order["size"] == "groß" else KEY_2)
+			await key(KEY_3)
+			await key(KEY_3)
+			check(not m._pick["cinnamon"], "a fresh bag without cinnamon")
 		await key(KEY_1 if m._order["size"] == "klein" else KEY_2)
-		await key(KEY_3 if m._order["cinnamon"] else KEY_4)
+		if m._order["cinnamon"]:
+			await key(KEY_3)
+		await key(KEY_E)
+		check(await wait_until(func() -> bool: return m.served == i + 1, 5.0), "bag %d over the counter" % (i + 1))
 	check_eq(m.right, AlmondShift.CUSTOMERS, "every order right")
 	await wait_until(func() -> bool: return not m.active, 5.0)
 	UI.close_dialog("")

@@ -40,7 +40,6 @@ func begin() -> void:
 	_hurried = false
 	_place_bins()
 	_show_bin()
-	set_info("Fahr zur Tonne (Lichtsäule) und halte direkt daneben an.")
 	radio("Betriebshof hier. Acht Tonnen stehen raus, die Route ist auf dem Display. Los geht's!")
 
 
@@ -84,7 +83,8 @@ func _show_bin() -> void:
 
 func job_tick(delta: float) -> void:
 	time += delta
-	set_score("Tonne %d/%d · %d s · %s" % [mini(current + 1, BINS), BINS, maxi(0, int(TIME - time)), way_text()])
+	show_job(current, BINS)
+	show_time(TIME - time, TIME)
 	if lifting > 0.0:
 		lifting -= delta
 		var node: MeshInstance3D = bins[current]["node"]

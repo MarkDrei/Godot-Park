@@ -158,14 +158,14 @@ hot forge: no board needed, ore 3), and the repair of the magician's staff (stor
 
 | Game | Host | How it plays | Pays |
 |---|---|---|---|
-| Tjost (joust) | Jolanda | on horseback down the lists against Kunibert, three runs. His shield is shown big at the side of the screen with its zones (gold middle 3, red ring 2, white rim 1); the crosshair is where the lance points (the 3D lance points there too). „Stoß!“ holds the lance there; when the riders meet (bar full) it counts, shown big with Kunibert's points (random 0–3). More points wins | 2–6 € |
-| Ringstechen (ring tilting) | Till | ride past five rings hanging on the tilt to the right at lance height; the lance is held lowered under them. The ring ahead glows green with „JETZT!“ while a thrust would reach it: „Stechen!“ lifts the lance and spears it (it stays on the lance). A thrust up to 3 m beside a ring knocks it („Zu früh/Zu spät!“), one far from any ring costs nothing, a ring ridden past is missed | 0,50 € per ring |
-| Bogenschießen (archery) | Adelheid | the crosshair (a ring just in front of the leaning target face) wanders, „Schießen!“, wind from the flag, five arrows; the arrow is thick and bright and flies 1.6 s, the camera follows it and watches it hit | 0,20–1 € per arrow |
-| Tauziehen (tug of war) | Kunibert | tap in rhythm with the drum; pull the knight over the line | 3 € |
-| Schwertkampf-Wette (bet) | Gernot | bet 1–5 € on Eckhard or Till, watch the show fight; odds by their form | stake × odds |
-| Würfelspiel | Würfel-Fritz | "Hoch hinaus": roll three dice, keep or re-roll once, beat Fritz | 1 € stake |
-| Kristallkugel | Morwen | remember the order of the lights in the crystal ball (memory, grows by one) | 1 € per round, story |
-| Aussichtsturm | Ottilie | climb, look over the whole map (camera ride, like the Ferris wheel) | – |
+| Tjost (joust) | Jolanda | three runs on Blitz down the lists against Kunibert, seen through the slit of the visor. His shield comes closer: gold middle 3, red ring 2, white rim 1. Held, the lance rises, let go, it sinks; where its tip meets the shield counts. In the second and third run he moves the shield on the way. The hit is seen from beside the lists. Kunibert scores 0–3 a run; more points win | 2–6 € |
+| Ringstechen (ring tilting) | Till | one ride on Wolke past five rings hanging at different heights, seen from the side. Held, the lance rises, let go, it sinks: with its tip at the ring's height it spears it, and the ring slides down the lance; a miss by a hand's breadth sets the ring swinging | 0,50 € per ring |
+| Bogenschießen (archery) | Adelheid | through the archer's eyes: holding draws the bow, the ring in the middle closes; held too long, the arm trembles; drag to aim, let go to shoot. The pennant on the target shows how far the wind carries the arrow. The camera flies along. Five arrows, rings 10, 8, 6, 4, 2 | 0,20 € per point |
+| Tauziehen (tug of war) | Kunibert | pull with every beat of the drummer behind the rope; Kunibert heaves on the beat, too; beside the beat one slips. The red ribbon over one's own flag wins | 3 € |
+| Schwertkampf-Wette (bet) | Gernot | bet 1, 2 or 5 € on Eckhard (1,5 ×) or Till (3 ×) and watch the fight in the ring: who lands three hits first; cheering gives one's fighter a little heart | stake × odds |
+| Würfelspiel | Würfel-Fritz | "Hoch hinaus": three dice roll over the felt, a tap keeps a die, the others are rolled once more; then Fritz rolls his red ones | 1 € stake, 2 € back |
+| Kristallkugel | Morwen | the mist in the ball lights up in a row of colours, each with its tone; repeat it on the four gems; the row grows by one | 0,50 € per round from the fourth on, story |
+| Aussichtsturm | Ottilie | up the tower, slowly round with the names of the places (`Lookout`); dragging looks about | – |
 
 Shows (no game): joust between Kunibert and Adelheid (on the hour, 11–18), sword fights,
 juggler/minstrel, puppet theatre (Kasper und der Raubritter).
@@ -257,12 +257,13 @@ Quirin or Brunhild at work (`BurgTrade`), the market's stands as shops (`Burg.se
 tavern, suckling pig, honey cake, smoked fish; Walburga buys herbs, Quirin potions and gems),
 Kräuterkundig and Braumeister. The smithy also forges iron tools from ore (no board).
 
-Phase 3 shipped 2026-10-20 (tests `burg_games.gd`; the riding games and archery made clearer on the owner's feedback 2026-10-22: game-held lances `BurgHorseGame.point_lance`, `Minigame.set_cue` for the big „JETZT!“ and results): Tjost and Ringstechen on horseback
+Phase 3 shipped 2026-10-20, rebuilt 2026-12-24 (the owner: a message that says when to press is
+too blunt, it has to follow from the game; `doc/minigames.md`; tests `burg_games.gd`): Tjost and Ringstechen on horseback
 (`BurgHorseGame`: the paddock's horses taken out of their brains while ridden), Bogenschießen,
 Tauziehen (a drum beat), the sword fight bet, the dice ("Hoch hinaus"), Morwen's crystal ball
 (colour rows), the lookout tower; the joust show on the hour (`Burg.start_show`); eight
-achievements. The crosshairs move so they cross the middle in every run (Tjost) or every few
-seconds (Bogenschießen). Not done: watching spectators gathering at the show.
+achievements. `HorseRig` (the castle's horses, smooth, with gaits) and `Spectators` (a crowd in the
+stands) came with the rebuild.
 
 Phase 4 shipped 2026-10-20 (tests `burg_stories.gd`): `BurgStories` (a QuestModule) tells Der
 Sternenstab (stat "staff_step") and Zwei Gespenster ("ghosts_step"), the six single quests

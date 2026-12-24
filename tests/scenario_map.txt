@@ -11,7 +11,7 @@
 # --- No scenarios ------------------------------------------------------------------------
 doc/* *.md tests/scenario_map.txt tests/test_* tests/smoke_test.gd tests/unit/* tests/web/* scripts/* deploy/* Dockerfile nginx.conf .gitignore .gitattributes .dockerignore export_presets.cfg icon.svg* : -
 *.uid : -
-tools/* scripts/voices.py tests/voice_lines_dump.gd tests/voice_lines_dump.tscn tests/gallery* : -
+tools/* scripts/voices.py tests/voice_lines_dump.gd tests/voice_lines_dump.tscn tests/gallery* tests/game_film.gd : -
 assets/voice/* src/core/voice_lines.gd : voices
 assets/map/* : areas screens burg coast
 
@@ -50,13 +50,19 @@ src/interact/function_spot.gd : minigames_reach playground
 src/interact/stash_spot.gd src/game/easter_eggs.gd : secrets
 src/game/quests.gd src/game/quest_markers.gd src/shaders/quest_ring.gdshader : quests layout screens
 src/game/task_board.gd src/ui/tasks_screen.gd : quests screens layout fair_rides mg_city mg_city2
-src/game/gathering.gd : gathering city bag burg_herbs coast_beach
+src/game/gathering.gd src/game/fishing_line.gd : gathering city bag burg_herbs coast_beach coast_games
 src/game/crafting.gd src/ui/craft_screen.gd : crafting forest_people burg_herbs burg_stories coast_stories
 src/ui/bag_screen.gd src/ui/item_icons.gd : bag crafting gathering layout burg_herbs
 src/ui/map_screen.gd : screens city layout areas burg coast
 src/ui/touch_controls.gd src/ui/need_bar.gd : screens layout movement driving bench
 
+# --- What the minigames share (doc/minigames.md) ----------------------------------------------
+src/minigames/game_hud.gd src/minigames/game_fx.gd src/minigames/game_aim.gd src/minigames/game_pick.gd src/minigames/game_extra.gd src/core/game_sounds.gd tests/game_players.gd : boule mg_bottles mg_city mg_city2 mg_ducks mg_forest mg_frisbee mg_minigolf mg_photo mg_shell mg_ttt playground burg_games coast_games fair_arcade fair_booths fair_rides fair_stories layout
+src/minigames/game_hand.gd src/minigames/aim_booth.gd : fair_booths mg_forest
+src/minigames/lookout.gd : burg_games coast_games
+
 # --- Park minigames --------------------------------------------------------------------
+src/minigames/golf_course.gd : mg_minigolf layout
 src/minigames/boule.gd : boule layout minigames_reach
 src/minigames/ball_sim.gd : boule mg_minigolf
 src/minigames/minigolf.gd : mg_minigolf layout minigames_reach
@@ -81,7 +87,7 @@ src/world/city.gd src/world/city_builder.gd src/world/city_decor.gd src/world/ci
 src/core/city_layout.gd src/models/city_models.gd src/models/town_props.gd src/models/car_models.gd src/shaders/car.gdshader : city city_people driving drive_ins traffic mg_city mg_city2 areas performance
 src/vehicles/* : driving traffic mg_city mg_city2 drive_ins city city_people performance coast fair_rides
 src/core/city_route.gd src/vehicles/route_arrow.gd src/shaders/route_arrow.gdshader src/shaders/beam.gdshader : mg_city mg_city2
-src/game/cinema.gd src/game/drive_in.gd src/shaders/film.gdshader : drive_ins
+src/game/cinema.gd src/game/cinema_film.gd src/game/cinema_piano.gd src/game/drive_in.gd src/shaders/film.gdshader : drive_ins
 src/minigames/drive_job.gd src/minigames/taxi_job.gd src/minigames/tow_job.gd src/minigames/parking_game.gd src/minigames/fuel_game.gd : mg_city
 src/minigames/car_wash.gd src/minigames/crane_game.gd src/minigames/delivery_job.gd src/minigames/driving_test.gd : mg_city2
 src/minigames/garbage_job.gd src/minigames/ice_van_job.gd src/minigames/kart_race.gd src/minigames/rally_game.gd : mg_city2
@@ -95,19 +101,19 @@ src/world/areas/fair_area.gd src/core/fair_layout.gd src/models/fair_models.gd s
 src/game/fair_pass.gd src/game/fair_trade.gd : fair_arcade fair_booths fair_rides playground
 src/game/fair_stories.gd src/minigames/almond_shift.gd : fair_stories burg_stories
 src/minigames/ride.gd src/minigames/*_ride.gd src/minigames/bumper_cars.gd : fair_rides fair_stories
-src/minigames/arcade_game.gd src/minigames/*_machine.gd : fair_arcade fair_stories
+src/minigames/arcade_game.gd src/minigames/arcade_art.gd src/minigames/*_machine.gd : fair_arcade fair_stories
 src/minigames/booth_game.gd src/minigames/balloon_darts.gd src/minigames/can_throw.gd src/minigames/duck_fishing.gd : fair_booths
 src/minigames/high_striker.gd src/minigames/ring_toss.gd src/minigames/whack_a_mole.gd src/minigames/wheel_of_fortune.gd : fair_booths
 
 # --- Ritterburg (doc/burg.md) ---------------------------------------------------------------
 src/world/areas/burg_area.gd src/core/burg_layout.gd src/world/burg_map.gd src/world/burg_builder.gd src/world/burg_backdrop.gd src/models/burg_models.gd src/game/burg_passage.gd : burg areas burg_herbs
 src/game/potions.gd src/game/herb_spots.gd src/game/burg_trade.gd : burg_herbs gathering burg_stories
-src/minigames/burg_*.gd : burg_games
+src/minigames/burg_*.gd src/actors/horse_rig.gd src/world/spectators.gd : burg_games burg
 src/world/burg.gd : burg burg_games
 src/game/burg_stories.gd : burg_stories
 
 # --- Möwenbucht (doc/moewenbucht.md) ----------------------------------------------------------
 src/world/areas/coast_area.gd src/core/coast_layout.gd src/world/coast_map.gd src/world/coast_builder.gd src/world/coast_backdrop.gd src/models/coast_models.gd src/world/coast.gd src/shaders/sea.gdshader src/shaders/surf.gdshader : coast areas coast_beach
 src/game/coast_spots.gd src/interact/boat_fishing.gd : coast_beach
-src/minigames/coast_*.gd : coast_games
+src/minigames/coast_*.gd src/minigames/game_gull.gd : coast_games
 src/game/coast_stories.gd src/interact/boat_photo.gd : coast_stories

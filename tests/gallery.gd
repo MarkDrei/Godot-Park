@@ -30,8 +30,12 @@ func run(g: Game, request: String) -> void:
 	while true:
 		var req := _read()
 		if req.is_empty():
-			await get_tree().create_timer(0.1).timeout
+			# With a fixed frame time nothing holds the loop back: draw nothing and sleep a little.
+			RenderingServer.render_loop_enabled = false
+			OS.delay_msec(40)
+			await get_tree().process_frame
 			continue
+		RenderingServer.render_loop_enabled = true
 		if req.get("quit", false):
 			_answer(req)
 			get_tree().quit()
@@ -40,6 +44,8 @@ func run(g: Game, request: String) -> void:
 			_reload_shaders()
 		if req.has("run"):
 			await _run_script(str(req["run"]))
+		for film: Dictionary in req.get("films", []):
+			await load("res://tests/game_film.gd").new().take(game, film, str(req.get("out", "user://")))
 		await _take(req)
 		if req.has("profile"):
 			await _profile()

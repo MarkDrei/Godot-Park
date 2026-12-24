@@ -87,6 +87,16 @@ func show_hud(on: bool) -> void:
 	place_toasts()
 
 
+## In a small game field (bumper cars, a race) only the stick and the pedals stay.
+func slim_hud(on: bool) -> void:
+	if hud:
+		for c: Control in [hud.left_panel, hud.right_panel, hud.menu_buttons]:
+			c.visible = not on
+	if touch:
+		touch.slim(on)
+	place_toasts()
+
+
 ## True while a menu/dialog is open, so the game ignores movement input.
 func blocks_game_input() -> bool:
 	return _modal != ""
@@ -130,16 +140,15 @@ func _toast_width() -> float:
 ## round buttons) and never reach into an open dialog or below the screen: the
 ## oldest go first when space runs out.
 func place_toasts() -> void:
-	var right := -14.0 - (TouchControls.WIDTH if Controls.touch_mode else 0.0)
+	var beside := Controls.touch_mode and (touch == null or touch.visible or _modal != "minigame")
+	var right := -14.0 - (TouchControls.WIDTH if beside else 0.0)
 	var top := 76.0  # below a minigame's "Beenden" button
 	if hud and hud.visible:
 		top = hud.menu_buttons.get_global_rect().end.y + 10.0
-	# Below a running minigame's top panel (it is wide in some games).
-	if minigame_root:
-		for mh in minigame_root.get_children():
-			for c in mh.get_children():
-				if c is PanelContainer and (c as Control).visible:
-					top = maxf(top, (c as Control).get_global_rect().end.y + 10.0)
+	# Below a running minigame's panel where it reaches that far to the right.
+	var game_hud := _game_hud()
+	if game_hud and game_hud.top_rect().end.x > root.size.x + right - _toast_width() - 40.0:
+		top = maxf(top, game_hud.top_rect().end.y + 10.0)
 	var bottom := root.size.y - 14.0
 	if _dialog:
 		bottom = minf(bottom, _dialog.position.y - 10.0)
@@ -242,14 +251,18 @@ func _flush_achievements() -> void:
 	_on_achievement(_achievement_queue.pop_front())
 
 
-## The first free y at the top centre: below a minigame's title panel, if one is shown.
+## The first free y at the top centre: below a minigame's panel, if one is shown.
 func _free_top() -> float:
-	var y := 20.0
-	for h in minigame_root.get_children():
-		for c in h.get_children():
-			if c is PanelContainer and (c as Control).visible and (c as Control).position.y < 100.0:
-				y = maxf(y, (c as Control).get_global_rect().end.y + 10.0)
-	return y
+	var game_hud := _game_hud()
+	return maxf(20.0, game_hud.top_rect().end.y + 10.0) if game_hud else 20.0
+
+
+func _game_hud() -> GameHud:
+	if minigame_root:
+		for c in minigame_root.get_children():
+			if c is GameHud and not c.is_queued_for_deletion():
+				return c
+	return null
 
 
 # --- Dialog ------------------------------------------------------------------------

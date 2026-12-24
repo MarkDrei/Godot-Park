@@ -1,8 +1,9 @@
 class_name SandDigGame
 extends Minigame
 ## Schatzsuche im Sandkasten with Mika (doc/playground.md): three things are buried in the
-## big sandbox. Walk about in it and dig (Aktion) where you stand; eight tries. Mika says how
-## close you are: heiß (next to it), warm (two away), kalt. Until it has been found, one of
+## big sandbox. Walk about in it and dig (Aktion) where you stand, a ring in the sand shows the place; eight tries.
+## Mika says how close you are: heiß (next to it), warm (two away), kalt; a pennant in every hole remembers it.
+## Until it has been found, one of
 ## the three is always the old rusty key with the troll's face (Bruno's chest,
 ## PlaygroundQuests).
 
@@ -18,6 +19,8 @@ var found: Array[String] = []
 var tries := TRIES
 var spot: FunctionSpot
 var marks: Array[Node3D] = []
+var heat := {}                 # Vector2i -> how far the next thing is (the pennants)
+var _ring: MeshInstance3D
 var state := "play"
 
 
@@ -25,6 +28,7 @@ func _init() -> void:
 	title = "Schatzsuche mit Mika"
 	host_id = "mika"
 	free_roam = true
+	host_stays = true
 
 
 func describe() -> String:
@@ -65,6 +69,7 @@ func begin() -> void:
 	hidden.clear()
 	dug.clear()
 	found.clear()
+	heat.clear()
 	tries = TRIES
 	state = "play"
 	var cells: Array[Vector2i] = []
@@ -88,7 +93,7 @@ func begin() -> void:
 		var c := cell_at(a.global_position)
 		if c.x < 0:
 			return "Zurück in den Sandkasten"
-		return "Hier graben (%d Versuche)" % tries if not dug.has(c) else "Hier hast du schon gegraben"
+		return "Hier graben" if not dug.has(c) else ""
 	spot.available_fn = func(a: Actor) -> bool: return a == actor and state == "play" and cell_at(a.global_position).x >= 0 and not dug.has(cell_at(a.global_position))
 	spot.action_fn = func(_a: Actor) -> void: dig()
 	world.add_child(spot)
@@ -100,13 +105,31 @@ func begin() -> void:
 		h.teleport(world.playground.ground(Playground.SANDBOX + Vector2(-Playground.SANDBOX_SIZE.x * 0.5 - 0.8, 0.5)))
 		h.face(spot.position, true)
 		host_say("Drei Schätze sind hier drin. Ich sag dir, ob's heiß oder kalt ist!", 3.5)
-	set_info("Lauf im Sandkasten herum und grab mit Aktion (E) oder „Graben!“, wo du stehst.")
-	add_button("Graben!", func() -> void: dig(), 200)
+	set_info("Lauf herum und grab, wo du stehst")
+	later(8.0, func() -> void: set_info(""))
+	_ring = GameFx.spot(world, minf(cell_size().x, cell_size().y) * 0.5, Color(0.36, 0.2, 0.06, 0.7), 0.09, 0.22)
 	_update_score()
 
 
+## The ring lies where one would dig.
+func _process(_delta: float) -> void:
+	if not active or not is_instance_valid(_ring):
+		return
+	var h := host()
+	if h:
+		h.face(actor.global_position)
+	var c := cell_at(actor.global_position)
+	_ring.visible = state == "play" and c.x >= 0 and not dug.has(c)
+	if _ring.visible:
+		_ring.global_position = cell_center(c) + Vector3(0, 0.15, 0)      # on the sand in the box
+
+
 func _update_score() -> void:
-	set_score("Gefunden: %d von 3  ·  Versuche: %d" % [found.size(), tries])
+	set_score("%d von 3 Schätzen" % found.size())
+	var dots: Array[int] = []
+	for i in TRIES:
+		dots.append(GameHud.Pips.HIT if i < TRIES - tries else GameHud.Pips.LEFT)
+	set_pips(dots)
 
 
 func dig() -> void:
@@ -114,16 +137,17 @@ func dig() -> void:
 		return
 	var c := cell_at(actor.global_position)
 	if c.x < 0:
-		set_info("Erst zurück in den Sandkasten!")
+		host_say("Hier im Sandkasten!", 2.0)
 		return
 	if dug.has(c):
-		set_info("Hier hast du schon gegraben. Woanders!")
+		Sound.play("click", actor.global_position)
 		return
 	dug[c] = true
 	tries -= 1
 	actor.face(cell_center(c) + Vector3(0, 0, 1), true)
 	actor.play_anim("dig", 1.2)
-	Sound.play("click", actor.global_position)
+	Sound.play("dig", actor.global_position, 2.0)
+	GameFx.burst(world, "sand", cell_center(c) + Vector3(0, 0.2, 0), Vector3.UP, 1.2)
 	_mark(c)
 	if hidden.has(c):
 		var what: int = hidden[c]
@@ -141,26 +165,54 @@ func dig() -> void:
 			GameState.toast.emit("Gefunden: %s!" % FINDS[what], "info")
 			host_say("Juhu, ein Schatz!", 2.0)
 		actor.emote("happy")
+		Sound.play("coin", actor.global_position)
+		GameFx.burst(world, "star", cell_center(c) + Vector3(0, 0.4, 0), Vector3.UP, 1.4)
+		pop("Ein Schatz!", cell_center(c) + Vector3(0, 1.2, 0), UiTheme.GOLD, 52)
 	else:
 		var d := 99
 		for h: Vector2i in hidden:
 			d = mini(d, maxi(absi(h.x - c.x), absi(h.y - c.y)))
 		host_say("Heiß! Ganz nah!" if d <= 1 else ("Warm …" if d == 2 else "Kalt, eiskalt."), 2.5)
+		pop("heiß" if d <= 1 else ("warm" if d == 2 else "kalt"), cell_center(c) + Vector3(0, 1.2, 0), heat_colour(d), 52)
+		_heat(c, d)
 	_update_score()
 	if hidden.is_empty() or tries <= 0:
 		_finish()
 
 
-## A little heap of dug sand where somebody dug.
+## The hole somebody dug, with the sand thrown up round it.
 func _mark(c: Vector2i) -> void:
 	var kit := MeshKit.new()
-	kit.sphere(Vector3(0.25, 0.1, 0.1), Vector3(0.3, 0.12, 0.25), Color("d9bf80"), 3, 7)
-	kit.disc(Vector3(-0.1, 0.13, -0.05), 0.24, 8, Color("a8905a"))
+	kit.smooth = true
+	kit.lathe(PackedVector2Array([Vector2(0.5, 0.1), Vector2(0.42, 0.15), Vector2(0.34, 0.185), Vector2(0.27, 0.17)]), 22, PlaygroundModels.SAND)
+	kit.lathe(PackedVector2Array([Vector2(0.27, 0.17), Vector2(0.2, 0.135), Vector2(0.0, 0.125)]), 22, PlaygroundModels.SAND_DARK.darkened(0.28))
+	kit.sphere(Vector3(0.42, 0.12, 0.22), Vector3(0.24, 0.13, 0.2), PlaygroundModels.SAND, 8, 16)
 	var mi := MeshInstance3D.new()
 	mi.mesh = kit.commit()
+	mi.rotation.y = rng.randf() * TAU
 	mi.position = cell_center(c)
 	world.add_child(mi)
 	marks.append(mi)
+
+
+## A little pennant in every hole: red where it is hot, yellow for warm, blue for cold, so one remembers.
+func _heat(c: Vector2i, d: int) -> void:
+	heat[c] = d
+	var col := heat_colour(d)
+	var kit := MeshKit.new()
+	kit.rod(Vector3.ZERO, Vector3(0, 0.62, 0), 0.012, 0.01, 6, Color("d2ac78"))
+	kit.use("canvas")
+	kit.tri_c(Vector3(0, 0.61, 0), Vector3(0, 0.4, 0), Vector3(0.3, 0.5, 0), Color(col, 1), Color(col, 1), Color(col, 0.3))
+	kit.tri_c(Vector3(0, 0.61, 0), Vector3(0.3, 0.5, 0), Vector3(0, 0.4, 0), Color(col, 1), Color(col, 0.3), Color(col, 1))
+	var mi := MeshInstance3D.new()
+	mi.mesh = kit.commit()
+	world.add_child(mi)
+	mi.global_position = cell_center(c) + Vector3(-0.1, 0.1, -0.05)
+	marks.append(mi)
+
+
+static func heat_colour(d: int) -> Color:
+	return Color("ff5a3c") if d <= 1 else (Color("ffc24a") if d == 2 else Color("6ab8ff"))
 
 
 func _finish() -> void:
@@ -173,6 +225,8 @@ func _finish() -> void:
 
 
 func cleanup() -> void:
+	if is_instance_valid(_ring):
+		_ring.queue_free()
 	if is_instance_valid(spot):
 		spot.queue_free()
 	for m in marks:

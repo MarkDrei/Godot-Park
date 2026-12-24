@@ -80,7 +80,7 @@ func _setup_task() -> void:
 	still = 0.0
 	touched = false
 	bumps = 0
-	set_info("%s (%d/3): stell das Auto gerade in das grüne Feld und halte an. %s" % [t["name"], task + 1, "Rückwärts: S / Bremse halten." if task > 0 else ""])
+	set_info("%s: gerade ins Feld und anhalten" % t["name"])
 	host_say(["Ganz ruhig, vorwärts in die Lücke.", "Jetzt rückwärts. Schulterblick!", "Und nun die Königsdisziplin: längs einparken."][task], 3.0)
 
 
@@ -125,7 +125,12 @@ func rate(p: Vector2, yaw: float, t: Dictionary) -> int:
 func job_tick(delta: float) -> void:
 	time_left -= delta
 	var c := car()
-	set_score("Aufgabe %d/3 · %d s · %d Sterne" % [task + 1, maxi(0, int(time_left)), _total()])
+	var dots: Array[int] = []
+	for i in TASKS.size():
+		dots.append(GameHud.Pips.LEFT if i >= stars.size() else [GameHud.Pips.MISS, GameHud.Pips.HIT, GameHud.Pips.HIT, GameHud.Pips.PERFECT][stars[i]])
+	set_pips(dots)
+	set_score("1 Stern" if _total() == 1 else "%d Sterne" % _total())
+	show_time(time_left, TIME)
 	if bumps > 0 and not touched:
 		touched = true
 		host_say("Autsch! Das war das Nachbarauto.", 2.0)
@@ -144,6 +149,7 @@ func _finish_task(s: int) -> void:
 	stars.append(s)
 	host_say(["Das üben wir noch.", "Na ja, steht.", "Gut gemacht!", "Perfekt! Wie aus dem Lehrbuch."][s], 2.5)
 	Sound.play("success" if s >= 2 else "click")
+	pop(["Kein Stern", "★", "★ ★", "★ ★ ★"][s], car().global_position + Vector3(0, 2.2, 0), UiTheme.GOLD if s > 0 else UiTheme.CREAM, 56)
 	task += 1
 	if task >= TASKS.size():
 		var total := _total()

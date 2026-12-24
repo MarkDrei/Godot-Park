@@ -255,6 +255,8 @@ func _food_court() -> void:
 				size = Vector2(5.6, 3.2)
 		add(mesh, p, yaw, 0.0, true, id)
 		map.add_obstacle_rect(p, size, -yaw)
+		if id in ["donut_stand", "kiosk"]:
+			map.add_roof(p, Vector2(4.6, 3.8) if id == "kiosk" else Vector2(3.2, 2.4), -yaw, gy(p) + (3.5 if id == "kiosk" else 2.8))
 		if id == "donut_stand":
 			var donut := add(PropModels.giant_donut(), p, yaw, 3.7, true, "GiantDonut")
 			donut.add_to_group("spinning")

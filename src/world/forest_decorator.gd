@@ -7,8 +7,8 @@ extends WorldBuilder
 
 ## Mine railway: polylines (x, z) from the mine portal.
 const RAILS := [
-	[Vector2(74, -251.0), Vector2(73, -243), Vector2(68, -236)],
-	[Vector2(73, -243), Vector2(84, -246), Vector2(94, -247)],
+	[Vector2(74, -251.0), Vector2(73, -243), Vector2(69.4, -240.6), Vector2(66.4, -240.0)],
+	[Vector2(73, -243), Vector2(77.6, -244.4), Vector2(82.4, -244.6)],
 ]
 
 
@@ -64,10 +64,19 @@ func _lumber_camp() -> void:
 	world.fires.append(Vector3(-40, gy(Vector2(-40, -159)) + 0.9, -159))
 	map.add_obstacle_circle(Vector2(-40, -159), 0.9)
 	put(ForestModels.chopping_block(), Vector2(-31, -158))
+	root.get_child(root.get_child_count() - 1).add_to_group("chopping_block")
 	map.add_obstacle_circle(Vector2(-31, -158), 0.5)
 	put(ForestModels.log_pile(3), Vector2(-29, -164), PI / 2, Vector2(3.0, 1.8))
 	put(ForestModels.log_pile(2), Vector2(-53, -160), 0.0, Vector2(3.0, 1.4))
-	put(ForestModels.axe_target(), Vector2(-51, -151), PI / 2, Vector2(1.0, 2.0))
+	var axes := put(ForestModels.axe_stand(), Vector2(-51, -151), PI / 2, Vector2(4.2, 1.6))
+	var stand := Node3D.new()      # the target hangs there on its own: AxeThrowGame swings it
+	stand.transform = axes
+	root.add_child(stand)
+	var disc := MeshInstance3D.new()
+	disc.mesh = ForestModels.axe_disc()
+	disc.position = Vector3(0, 3.36, 0.14)
+	disc.add_to_group("axe_disc")
+	stand.add_child(disc)
 	put(ForestModels.hammock(), Vector2(-29, -151), 0.0)
 	for s: float in [-1.0, 1.0]:
 		map.add_obstacle_circle(Vector2(-29 + s * 1.6, -151), 0.2)
@@ -141,16 +150,22 @@ func _dwarves() -> void:
 			var b: Vector2 = line[i + 1]
 			var d := b - a
 			put(ForestModels.rails(d.length()), a, atan2(d.x, d.y), Vector2.ZERO, gy(a) - 0.05)
-	var carts := [[Vector2(73.6, -248), "", 0.0], [Vector2(68.8, -237.5), "rock", 0.6], [Vector2(90, -246.6), "ore", 1.5]]
+	var carts := [[Vector2(73.6, -248), "", 0.0], [Vector2(67.2, -240.1), "rock", 1.4], [Vector2(80.4, -244.5), "ore", 1.6]]
 	for c: Array in carts:
 		put(ForestModels.mine_cart(c[1]), c[0], c[2], Vector2(1.2, 1.6))
 		root.get_child(root.get_child_count() - 1).add_to_group("decor_carts")
+	# Where the tracks end: the smelting furnace and the dump (SwitchGame).
+	var oven := SwitchGame.FURNACE
+	put(ForestModels.smelter(), oven, 0.0, Vector2(3.4, 3.4))
+	world.fires.append(Vector3(oven.x, gy(oven) + 4.6, oven.y))
+	put(ForestModels.rubble_heap(), SwitchGame.DUMP)
+	map.add_obstacle_circle(SwitchGame.DUMP, 2.0)
 	put(ForestModels.switch_tower(), Vector2(98, -240), -PI / 2, Vector2(3.4, 3.0))
 	add_sign("Stellwerk", Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(98, gy(Vector2(98, -240)), -240)), Vector3(0, 3.0, 1.38), 70)
 
 
 func _quarry() -> void:
-	var faces := [[Vector2(47, -244), 7.0], [Vector2(55, -246), 8.0], [Vector2(44, -236), 5.0], [Vector2(80, -236), 5.5],
+	var faces := [[Vector2(47, -244), 7.0], [Vector2(55, -246), 8.0], [Vector2(44, -236), 5.0], [Vector2(90, -235), 5.5],
 		[Vector2(63, -247), 6.0]]
 	for i in faces.size():
 		var p: Vector2 = faces[i][0]

@@ -655,6 +655,17 @@ func add_obstacle_rect(center: Vector2, size: Vector2, rot: float, flags := BLOC
 				solid[cz * W + cx] |= flags
 
 
+## A roof the camera stays above or in front of (CameraRig): `top` is its height above the sea of the map.
+func add_roof(center: Vector2, size: Vector2, rot: float, top: float) -> void:
+	var r := size.length() * 0.5
+	var lo := to_cell(center - Vector2(r, r))
+	var hi := to_cell(center + Vector2(r, r))
+	for cz in range(lo.y, hi.y + 1):
+		for cx in range(lo.x, hi.x + 1):
+			if in_rect(cell_center(Vector2i(cx, cz)), center, size, rot):
+				roof[cz * W + cx] = clampi(roundi(top * 10.0), 0, 255)
+
+
 func add_obstacle_ellipse(center: Vector2, radii: Vector2, flags := BLOCK_WALKERS) -> void:
 	var lo := to_cell(center - radii)
 	var hi := to_cell(center + radii)

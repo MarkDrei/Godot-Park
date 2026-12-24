@@ -18,7 +18,7 @@ static var coast_stories: CoastStories
 
 static func setup(game: Game) -> void:
 	var world: World = game.world
-	MinigolfGame.build_course(world)
+	GolfCourse.build(world)
 	minigames = {
 		"boule": BouleGame.new(),
 		"minigolf": MinigolfGame.new(),
@@ -215,6 +215,22 @@ static func _fair_counters(world: World) -> void:
 	prizes.available_fn = func(_a: Actor) -> bool: return sascha_there.call() and not any_active()
 	prizes.action_fn = func(a: Actor) -> void: FairTrade.open_prizes(a)
 	world.fair.add_child(prizes)
+
+
+## A game in a small field of its own (bumper cars, a race) is starting or running.
+static func in_small_field() -> bool:
+	for m: Minigame in minigames.values():
+		if m.active and m.slim:
+			return true
+	return false
+
+
+## A minigame that looks through its own camera is on (not one in which the player walks or drives about).
+static func has_camera() -> bool:
+	for m: Minigame in minigames.values():
+		if m.active and not m.free_roam:
+			return true
+	return false
 
 
 static func any_active() -> bool:

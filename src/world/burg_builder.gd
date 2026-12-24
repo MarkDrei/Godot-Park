@@ -263,9 +263,20 @@ func _stalls() -> void:
 		burg.spots[st[0]] = Vector3(front.x, gy(front), front.y) + Vector3(fwd(yaw).x, 0, fwd(yaw).y) * 0.6
 		var behind := p + fwd(yaw) * -0.2
 		burg.posts[st[0]] = [Vector3(behind.x, gy(behind), behind.y), yaw]
+		if st[0] == "dice":
+			_prop("dice", BurgModels.dice_board(true), Transform3D(Basis(Vector3.UP, yaw), burg.posts["dice"][0] + Vector3(fwd(yaw).x, BurgDice.FELT, fwd(yaw).y)))
 	var witch := BurgLayout.place("herb_witch") + Vector2(0, -3.4)
 	_put(BurgModels.cauldron(), witch)
 	map.add_obstacle_circle(witch, 0.7)
+
+
+## Something a minigame takes away while it plays with its own (Burg.props).
+func _prop(id: String, mesh: Mesh, at: Transform3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.transform = at
+	root.add_child(mi)
+	burg.props[id] = mi
 
 
 ## The market's well in the middle, benches round it.
@@ -370,6 +381,20 @@ func _tournament() -> void:
 			for k in 8:
 				var bp := p + right(yaw) * (-17.5 + k * 5.0) + fwd(yaw) * -(tier * BurgModels.STAND_DEPTH)
 				new_bench(bp, yaw, y + 0.02, 1, false)
+		# The audience: the whole top row, and between the benches below.
+		var places: Array[Transform3D] = []
+		for tier in 3:
+			for k in 39:
+				var x := -19.0 + k
+				if tier < 2 and absf(fposmod(x + 17.5 + 2.5, 5.0) - 2.5) < 1.45:
+					continue   # a bench
+				var q := p + right(yaw) * x + fwd(yaw) * (-tier * BurgModels.STAND_DEPTH - 0.08)
+				places.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(q.x, gy(p) + BurgModels.STAND_TIERS[tier] - 0.46, q.y)))
+		var audience := Spectators.new()
+		audience.name = "Spectators%d" % (0 if side < 0.0 else 1)
+		root.add_child(audience)
+		audience.setup(places, 40 + int(side))
+		burg.spectators.append(audience)
 	for side: float in [-1.0, 1.0]:
 		var bp := c + Vector2(side * (size.x * 0.5 + 3.0), 0)
 		batch.add(BurgModels.banner(BurgModels.RED if side < 0 else BurgModels.BLUE), Transform3D(Basis(), Vector3(bp.x, gy(bp), bp.y)))
@@ -401,10 +426,9 @@ func _tournament() -> void:
 	# Tug of war: a rope across the pitch with a red ribbon in the middle.
 	var tg := BurgLayout.place("tug")
 	var kit := MeshKit.new()
-	kit.rod(Vector3(-6, 0.1, 0), Vector3(6, 0.1, 0), 0.05, 0.05, 5, Color("c9a86a"))
-	kit.box(Vector3(0, 0.12, 0), Vector3(0.12, 0.14, 0.2), BurgModels.RED)
-	kit.box(Vector3(0, 0.02, 0), Vector3(0.1, 0.02, 3.0), Color("f1eee6"))
-	_put(kit.commit(), tg)
+	kit.rod(Vector3(-6, 0.05, 0), Vector3(6, 0.05, 0), 0.045, 0.045, 5, Color("c9a86a"))
+	kit.box(Vector3(0, 0.06, 0), Vector3(0.12, 0.12, 0.2), BurgModels.RED)
+	_prop("tug", kit.commit(), Transform3D(Basis(), Vector3(tg.x, gy(tg), tg.y)))   # lies there until somebody pulls it
 	# Archery: the shooting line, the targets 36 m north.
 	var ar := BurgLayout.place("archery")
 	var at := BurgLayout.place("archery_targets")

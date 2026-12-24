@@ -6,6 +6,7 @@ extends DriveJob
 ## cheers over the radio.
 
 const FLAVOURS := ["Erdbeere", "Schoko", "Vanille", "Pistazie"]
+const COLOURS := [Color("f79ab8"), Color("a8744a"), Color("fbe7a2"), Color("b4dc8a")]
 ## What the children say (VoiceLines: the crowd's children have these lines).
 const ORDER := "%s, bitte!"
 const WRONG := "Ich wollte doch %s!"
@@ -50,11 +51,17 @@ func begin() -> void:
 	stopped = 0.0
 	_last_minute = false
 	hide_target()
-	set_info("Halte in einer Wohnstraße südlich der Parkallee an: die Melodie lockt die Kinder.")
+	set_info("Halte in einer Wohnstraße südlich der Parkallee")
 	radio("Ciao! Fahr in die Wohnstraßen und halt an. Die Melodie macht den Rest!")
 	_flavour_buttons.clear()
 	for i in FLAVOURS.size():
-		_flavour_buttons.append(add_button(FLAVOURS[i], func() -> void: serve(i), 130))
+		var b := add_button(FLAVOURS[i], func() -> void: serve(i), 136, str(i + 1))
+		for s: String in ["normal", "hover", "pressed"]:
+			var sb := UiTheme.button("normal").duplicate() as StyleBoxFlat
+			sb.bg_color = {"normal": COLOURS[i], "hover": (COLOURS[i] as Color).lightened(0.12), "pressed": (COLOURS[i] as Color).darkened(0.15)}[s]
+			sb.set_corner_radius_all(20)
+			b.add_theme_stylebox_override(s, sb)
+		_flavour_buttons.append(b)
 
 
 ## Residential: the streets south of the Parkallee (not the Kastanienallee).
@@ -65,7 +72,10 @@ static func residential(p: Vector2) -> bool:
 func job_tick(delta: float) -> void:
 	time += delta
 	var c := car()
-	set_score("Eis verkauft %d/%d · %d s" % [served, KIDS, maxi(0, int(TIME - time))])
+	show_job(served, KIDS)
+	show_time(TIME - time, TIME)
+	if served > 0 or not queue.is_empty():
+		set_info("")
 	if TIME - time < 60.0 and not _last_minute:
 		_last_minute = true
 		radio("Noch eine Minute, dann ist das Eis alle!")
@@ -83,7 +93,10 @@ func job_tick(delta: float) -> void:
 		elif not q["asked"] and kid.distance_to(Vector3(hatch().x, 0, hatch().y)) < (1.6 if kid.is_moving() else 4.0):
 			q["asked"] = true
 			kid.face(c.global_position)
-			kid.say(ORDER % FLAVOURS[q["wish"]], 6.0)
+			Voice.say(kid, kid.voice(), ORDER % FLAVOURS[q["wish"]])
+			kid.last_said = ORDER % FLAVOURS[q["wish"]]
+			var ice := "ice_%d" % int(q["wish"])
+			hud.bubble(kid, func() -> Vector3: return kid.global_position + Vector3(0, kid.rig.height + 0.15, 0) if is_instance_valid(kid) else Vector3.INF, [ice])
 	if served >= KIDS or time >= TIME:
 		end({"won": served >= KIDS, "joy": 15.0 + served,
 			"text": "%d Kinder glücklich gemacht%s." % [served, ", %d Mal die falsche Sorte" % wrong if wrong > 0 else ""]
@@ -144,6 +157,7 @@ func serve(i: int) -> void:
 				kid.say(HAPPY[rng.randi() % HAPPY.size()], 2.0)
 				kid.emote("happy")
 				Sound.play("coin")
+				pop("+%s" % GameState.format_money(PRICE), kid.global_position + Vector3(0, kid.rig.height + 0.5, 0), UiTheme.GOLD, 44)
 				if served == KIDS / 2:
 					radio("Schon die Hälfte! Bravissimo, weiter so!")
 				_send_away(q, true)
@@ -160,6 +174,8 @@ func serve(i: int) -> void:
 func _send_away(q: Dictionary, happy: bool) -> void:
 	queue.erase(q)
 	var kid: Actor = q["kid"]
+	if is_instance_valid(hud):
+		hud.unbubble(kid)
 	if happy:
 		kid.set_item("icecream")
 	(kid.brain as HumanBrain).think = 3.0

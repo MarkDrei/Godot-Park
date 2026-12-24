@@ -54,7 +54,8 @@ func job_tick(delta: float) -> void:
 	if warm < 20.0 and not _hurried:
 		_hurried = true
 		radio("Beeil dich, die Pommes werden labbrig!")
-	set_score("Bestellung %d/%d · noch warm: %d s · %s" % [delivered + 1, ORDERS, int(warm), way_text()])
+	show_job(delivered, ORDERS, "Noch warm" if warm > 0.0 else "Kalt")
+	show_time(warm, WARM)
 	if arrived():
 		_deliver()
 
@@ -70,6 +71,7 @@ func _deliver() -> void:
 		GameState.add_stat("deliveries_warm")
 	GameState.add_money(pay, "Lieferung %s" % ("noch warm!" if warm > 0.0 else "(lauwarm)"))
 	Sound.play("coin")
+	pop("+%s" % GameState.format_money(pay), car().global_position + Vector3(0, 2.6, 0), UiTheme.GOLD if warm > 0.0 else UiTheme.CREAM, 46)
 	if delivered >= ORDERS:
 		end({"won": true, "joy": 18.0, "text": "Alle drei Bestellungen ausgeliefert – %s verdient." % GameState.format_money(earned)
 			+ quote("Alle satt! Du bist mein bester Fahrer.")})

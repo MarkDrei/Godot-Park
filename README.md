@@ -80,8 +80,9 @@ The UI is German; code and docs are English. Architecture: [doc/arc42.md](doc/ar
   touch joystick plus Gas/Bremse, gamepad triggers; E gets out, F honks): nobody can be run
   over (people jump aside, cars brake on their own), bumps are soft, and you don't get tired
   in a car. Two drive-ins: the burger drive-in "Zum Durchfahrer" (with a memory game for the
-  family order) and the drive-in cinema with an evening film. Traffic with traffic lights
-  (AI cars wait at red, keep their distance and stop for people), ten residents (Taxi-Tanja,
+  family order) and the drive-in cinema with a silent film to piano music in the evening. Traffic
+  with traffic lights (AI cars wait at red, keep their distance and stop for people), ten
+  residents (Taxi-Tanja,
   Meister Kurt, Tankwart Toni, Burger-Bodo, Kino-Karla, Fahrlehrer Friedrich, Schrott-Siggi,
   Eismann Gianni, Polizistin Petra, Opa Egon) plus passers-by and children; traders at the
   petrol station, the drive-in counter and the scrapyard (funny horns). Twelve town minigames:
@@ -98,7 +99,8 @@ The UI is German; code and docs are English. Architecture: [doc/arc42.md](doc/ar
 - **Needs for the player too**: a very hungry or tired player slows down (NPCs keep their pace), sad ones slump and
   sad smileys rise above them. Sitting on a bench quickly takes away fatigue, a nap on it (Special while sitting) even faster; the HUD bars show
   animated arrows while a need changes. The player moves twice as fast as the NPCs.
-- **23 minigames** (and 8 more at the Ritterburg) (11 in park and Nordwald, 12 in the Oststadt): Boule, Minigolf (6 holes), Hütchenspiel, Frisbee with Balu (also as the dog),
+- **More than 50 minigames, rides and jobs** (doc/minigames.md): what to do follows from the scene, no text says
+  when to press. In the park and the Nordwald: Boule, Minigolf (6 holes), Hütchenspiel, Frisbee with Balu (also as the dog),
   holiday photo for Peggy, Pfandjagd, Futterchaos at the pond, giant Tic-Tac-Toe vs. Boris; in the
   Nordwald axe throwing and a wood chopping duel with Holger and the dwarves' switchman game.
 - **Jobs & quests**: dog walking for Mia, the mime stuck in an invisible box, the bridge troll's riddles,
@@ -149,6 +151,7 @@ scripts/web_test.sh pond     # screenshots of single presets (see tests/web/shot
 scripts/web_test.sh scenario:layout   # phone-sized screenshots at every shot() of a scenario file
 scripts/web_test.sh perf     # draw calls at fixed spots against their budgets
 scripts/gallery.py seasons pond   # native screenshots in seconds, no export (doc/graphics.md)
+scripts/gallery.py film boule     # a minigame played by a bot, as a sheet of pictures (doc/minigames.md)
 scripts/android_test.sh      # boots an Android emulator (via Docker if needed), runs the APK
 scripts/check.sh             # re-import and list GDScript errors
 scripts/bake_map.sh          # bake the whole map (assets/map/world.png; release.sh does it when needed)
@@ -193,7 +196,7 @@ src/actors     actors, needs, procedural rigs
 src/ai         human and animal brains, activities
 src/interact   benches, shops, food, bottles, interactables
 src/game       bootstrap, player control, conversations, quests, easter eggs
-src/minigames  the eleven minigames
+src/minigames  the minigames, rides and jobs, and what they share (doc/minigames.md)
 src/ui         HUD, touch controls, map, notebook, menus
 tests          unit tests, scenario tests, web screenshot script, gallery (native screenshots)
 tools          voice generation, texture generation

@@ -350,8 +350,9 @@ const STAND_A_FRAME := Vector2(-2.3, 1.8)
 ## pennants along the eaves, a big sign on the ridge and goods for its `kind` ("fish", "ice",
 ## "kiosk", "souvenirs", "rental") on the counter, the shelves and outside. `far`: only the shape
 ## (the backdrop's stand-in). Front +Z; the vendor stands inside.
-static func beach_stand(kind: String, col: Color, far := false) -> Mesh:
-	return cached("beach_stand_%s_%s_%s" % [kind, col.to_html(false), far], func() -> Mesh:
+## `bare`: without its goods (stand_goods).
+static func beach_stand(kind: String, col: Color, far := false, bare := false) -> Mesh:
+	return cached("beach_stand_%s_%s_%s_%s" % [kind, col.to_html(false), far, bare], func() -> Mesh:
 		var kit := MeshKit.new()
 		var wall := col.lightened(0.72)
 		var trim := WHITE
@@ -398,6 +399,14 @@ static func beach_stand(kind: String, col: Color, far := false) -> Mesh:
 			StallParts.bunting(kit, Vector3(sx * 2.06, 2.78, 1.62), Vector3(sx * 2.06, 2.78, -1.62), 6, 0.18, StallParts.GAY, true)
 		StallParts.topper(kit, _topper_of(kind), Vector3(1.15, 3.62, -0.05), 0.9, col)
 		StallParts.a_frame(kit, Vector3(STAND_A_FRAME.x, 0, STAND_A_FRAME.y), WOOD_DARK, kind.length())
+		if not bare:
+			_stand_goods(kit, kind, col)
+		return kit.commit())
+
+
+static func stand_goods(kind: String, col: Color) -> Mesh:
+	return cached("stand_goods_%s_%s" % [kind, col.to_html(false)], func() -> Mesh:
+		var kit := MeshKit.new()
 		_stand_goods(kit, kind, col)
 		return kit.commit())
 
@@ -647,13 +656,24 @@ static func pirate_ship() -> Mesh:
 static func volleyball_net() -> Mesh:
 	return cached("volleyball_net", func() -> Mesh:
 		var kit := MeshKit.new()
-		for x: float in [-4.8, 4.8]:
-			kit.cylinder(Vector3(x, -0.3, 0), 2.9, 0.06, 0.06, 6, WHITE)
-		kit.box(Vector3(0, 2.38, 0), Vector3(9.6, 0.07, 0.02), WHITE)
+		for sx: float in [-1.0, 1.0]:
+			kit.smooth = true
+			kit.cylinder(Vector3(sx * 4.8, -0.3, 0), 2.92, 0.05, 0.045, 14, WHITE)
+			kit.sphere(Vector3(sx * 4.8, 2.64, 0), Vector3(0.065, 0.06, 0.065), RED, 8, 12)
+			for k in 3:      # red and white bands
+				kit.cylinder(Vector3(sx * 4.8, 0.2 + k * 0.5, 0), 0.25, 0.056, 0.056, 14, RED)
+			for z: float in [-1.0, 1.0]:      # guy ropes
+				kit.rod(Vector3(sx * 4.8, 2.45, 0), Vector3(sx * 5.9, 0.0, z * 1.1), 0.012, 0.012, 5, Color("e8dcc0"))
+				kit.cylinder(Vector3(sx * 5.9, -0.02, z * 1.1), 0.2, 0.025, 0.018, 7, WOOD_DARK)
+			kit.smooth = false
+		for e: Array in [[2.4, 0.1], [1.5, 0.07]]:
+			kit.box(Vector3(0, e[0], 0), Vector3(9.5, e[1], 0.025), WHITE)
+		for x: float in [-4.0, 4.0]:
+			kit.box(Vector3(x, 1.95, 0), Vector3(0.06, 0.94, 0.028), WHITE)
 		for k in 8:
-			kit.box(Vector3(0, 1.62 + k * 0.1, 0), Vector3(9.5, 0.012, 0.012), Color("2a2a2a"))
-		for k in 48:
-			kit.box(Vector3(-4.7 + k * 0.2, 1.97, 0), Vector3(0.012, 0.8, 0.012), Color("2a2a2a"))
+			kit.box(Vector3(0, 1.58 + k * 0.1, 0), Vector3(9.5, 0.018, 0.018), Color("e8e4d8"))
+		for k in 80:
+			kit.box(Vector3(-4.7 + k * 0.119, 1.95, 0), Vector3(0.018, 0.86, 0.018), Color("e8e4d8"))
 		return kit.commit())
 
 

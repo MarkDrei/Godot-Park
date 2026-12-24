@@ -15,7 +15,32 @@ static func draw(c: CanvasItem, id: String, r: Rect2) -> void:
 	var o := r.get_center()
 	var u := s / 100.0   # icons are designed on a 100 × 100 grid around the centre
 	var p := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * u
+	if id.begins_with("ice_"):     # a scoop of one of the van's flavours (IceVanJob)
+		_poly(c, [p.call(-20, -2), p.call(20, -2), p.call(0, 44)], Color("d9a55c"))
+		c.draw_line(p.call(-10, 4), p.call(5, 30), Color("a86f30"), 2.5 * u)
+		c.draw_line(p.call(10, 4), p.call(-5, 30), Color("a86f30"), 2.5 * u)
+		var col: Color = IceVanJob.COLOURS[int(id.trim_prefix("ice_"))]
+		c.draw_circle(p.call(0, -16), 26 * u, col.darkened(0.12))
+		c.draw_circle(p.call(-1, -18), 24 * u, col)
+		c.draw_circle(p.call(-9, -26), 6 * u, col.lightened(0.45))
+		return
 	match id:
+		"bag_small", "bag_big":     # almonds in a paper cone (AlmondShift)
+			var k := 0.62 if id == "bag_small" else 1.0
+			var y := 14.0 if id == "bag_small" else 0.0
+			var q := func(x: float, z: float) -> Vector2: return p.call(x * k, z * k + y)
+			for n: Vector2 in [Vector2(-14, -28), Vector2(0, -34), Vector2(14, -28), Vector2(-7, -24), Vector2(8, -23)]:
+				_ellipse(c, q.call(n.x, n.y), Vector2(9, 7) * u * k, Color("8a4a22"))
+			_poly(c, [q.call(-28, -22), q.call(28, -22), q.call(0, 46)], Color("fff6e6"))
+			_poly(c, [q.call(-28, -22), q.call(-14, -22), q.call(0, 46)], Color("e8442e"))
+			_poly(c, [q.call(4, -22), q.call(17, -22), q.call(0, 46)], Color("e8442e"))
+			c.draw_polyline(PackedVector2Array([q.call(-28, -22), q.call(28, -22), q.call(0, 46), q.call(-28, -22)]), Color("a8644a"), 2.0 * u)
+		"cinnamon":
+			for v: float in [-24.0, 24.0]:
+				c.draw_line(p.call(-30, v), p.call(30, -v), Color("8a4a1e"), 13 * u)
+				c.draw_line(p.call(-28, v - 3), p.call(29, -v - 3), Color("b8703a"), 5 * u)
+				c.draw_circle(p.call(30, -v), 6.5 * u, Color("6a3410"))
+				c.draw_circle(p.call(30, -v), 3.0 * u, Color("d89a5a"))
 		"bread":
 			_round_rect(c, p.call(-34, -16), Vector2(68, 34) * u, Color("d9a55c"), 14 * u)
 			for x: float in [-16, 0, 16]:

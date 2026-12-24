@@ -129,6 +129,10 @@ func _make_rig() -> Rig:
 			var b := BirdRig.new()
 			b.build(def.get("preset", "drake"))
 			return b
+		"horse":
+			var h := HorseRig.new()
+			h.build(def.get("preset", "horse"))
+			return h
 		_:
 			var q := QuadrupedRig.new()
 			q.build(def.get("preset", "labrador"), def.get("look", {}))
@@ -284,10 +288,20 @@ func stand_up() -> void:
 		anim = "idle"
 
 
-## One-shot animation for `duration` seconds (overrides the activity animation).
+## One-shot animation for `duration` seconds (overrides the activity animation); it begins at its beginning.
 func play_anim(name: String, duration := 2.0) -> void:
 	_override = name
 	_override_time = duration
+	_anim_serial += 1
+
+
+## A minigame poses the body itself while this is not empty (HumanRig "puppet"): "bend" forward,
+## "twist" (to the left), "side" (leaning, to the left), "crouch" (metres), "stride" (left foot ahead), "lean" (the whole body, back is
+## negative), "head" (down), and where the hands are: "l", "r" (places in the world, on what they
+## hold). Angles in radians.
+var puppet := {}
+var grip: Array = []            # two places in the world the hands hold while sitting on a ride: left, right (Ride)
+var _anim_serial := 0
 
 
 ## Eat or drink something over a few seconds, then apply its effect.
@@ -352,6 +366,8 @@ var _name_tag: Label3D
 ## shows: a bubble you can't hear looked like a missing voice.
 func say(text: String, duration := 3.5) -> void:
 	last_said = text
+	if is_human() and Gameplay.has_camera():
+		return      # their words would stand right before the lens (the host speaks through the game's HUD)
 	if rig and Voice.in_hearing(self):
 		rig.say(text, duration)
 		Voice.say(self, voice(), text)
@@ -735,6 +751,17 @@ func _animate(delta: float) -> void:
 	if vehicle and st["anim"] == "sit":
 		st["hands"] = vehicle.hand_places().map(func(p: Vector3) -> Vector3: return rig.to_local(p))
 		st["leg_room"] = vehicle.leg_room()
+	elif grip.size() == 2 and st["anim"] == "sit":
+		st["hands"] = grip.map(func(p: Vector3) -> Vector3: return rig.to_local(p))
+	st["serial"] = _anim_serial
+	if not puppet.is_empty() and _override_time <= 0.0:
+		var pose := puppet.duplicate()
+		for hand: String in ["l", "r"]:
+			if pose.has(hand):
+				pose[hand] = rig.to_local(pose[hand])
+		st["anim"] = "puppet"
+		st["puppet"] = pose
+		st["sharpness"] = 26.0
 	if look_target != Vector3.INF:
 		var d := look_target - global_position
 		st["look_yaw"] = angle_difference(yaw, atan2(d.x, d.z))

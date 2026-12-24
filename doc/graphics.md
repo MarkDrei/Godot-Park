@@ -43,6 +43,9 @@ linear vertex colours; until this overhaul every colour was darkened twice. So t
 | `src/shaders/light.gdshaderinc` | `LIGHT_UP`, `light()`, cloud shadows, `lamp_light` |
 | `src/shaders/land.gdshaderinc` | land maps, `season_colour`, `grass_mix` |
 | `src/shaders/common.gdshaderinc` | noise, snow, wetness; `relief`, `fallen`, `rock`, `field` for their users |
+| `chips`, `puff`, `ripple`, `trail` `.gdshader` | what flies, spreads and leaves a track in the minigames (`GameFx`, doc/minigames.md) |
+| `haunted.gdshader` | inside the ghost train: up to twelve lamps and a fright's flash, no sun, no sky |
+| `crowd`, `crystal`, `crt` `.gdshader` | the spectators in the castle's stands, Morwen's ball, the tube of an arcade machine |
 | `src/world/environment_controller.gd` | sun path by season, table `LIGHT` by the sun's height, weather, all global values |
 | `src/world/season_palette.gd` | colours of the year per kind of plant |
 | `src/world/land_maps.gd` | the maps; `mow()` keeps grass short round small things, `add_crown()` |
@@ -131,6 +134,7 @@ scripts/gallery.py start
 scripts/gallery.py seasons pond                       # four seasons on one sheet
 scripts/gallery.py take path@winter@t16 jens@qlow     # season, hour, quality level
 scripts/gallery.py profile forest                     # what costs draw calls there
+scripts/gallery.py film boule                         # a minigame, played by a bot (doc/minigames.md)
 ```
 
 The browser stays the reference for WebGL: `scripts/web_test.sh title pond winter`.

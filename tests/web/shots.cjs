@@ -196,6 +196,19 @@ const PRESETS = {
   arcade_snake: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-236,-60&minigame=arcade_snake', wait: 26000 },
   arcade_astro: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-236,-60&minigame=arcade_astro', wait: 26000 },
   arcade_bricks: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-236,-60&minigame=arcade_bricks', wait: 26000 },
+  // Minigames as on a phone (844 x 390, touch): one picture each of what runs through its own shaders.
+  phone_tug: { q: 'time=14&season=1&weather=0&burg=1&control=jens&touch=1&minigame=burg_tug', wait: 26000, phone: true },
+  phone_crystal: { q: 'time=14&season=1&weather=0&burg=1&control=jens&touch=1&minigame=burg_crystal', wait: 26000, phone: true },
+  phone_archery: { q: 'time=14&season=1&weather=0&burg=1&control=jens&touch=1&minigame=burg_archery', wait: 26000, phone: true },
+  phone_gulls: { q: 'time=14&season=1&weather=0&coast=1&control=jens&touch=1&minigame=coast_gulls', wait: 26000, phone: true },
+  phone_sandcastle: { q: 'time=14&season=1&weather=0&coast=1&control=jens&touch=1&minigame=coast_sandcastle', wait: 24000, phone: true },
+  phone_volleyball: { q: 'time=14&season=1&weather=0&coast=1&control=jens&touch=1&minigame=coast_volleyball', wait: 24000, phone: true },
+  phone_almonds: { q: 'time=14&season=1&weather=0&fair=1&control=jens&touch=1&at=-210,3&minigame=almond_shift', wait: 26000, phone: true },
+  phone_cans: { q: 'time=14&season=1&weather=0&fair=1&control=jens&touch=1&at=-210,3&minigame=booth_cans', wait: 24000, phone: true },
+  phone_ghost: { q: 'time=14&season=1&weather=0&fair=1&control=jens&touch=1&at=-286,-50&minigame=ride_ghost', wait: 34000, phone: true },
+  phone_snake: { q: 'time=14&season=1&weather=0&fair=1&control=jens&touch=1&at=-236,-60&minigame=arcade_snake', wait: 26000, phone: true },
+  phone_bottles: { q: 'time=14&season=1&weather=0&control=jens&touch=1&at=1,54&minigame=bottles', wait: 14000, phone: true },
+  phone_boule: { q: 'time=14&season=1&weather=0&control=jens&touch=1&minigame=boule', wait: 12000, phone: true },
   arcade_touch: { q: 'time=14&season=1&weather=0&fair=1&control=jens&touch=1&at=-236,-60&minigame=arcade_astro', wait: 26000 },
   fair_arcade_hall: { q: 'time=20.5&season=1&weather=0&freeze=1&fair=1&cam=-236,5,-44,-236,1.5,-66', wait: 16000 },
   fair_ghost: { q: 'time=23&season=1&weather=0&freeze=1&fair=1&cam=-289.5,2.6,-44.5,-293.5,1.4,-51', wait: 16000 },
@@ -309,7 +322,7 @@ async function runScenario(browser, spec) {
       continue;
     }
     const p = PRESETS[name];
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const page = await browser.newPage(p.phone ? PHONE : { viewport: { width: 1280, height: 720 } });
     const errors = [];
     let drawCalls = -1;
     // The game says when the park and the areas a preset asks for are there; `wait` counts from a

@@ -1,150 +1,223 @@
 ---
 name: minigame-design
-description: Rules and checklist for designing, building and reviewing Bank frei! minigames (timing, aiming, riding, throwing, any game with a "press now" moment) so they are playable on a phone the first time. Use when adding a new minigame, changing a game's controls or rules, or when the owner says a game is confusing or hard to play.
+description: How to design, build, film and review Bank frei! minigames (also rides, booths, arcade machines and driving jobs) so that a player on a phone knows from the scene itself what to do and when, sees what it did, and enjoys looking at it. Use when adding a minigame, when changing a game's controls, rules, camera, texts, difficulty or feedback, and when the owner says a game is confusing, too obvious, ugly, dull or hard to play.
 ---
 
-# Designing minigames that are playable at once
+# Minigames that explain themselves
 
-The base class is `src/minigames/minigame.gd` (HUD panel, buttons, `set_info`, `set_score`,
-`host_say`, `show_power`, `set_cue`, `look`). Read one finished game that follows these rules
-before writing a new one: `burg_rings.gd` (timing), `burg_joust.gd` (aiming with a 2D overlay),
-`burg_archery.gd` (aiming in 3D, follow camera). **Update this skill** when a game teaches you
-something new, with the date.
+The owner's bar (2026-12-24, about the castle's games): a message that says when to press is too
+blunt. "Das sollte subtiler sein, der Spieler soll immer wissen was zu tun ist, aber das soll sich
+aus dem Spiel ergeben."
 
-## Why this skill exists (retro, 2026-10-22)
+So at every moment the picture alone has to answer three questions:
 
-Phase 3 of the Ritterburg (commit ca8462b, 2026-10-19) shipped eight games in one commit with
-green tests. The owner could not play Tjost and Ringstechen and found archery hard to follow:
+1. **What is mine to do?** (Whose hand, which thing?)
+2. **When, or how far?** (What meets what?)
+3. **What did it do?** (Where, and why?)
 
-| What the owner saw | Cause |
+If a text has to answer one of them, the scene is not finished. Don't write a better text: change
+the scene.
+
+The pieces (`Minigame`, `GameHud`, `GameFx`, `GameAim`, `GameExtra` …), a table of all games with
+the thing that shows their moment, and the film tool are described in `doc/minigames.md`. Read it
+first. Then read one finished game that is close to yours: `coast_volleyball.gd` (timing),
+`coast_skipping.gd` (hold and let go), `burg_rings.gd` (hold to steer), `burg_archery.gd` (aiming),
+`coast_gulls.gd` (tap the thing), `almond_shift.gd` (choosing), `coaster_ride.gd` (a ride).
+
+## 1. Find the cue in the real thing
+
+Before any code, answer in one sentence: **what does somebody look at who really does this?** The
+angler looks at the float, the smith's helper at the hammer, the volleyball player at the ball
+over the arms. That thing is the cue. Build it, make it big, and compute the result from it.
+
+How games of this project got from a message to a scene:
+
+| Was | Is |
 |---|---|
-| Tjost: "I got points now and then, but no idea why" | The crosshair sat on Kunibert's shield 30–60 m away: on a phone it was **not visible at all** (the old screenshot shows no crosshair). The scoring zones were not drawn anywhere, and no result said which zone was hit. |
-| Ringstechen: the lance goes up a bit, sometimes down, never reaches the ring | The lance was a hand item moved by the generic `throw` animation (arm swings up, then down), **unrelated to the hit test**, which was a hidden `tip_x` number. An early press **used up the next ring** without saying so. |
-| Archery: the crosshair goes into or behind the target | The crosshair moved in a vertical plane, but the target face leans back by 0.12 rad. |
-| Archery: the arrows are hard to see | A thin 8 mm hand-item arrow, 0.9 s flight, camera 8.5 m in front of the target: the arrow was on screen for the last ~0.2 s only. |
+| Volleyball: the ball turns green, "JETZT!" | The ball drops to the waiting arms, its shadow runs into the ring in the sand |
+| Stone skipping: a gauge with green and red | Rings on the water: one close by when steep, ten far out when flat. As many as there are, it skips |
+| Sandcastle: a ring turns green | The bucket's shadow lies on the last storey; the new one stays where it fell |
+| Gull alarm: red ring, "!", three buttons | A gull flies at the roll and gets bigger; one taps the gull |
+| Fishing: "Biss! Schnell Aktion drücken!" | A float that twitches, then goes under |
+| Tug of war: a bar with a zone | A drummer's mallet comes down, Kunibert heaves |
+| Piet misses at random | Piet starts too late, because the ball was played cleanly into the corner |
 
-Root causes behind all four:
-1. **The tests played with knowledge the player does not have.** They read `m.aim`, `m.tip_x()`
-   and called `m.strike()` "in the very frame", so they passed while the screen showed nothing
-   usable. Green tests said "the mechanics work", not "a person can play this".
-2. **Screenshots were taken but only checked for layout** (overlaps, panels), not for "can I see
-   what I need to decide, at the moment I have to decide it?". No screenshot showed the
-   decision moment.
-3. **Visuals were reused, not designed for the rule:** a hand item and a generic animation stood
-   in for the lance, a plain plane for a tilted face. What the player sees was not what counts.
-4. **Rules lived in the code and in one line of info text**, without the vocabulary the screen
-   uses (no "gold middle = 3", no "green = now").
-5. **Volume:** eight games at once, each tested for "can it be won", none played as a
-   first-timer would play it.
+Good carriers of a moment: two things that meet (tip and ring, shadow and target), a body that
+winds up (arm back, crouch, on tiptoe), a rhythm one hears and sees, something that grows, sinks,
+trembles or tightens, a face. Bad ones: words, traffic-light colours, bars with a zone, a flash
+out of nowhere.
 
-## Rules
+## 2. One of four gestures
 
-### 1. One sentence of rules, and the screen shows each word of it
-- Write the rule as one or two sentences **before** coding: "When the ring glows green, press
-  Stechen: the lance goes up and spears it." Put it in `set_info` and in `describe()`.
-- Every noun in that sentence must be something you can point at on the screen (the ring,
-  green, the lance). Every number must be visible where it applies (draw the zones with their
-  points, like `ShieldAim` in `burg_joust.gd`).
-- The host's first line says the same in their own words (`host_say`; it is voiced, see below).
+One main button (bottom right, E, space, gamepad A, or a finger anywhere in the view), and it
+reacts to the press, not to the release.
 
-### 2. What the player sees is what counts
-- The visual that the player watches must be the hit test: the lance points where it will hit
-  (`BurgHorseGame.point_lance`), the ring sits where the tip has to be, the crosshair lies on the
-  real surface (`_on_target` follows the target's tilt). Compute the hit **from** that geometry,
-  or the geometry from the hit, never two separate models.
-- Do not use hand items with generic animations (`throw`, `ride`) for a game action. Hold the
-  tool as a mesh the game positions every frame, and animate the action itself (thrust, lift).
-- Things that must stay in front of a surface go along its normal (`target_normal() * 0.08`),
-  tilted with it.
+1. **Tap** when two things meet.
+2. **Hold for strength, let go.** Show the result while it is held: a ring where it will land.
+3. **Hold to steer**: held it rises, let go it sinks.
+4. **Drag to aim** (finger relative, mouse, keys). One finger must be able to do 2 and 4 together.
 
-### 3. Big enough on a phone
-- The phone is 844×390 CSS px (`web_test.sh scenario:<file>`). What the player must watch
-  (target, crosshair, ring, ball) should be **at least ~40 px** on that screen, the moving
-  marker at least ~25 px.
-- If the thing to aim at is far away in 3D, show it as a **2D overlay** at the side of the
-  screen (`ShieldAim`), and keep the 3D scene as the story.
-- Move the camera so the action is seen **across** the view, not along it: a lance pointing
-  away from a camera behind the rider is a dot (Ringstechen: camera from the side).
-- Fast small things get thicker, brighter and slower: the flight arrow's shaft is 56 mm thick with glowing
-  fletching and flies 1.6 s, and the camera follows it (`BurgArchery._follow`).
+Choosing means tapping the thing itself, not a button called "Links". More buttons only for what a
+hand would really take (small bag, big bag, cinnamon), with a picture on them.
 
-### 4. Tell the player when to act
-- A timing game shows the moment: the target changes colour (gold → green) and a big word
-  appears (`set_cue("JETZT!")`). The cue must already include the reaction delay: show it when
-  a press **now** would hit (`reach_x()` adds the speed × lift time).
-- A coming event gets a bar (`show_power`) until it happens (Tjost: until the riders meet).
-- Windows: at least ~0.3 s at the game's speed (Ringstechen: ±0.8 m at 4.8 m/s). Lower speed
-  before shrinking anything else.
-- The first chance comes after a run-up of 3 s or more (time to read the panel).
+A mere tap in a holding game (< 0.16 s) costs nothing and brings the hint back. A press far from any
+chance costs nothing.
 
-### 5. Every press has a visible, fair result
-- Each action gets feedback within ~0.2 s: an animation that matches the outcome (the ring
-  stays on the lance; the arrow sticks where it hit) and a big cue (`"+3 Mitte!"`,
-  `"Zu früh!"`, `"Verpasst!"`), plus the host's line.
-- Results name the reason in the game's words: which zone, too early/too late, not pressed.
-- A press far from any target **costs nothing**. Only a press close to a target and outside its
-  window may lose it, and then the cue says so. Never consume the next target silently.
-- One button, one meaning, always the same verb ("Stechen!", "Stoß!", "Schießen!").
+## 3. What is seen is what counts
 
-### 6. The opponent's score is explained too
-- If the opponent scores at random, show their points next to yours each round
-  (`"Kunibert +1"`), so a loss is understandable.
+- One geometry. The hit test reads the position of the mesh the player watches (the lance's tip,
+  the hook's shadow, the storey below), or the mesh is placed from the hit test. Never a hidden number
+  beside a decorative animation.
+- A preview is a promise: the same function draws the ring and moves the ball
+  (`BallSim.trace`, `CoastSkipping.touches`). Scatter only so much that nobody notices.
+- Luck needs a visible reason, or a visible die.
+- Opponents play by things one can see (Kunibert's shield moves, Holger swings at his pace).
 
-### 7. Lessons from the Möwenbucht's games (2026-10-22)
-- **Check where the camera is and looks in the first frame.** The telescope first looked north,
-  back into the player's own face; the lighthouse's eye sat inside the lantern. A screenshot of
-  the first second shows it at once; tests can check the view direction (`test_telescope`).
-- **A target behind the player needs a pointer.** A light pillar alone does not help when the
-  next buoy is behind the boat: an arrow at the edge of the screen that turns towards it, with
-  its distance (`CoastBoatRace.TargetArrow`).
-- **The UI font has no arrow symbols** (◀ ▶ ▲ ▼ come out as boxes): label buttons with words
-  ("Links", "Rechts", "Hoch", "Runter").
-- **Transparent water shows what lies under it**, also where the world ends: the deep sea is
-  opaque, only the shallows let the sand show through.
-- Ship games in small batches (the coast's came in two parts) and look at each one's phone shots.
-- **"JETZT!" means: a press now hits, and a press a moment later (~0.15 s) still does.** A cue
-  shown *before* the zone (leading by the reaction) made an instant press too early; show it
-  only while both now and now + reaction lie in the zone (`CoastSandcastle.in_reach`). The
-  game's own delays (a thrust coming up) are added on top, as in `BurgRings.reach_x`.
+## 4. Camera first
 
-## Testing a minigame
+Most bad games here had a bad camera. Decide it for the **decision moment**, then for the start, the
+flight and the result.
 
-1. **Play with the player's knowledge.** The scenario test decides when to press from what the
-   screen shows (the cue text, the ring's material, the overlay), and presses with real input
-   (`press("interact")`). Calling the game's method in "the very frame" from internal state is
-   allowed only as a second test for the scoring, never as the only test.
-2. **Test the failure paths:** too early, too late, not pressed, a press far from any target
-   (`test_ring_tilting_misses`).
-3. **Screenshot the decision moment** and the result: `shot("<game>_now")` while the cue is
-   up, `shot("<game>_hit")` right after. Natively, `shot()` takes game time (it resizes the
-   window): freeze the game around it (`m.set_process(false)`, shot, `set_process(true)`).
-4. **Look at the phone shots** (`scripts/web_test.sh scenario:<file>:<test>`, one test per
-   call, ~1–5 min each; `build/screenshots/<file>/`) and answer for each:
-   - Can I see the thing I have to watch, and is it at least ~40 px?
-   - Can I see the thing that will hit (lance tip, crosshair, ball), and does it point there?
-   - From this screen alone, would I know when to press and what I'd get?
-   - After the press, can I tell what happened and why?
-   If one answer is no, the game is not done, whatever the tests say.
-5. Browser timing runs on software rendering and is slow: a timing test that misses there is
-   expected (it did before the redesign too); the native run is the reference.
-6. Add or update the game's rows in `doc/test-scenarios.md` (with the screenshot names) and its
-   rules in the area's doc (e.g. `doc/burg.md`) in the same commit.
+- **Close.** What decides fills a fifth of the picture's height or more; on the phone (844 × 390) nothing one
+  has to watch is under 40 px, a moving marker not under 25. People and hands at 2 to 3 m, FOV
+  45 to 56. A telephoto lens (FOV 40) instead of a small target.
+- **Across the motion, not along it.** A lance seen from behind is a dot.
+- **Through the player's eyes** where one throws, aims, serves or rides: the own hand in the lower right,
+  the actor hidden. Show the player from outside for a second first in rides.
+- **Beside, not behind** somebody who works on something before them: past the shoulder to the
+  float, the jack, the stone.
+- Behind the counter rather than before the stall: faces look at you, and gulls fly at you.
+- Follow the result (arrow, stone, ball), then come back by itself. Glide, don't cut; a pan is
+  smoothed, a first-person seat is not (it lags in curves).
+- The horizon, the sea or a crowd in the background; the light from the side. `lamp()` in a stall.
+- The panel is at the top middle: if a face or the target is there, `hud.aside = true`.
+- Check the first frame: is anything in front of the lens, does it look the right way?
 
-## Voices
+## 5. Real things and somebody there
 
-Host lines go through `host_say` and are voiced (`tools/voices/voices.json`). Changing an
-instruction line breaks `test_voices.gd::test_voiced_lines_are_still_in_the_game` until the
-line is updated there: use the `elevenlabs-voices` skill (`scripts/voices.py generate <host>`,
-then `check --prune`). New short feedback lines ("Zu früh!", "Verpasst!") cost ~15 credits each.
+- The tool is a mesh in a hand: `actor.puppet = {"l": …, "r": …}` puts the fists at places in the
+  world. An arm reaches 0.6 m from the shoulder (1.4 m up): stand within half a metre, and give `crouch`
+  and `bend` until it reaches. Seen through the eyes: `GameHand`, or `GameHand.fist` on the thing.
+- Never a generic animation (`throw`) as the deed itself.
+- The thing changes: storeys pile up, logs lie beside the block, arrows stay in the target, the car
+  gets clean. After a round one sees what one has done.
+- Nobody plays alone: a line of customers, riders in the other seats, a host who stands in the
+  picture and claps (`GameExtra`, `company`, `crowd`). But `keep_clear` strangers who walk
+  through the picture, and move the host out of the line of sight.
+- Close to the camera a model needs 10+ rings on spheres, rounded edges, an inside where one looks
+  in, and no seam between parts (`MeshKit.tube` for bent rods). Look at it from the game's camera, not from
+  the park.
 
-## Checklist before shipping a game
+## 6. Every press is answered within 0.2 s, where it happened
 
-- [ ] Rule in 1–2 sentences in `set_info` and `describe()`; every word visible on screen.
-- [ ] Hit test computed from the same geometry the player sees; no generic hand-item animation.
-- [ ] Targets and markers ≥ ~40 / ~25 px on the phone; far targets as a 2D overlay.
-- [ ] "Now" cue (colour + `set_cue`) including the reaction delay; window ≥ ~0.3 s; run-up ≥ 3 s.
-- [ ] Every press: matching animation + big result cue with the reason; far presses free.
-- [ ] Opponent's points shown per round.
-- [ ] Scenario test presses from the visible cue with real input; failure paths tested.
-- [ ] Phone screenshots of the decision moment and the result, looked at with the four questions.
-- [ ] Voice lines updated; doc rows and rules updated.
+Use three or more of these at once, stronger for the better result:
+
+1. **The thing itself**: it sticks, splinters, topples, flees, sinks.
+2. **Bits and rings**: `GameFx.burst` in the right material, `ripple`, `Trail`.
+3. **Sound** of the material (`GameSounds`), its pitch climbing with a streak.
+4. **People**: the host's line, the crowd, the player cheers.
+5. **A number or two words at the place** (`pop`): "+8", "Sauber!", "Plopp!".
+6. The camera: a small `kick`, a pull-back at the end.
+
+A miss is told by what happened (the storey slides off, the ring clinks against the bottle), then in
+two or three words what was wrong: "Zu früh", "Falsche Tüte". A near miss looks different from a
+wild one. After a mistake one goes on: an early swing costs half a second, not the point.
+
+## 7. Few words
+
+- **One hint**, a line of at most 56 characters: what the gesture does, in the words of the thing.
+  "Halten hebt die Lanze, Loslassen senkt sie". "Halten, bis der Ring stimmt · Ziehen dreht". It may
+  name what one sees ("Einholen, wenn der Schwimmer abtaucht"), never call out the moment itself.
+  It goes with `learned()`, comes back with `remind()` or after 9 s without input.
+- No key names in it (they stand on the button), no "drück", no "jetzt!", no colours as orders.
+- The button says the deed: "Stülpen!", "Baggern!", "Reichen".
+- The host says one line in character. Changing a voiced line needs a new clip (skill
+  `elevenlabs-voices`), so change lines deliberately; new two-word lines are cheap.
+- The panel: score, tries as dots, time as a bar. No sentences.
+- `tests/unit/test_minigames.gd` checks these.
+
+## 8. Difficulty
+
+- First chance after 1.5 s or more, slow; a round 30 to 90 s, or three to five tries.
+- Windows of ±0.15 to 0.2 s at the start, ±0.1 s at the end. Make it faster with success, not with
+  time alone.
+- The strike of luck has to be possible: a perfect hit, a rare golden thing.
+- Somebody who fails sees the end quickly and gets "Nochmal" at once. Joy and a little pay even then.
+- Old records: `goal_done`, achievements and high scores were made for the old difficulty; check them.
+
+## Workflow
+
+1. **One sentence and one picture.** Write down the gesture, and the picture at the decision moment: what
+   is where, how big, what moves. If you can't, don't start coding.
+2. Build the scene and the camera; look at a film with `--idle`. Would a stranger know what to do?
+3. Rules from the geometry; feedback; sounds; people.
+4. **Write the bot** (`tests/game_players.gd`): it may only use what is on the screen. If it needs a hidden
+   number, go back to 1.
+5. **Film it**, several times, and look at every picture:
+
+   ```bash
+   scripts/gallery.py start
+   scripts/gallery.py film <id> --every 0.5 --from 1 --count 12
+   ```
+
+   - Cover the texts with your thumb: is it still clear what to do?
+   - Which picture is the decision moment? Is what decides big, in front, and lit?
+   - Is anything in the way (post, panel, button, hand, passer-by), cut off, floating, hollow, too dark?
+   - After the press: what happened, and why?
+   - Is it beautiful? Would one take a picture of it?
+   Film the ending and a bad round, too (`--from` later, a bot that stops), once at night and in winter.
+6. **Tests**: the bot to the end; then too early, too late, nothing, a mere tap; hands off at the end
+   (`player().visible`, `puppet` empty, `custom_motion` false, hidden props back).
+7. Browser at phone size (`scripts/web_test.sh scenario:<file>:<test>`): text sizes, buttons under the thumbs.
+8. Docs in the same commit: the table in `doc/minigames.md`, the area's doc, `doc/test-scenarios.md`;
+   voices; lessons here and in `doc/testing-notes.md`.
+
+Work through games in small batches, and film each after the last change to it, not only the first time.
+
+## Traps (each cost time once)
+
+| Symptom | Cause and cure |
+|---|---|
+| Green tests, unplayable game | The test pressed from internal state. Use the bot. |
+| "Why did I get points?" | Zones or distances not drawn, or drawn elsewhere than tested. |
+| Camera inside a head, a wall, a windmill | Look at the first frame and at every glide; hide the actor when near (`visible`), glide past the shoulder. |
+| A wall or a stall seems cut open | The camera's near plane; or single-sided quads: from inside a hull is invisible. |
+| Hands beside the thing | Out of reach (see 5), or left and right swapped: with the actor facing -Z their left is world -X. |
+| Two shadows, or one like a target | Turn off the thing's sun shadow, keep `GameFx.shadow` right below it. |
+| Something hides the counter or the lane | Props of the stall: put them into a group and hide them for the game (`booth_deco`, `fish_goods`), show them again in `cleanup`. |
+| The panel covers a face | `hud.aside`; look at the first three seconds, when title and host line are there. |
+| The hint covers the thing, or stays for ever | Shorter; `learned()`; `later(9.0, …hint(""))` for rides. |
+| Too fast for people, fine for the bot | Work out the window in seconds: width / speed. |
+| Forty storeys in 45 s | Let a perfect bot play: is the limit sensible, does it still look right (ladder, camera)? |
+| Nobody at the counter | Don't borrow visitors with a life of their own (they walk off): `GameExtra`. |
+| The host calls "Heiß!" from the climbing net | Walking about (`free_roam`), hosts go on with their day: `host_stays = true`. |
+| One game was never looked at | It was not in `src/minigames/` (the cinema). Compare the films with `Gameplay.minigames`, not with a folder. |
+| "Find the things", and one finds none | An idle film did not show it. Walking games need a bot that walks; what one seeks has to stick out of the grass and be seen from 30 m (`GameFx.glint`), and lie where one would look first. |
+| The opponent is a number in the panel | They stand 15 m away, out of the picture. Put them beside the player, with their own float, block, ball. |
+| Tries fill from the wrong side | Pips: used ones first, `HIT if i < used else LEFT`. |
+| `NaN` transforms, things vanish | Dividing by a speed that is 0 during a countdown. |
+| Physics games fall differently in tests | Big time steps: `Engine.time_scale = 1.0` while precision counts. |
+| `pingpong(t, secs)` behaves oddly | It is a GDScript builtin; use `there_and_back`. |
+| Colours too light or dark in a shader | This renderer does not convert `source_color`: `to_linear()` yourself. |
+
+## Checklist
+
+- [ ] The three questions are answered by the picture, with the texts covered.
+- [ ] One gesture; a tap or a far press wastes nothing.
+- [ ] Result computed from what is drawn; the preview is the outcome.
+- [ ] Decision moment ≥ 40 px, unobstructed, lit; first frame and ending looked at.
+- [ ] Real tool in real hands; the thing changes; somebody is there.
+- [ ] Three kinds of feedback at the place, a miss tells its reason.
+- [ ] One hint ≤ 56 characters, no keys, no "now"; panel without sentences.
+- [ ] Window ≥ ±0.15 s at the start; recovery instead of instant loss.
+- [ ] Bot plays from the screen; films looked at after the last change; failure paths tested.
+- [ ] Phone browser shot; docs, voices, scenario rows, lessons.
+
+## What the owner has said so far
+
+- **2026-10-22**, castle games: points without knowing why, a lance that never reached the ring, a
+  crosshair that sat behind the target, arrows one could not see. Cause: what was drawn was not what was
+  tested, targets far away, generic animations, eight games in one batch. The first version of this skill
+  answered with big "JETZT!" cues. That was the wrong cure for "I don't know when".
+- **2026-12-24**: those cues are too blunt; it has to follow from the game. All games were rebuilt by the
+  rules above. When in doubt, take away text and show more.

@@ -177,42 +177,58 @@ func test_unicorn_and_toy_car_can_be_had() -> void:
 	check(toasted("Spielzeugauto"), "and the toast says so")
 
 
-## Schaukel-Duell: pushing at the turning points swings to the top and beats Finja.
+## Schaukel-Duell: legs out on the way forward, in on the way back gets to the cloud before Finja.
 func test_swing_duel() -> void:
 	var m: SwingGame = await in_minigame("swing_duel")
-	check(m.active, "started")
 	check(player().seat != null and player().seat.kind == "swing", "on the swing")
-	await shot("swing_duel", {"player": head(player())})
-	var r := await play_until_done(m, func() -> void:
-		if m.at_top() and m.lockout <= 0.0:
-			m.push(), 40.0)
-	check(r.get("won", false), "won (best %d %%, Finja %d %%)" % [roundi(m.best * 100.0), roundi(m.host_best * 100.0)])
-	check(GameState.stat("swing_best") >= 95, "swung to the top (%d %%)" % GameState.stat("swing_best"))
-	check(player().seat == null, "off the swing afterwards")
+	check(m.clouds.size() == 2, "a cloud hangs before each swing")
+	await shot("swing_duel", {"player": head(player()), "cloud": m.clouds[0].global_position + Vector3(0, -1.1, 0)})
+	check(await play_game(m, 60.0), "it ends")
+	check(result.get("won", false), "the player's cloud first (after %.0f s, Finja %d %%)" % [m.time, roundi(m.host_best * 100.0)])
+	check(GameState.stat("swing_best") == 100, "swung to the cloud (%d %%)" % GameState.stat("swing_best"))
+	check(player().seat == null and (player().rig as HumanRig).swing_legs < 0.0, "off the swing afterwards")
 
 
-## Pushing in the middle of the swing brakes it.
-func test_swing_duel_wrong_timing_brakes() -> void:
+## The legs held out all the time gain nothing: Finja nudges hers first.
+func test_swing_duel_without_rhythm() -> void:
 	var m: SwingGame = await in_minigame("swing_duel")
-	m.amp = 0.8
-	m.phase = 0.0
-	m.lockout = 0.0
-	m.push()
-	check(m.amp < 0.7, "pushed in the middle: slower (%.2f)" % m.amp)
+	_action("interact", true)
+	check(await wait_until(func() -> bool: return m.hud != null and m.time > 6.0 and m.hud._hint_on, 20.0), "the hint comes back")
+	check(await wait_until(func() -> bool: return m.state == "done", 60.0), "it ends")
+	_action("interact", false)
+	check(m.best < 0.8 and m.host_best >= 1.0, "Finja is first (%.2f to %.2f after %.0f s)" % [m.best, m.host_best, m.time])
 	m.quit()
 
 
-## Trampoline: pushing off on landing goes higher, up to somersaults, and beats Robin.
+## Trampoline: pushing off while the mat is down goes higher, holding in the air turns somersaults; beats Robin.
 func test_trampoline_game() -> void:
 	var m: TrampolineGame = await in_minigame("trampoline")
-	check(m.active, "started")
+	check(await play_game(m, 15.0, func() -> bool: return m.h > 1.2 and m.state == "air" and m._y > 0.8), "every push goes higher")
 	await shot("trampoline", {"player": head(player())})
-	var r := await play_until_done(m, func() -> void:
-		if m.to_landing() < 0.08:
-			m.push(), 40.0)
+	check(await play_game(m, 60.0), "it ends")
 	check(m.saltos > 0, "somersaults (%d)" % m.saltos)
-	check(r.get("won", false), "beat Robin (%d to %d)" % [m.points, m.robin_points])
-	check(not player().custom_motion, "back on the ground")
+	check(result.get("won", false), "beat Robin (%d to %d)" % [m.points, m.robin_points])
+	check(not player().custom_motion and player().puppet.is_empty() and absf(player().rotation.x) < 0.01, "back on the ground, upright")
+
+
+## Upside down onto the mat: a flop, no points; without pushing the jumps get lower.
+func test_trampoline_flop() -> void:
+	var m: TrampolineGame = await in_minigame("trampoline")
+	m.h = 2.6
+	m.t = 0.0
+	m.state = "air"
+	await wait_until(func() -> bool: return m.t > m.air_time() * 0.8, 5.0)
+	m.turned = 0.5
+	var points := m.points
+	check(await wait_until(func() -> bool: return m.state == "flop", 3.0), "lands on the back")
+	check(m.points == points and m.hud._hint_on, "no points, the hint is back")
+	await wait_until(func() -> bool: return m.state == "air", 5.0)
+	check(m.h <= TrampolineGame.MIN_H + 0.01, "starts again from below")
+	m.h = 2.0
+	await wait_until(func() -> bool: return m.state == "mat", 5.0)
+	await wait_until(func() -> bool: return m.state == "air", 5.0)
+	check(m.h < 1.7, "without a push the next jump is lower (%.2f)" % m.h)
+	m.quit()
 
 
 ## Treasure hunt: walking to the key's cell and digging finds it.
@@ -224,6 +240,8 @@ func test_sand_dig_finds_the_key() -> void:
 		if m.hidden[c] == -1:
 			key = c
 	check(key.x >= 0, "the key is in the sand")
+	var mika := m.host().global_position
+	check(m._ring.visible and m._ring.global_position.distance_to(m.cell_center(m.cell_at(player().global_position))) < 0.3, "the ring lies where one would dig")
 	await shot("sanddig", {"player": head(player())})
 	# A cell next to it first: "heiß".
 	var near := Vector2i(key.x + (1 if key.x + 1 < SandDigGame.COLS else -1), key.y)
@@ -237,6 +255,8 @@ func test_sand_dig_finds_the_key() -> void:
 	await wait(0.2)
 	await press("interact")
 	check(player().has_item("rusty_key"), "found the rusty key")
+	await wait(4.0)
+	check(m.host().global_position.distance_to(mika) < 0.5, "Mika stays and watches (%.1f m)" % m.host().global_position.distance_to(mika))
 	m.quit()
 	var again: SandDigGame = await in_minigame("sanddig")
 	check(not again.hidden.values().has(-1), "the key is only found once")

@@ -12,7 +12,10 @@ var item_id := ""
 var phase := 0.0
 var lod := 0                            # 0 full, 1 reduced, 2 culled
 var time := 0.0
+var anim_time := 0.0                    # seconds since the current animation began
 
+var _anim_name := ""
+var _anim_serial := 0
 var _target := {}                       # bone -> Vector3 euler
 var _current := {}
 var _pos_target := {}                   # bone -> Vector3 offset
@@ -148,6 +151,12 @@ func say(text: String, duration := 3.5) -> void:
 	_speech_time = duration
 
 
+func hush() -> void:
+	_speech_time = 0.0
+	if _speech:
+		_speech.visible = false
+
+
 func is_speaking() -> bool:
 	return _speech_time > 0.0
 
@@ -178,6 +187,11 @@ func update_overlays(delta: float) -> void:
 ## Called by the actor every frame. `st` describes the desired pose.
 func animate(delta: float, st: Dictionary) -> void:
 	time += delta
+	anim_time += delta
+	if st.get("anim", "idle") != _anim_name or st.get("serial", 0) != _anim_serial:
+		_anim_name = st.get("anim", "idle")
+		_anim_serial = st.get("serial", 0)
+		anim_time = 0.0
 	update_overlays(delta)
 	if lod >= 2:
 		return

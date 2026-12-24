@@ -130,6 +130,39 @@ func tube(rings: Array, sides: int, cols: Variant, power := 2.0) -> void:
 				indices.append_array([first + k, next + k1, first + k1, first + k, next + k, next + k1])
 
 
+## A smooth body along any line (a horse's trunk, neck, legs): `rings` are [middle, half axis u, half
+## axis v, hold], u and v as vectors; `cols` a colour or one per ring (they blend). Both ends close in a point
+## when their half axes are tiny.
+func loft(rings: Array, sides: int, cols: Variant, power := 2.0) -> void:
+	var n := rings.size()
+	var shape := _outline(sides, power)
+	var at := verts.size()
+	var pts: Array[PackedVector3Array] = []
+	for r: Array in rings:
+		var line := PackedVector3Array()
+		for q in shape:
+			line.append((r[0] as Vector3) + (r[1] as Vector3) * q.x + (r[2] as Vector3) * q.y)
+		pts.append(line)
+	# Which way round: outwards is away from the middle.
+	var probe := (pts[mini(n / 2 + 1, n - 1)][0] - pts[maxi(n / 2 - 1, 0)][0]).cross(pts[n / 2][1] - pts[n / 2][sides - 1])
+	var turn := 1.0 if probe.dot(pts[n / 2][0] - (rings[n / 2][0] as Vector3)) > 0.0 else -1.0
+	var along := 0.0
+	for i in n:
+		if i > 0:
+			along += (rings[i][0] as Vector3).distance_to(rings[i - 1][0])
+		for k in sides:
+			var v := (pts[mini(i + 1, n - 1)][k] - pts[maxi(i - 1, 0)][k]).cross(pts[i][(k + 1) % sides] - pts[i][(k + sides - 1) % sides]) * turn
+			if v.length_squared() < 1e-12:
+				v = (rings[i][0] as Vector3) - (rings[1 if i == 0 else i - 1][0] as Vector3)
+			_add(pts[i][k], v.normalized(), cols[i] if cols is Array else cols, Vector2(0.01 + 0.5 * absf(2.0 * k / sides - 1.0), 0.01 + along), rings[i][3])
+	for i in n - 1:
+		for k in sides:
+			var k1 := (k + 1) % sides
+			var a := at + i * sides
+			var c := at + (i + 1) * sides
+			indices.append_array([a + k, a + k1, c + k1, a + k, c + k1, c + k] if turn > 0.0 else [a + k, c + k1, a + k1, a + k, c + k, c + k1])
+
+
 static var _outlines := {}
 static var _spheres := {}
 

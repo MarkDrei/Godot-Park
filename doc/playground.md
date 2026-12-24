@@ -66,15 +66,16 @@ Afterwards they tell of a treasure in the sandbox where a troll once played. Ach
 
 ## Games
 
-- **Schaukel-Duell mit Finja** (`SwingGame`, spot north of the first swing set): 25 s; push when
-  the swing turns at the top (|sin phase| ≥ 0.8) for height, pushing in the middle brakes. Finja
-  reaches 78–90 %. Achievement "Bis in den Himmel" at 100 %.
-- **Trampolin mit Robin** (`TrampolineGame`, spot east of the trampoline): 20 s; push off within
-  0.2 s of landing (or just after) to go 0.45 m higher, else sink; height × 10 points per jump,
-  somersault from 2.4 m (+15). Robin has 110–150 points.
+- **Schaukel-Duell mit Finja** (`SwingGame`, spot north of the first swing set): as on a real
+  swing, legs out (held) on the way forward, in on the way back gives height; before each swing
+  hangs a cloud, whoever first nudges theirs with the feet wins. Achievement "Bis in den Himmel".
+- **Trampolin mit Robin** (`TrampolineGame`, spot east of the trampoline): 25 s; the mat gives way
+  under the feet, pressing while it does pushes off, the deeper, the higher. High up, holding turns
+  a somersault. Height and somersaults score.
 - **Schatzsuche mit Mika** (`SandDigGame`, free roam, spot south of the sandbox): the sandbox is
-  5 × 4 cells, three things buried, eight tries; dig where you stand (Aktion); Mika says
-  heiß / warm / kalt. While Bruno's key has not been found, it is one of the three.
+  5 × 4 cells, three things buried, eight tries; dig where you stand (Aktion), a ring in the sand
+  shows where; a pennant from blue to red stays on every hole, Mika stands by and says heiß / warm /
+  kalt. While Bruno's key has not been found, it is one of the three.
 
 ## Bruno's chest
 

@@ -13,6 +13,10 @@ var time := 0.0
 ## where its games start (id -> position).
 var posts := {}
 var spots := {}
+## The audience in the two stands, there while the tournament ground is open.
+var spectators: Array[Spectators] = []
+## Things a minigame puts away while it plays with its own: "tug" the rope, "dice" the board.
+var props := {}
 ## All torch flames in one mesh (BurgBuilder), lit at dusk.
 var flames: MeshInstance3D
 
@@ -49,10 +53,19 @@ var _show_hour := -1
 var _show := []                 # [[knight, horse, lane z, from x], …]
 
 
+## The stands cheer (0..1).
+func excite(amount: float, secs := 1.6) -> void:
+	for s in spectators:
+		s.excite(amount, secs)
+
+
 func _process(delta: float) -> void:
 	time += delta
 	if flames:
 		flames.visible = Clock.daylight() < 0.5
+	var here := Clock.hour() >= 9.5 and Clock.hour() < 19.5
+	for s in spectators:
+		s.visible = here
 	if show_t >= 0.0:
 		_show_step(delta)
 	elif _show_due():
@@ -70,27 +83,31 @@ func _show_due() -> bool:
 func start_show() -> bool:
 	_show_hour = Clock.day * 24 + int(Clock.hour())
 	_show.clear()
-	for e: Array in [["kunibert", "donner", BurgHorseGame.LANE_N, BurgHorseGame.X1], ["adelheid", "wolke", BurgHorseGame.LANE_S, BurgHorseGame.X0]]:
+	for e: Array in [["kunibert", "donner", BurgJoust.HIS, BurgHorseGame.X1], ["adelheid", "wolke", BurgJoust.MINE, BurgHorseGame.X0]]:
 		var k := world.find_actor(e[0])
 		var hrs := world.find_actor(e[1])
 		if k == null or hrs == null or k.controlled or k.inside or k.dormant or (hrs.brain as AnimalBrain).state == "ridden":
 			_show.clear()
 			return false
 		_show.append([k, hrs, e[2], e[3]])
+	_riding = BurgHorseGame.new()   # the riding games' way with horses and lances
+	_riding.world = world
+	add_child(_riding)
 	for e: Array in _show:
 		var k: Actor = e[0]
-		var hrs: Actor = e[1]
 		if k.brain:
 			k.brain.suspend()
-		k.set_item("lance")
-		k.custom_motion = true
-		hrs.custom_motion = true
-		hrs.inside = false
-		hrs.visible = true
-		(hrs.brain as AnimalBrain).state = "ridden"
+		_riding.take_horse((e[1] as Actor).actor_id)
+		var cols: Array = BurgHorseGame.COLOURS[(e[1] as Actor).actor_id]
+		_riding.give_lance(k, cols[0], cols[1])
 	show_t = 0.0
-	Sound.play("music", Vector3(BurgLayout.LISTS.x, 1, BurgLayout.LISTS.y), -8.0)
+	_met = -1
+	Sound.play("horn_fanfare", Vector3(BurgLayout.LISTS.x, 1, BurgLayout.LISTS.y), -8.0)
 	return true
+
+
+var _riding: BurgHorseGame
+var _met := -1                  # the last run whose lances have met
 
 
 func _show_step(delta: float) -> void:
@@ -101,46 +118,53 @@ func _show_step(delta: float) -> void:
 		return
 	var k := fmod(show_t, SHOW_RUN) / SHOW_RUN
 	var dir := 1.0 if run % 2 == 0 else -1.0
+	var speed := (BurgHorseGame.X1 - BurgHorseGame.X0) / SHOW_RUN
+	if k < 0.5 and _met != run - 1:
+		_met = run - 1
 	for e: Array in _show:
-		var knight: Actor = e[0]
-		var hrs: Actor = e[1]
 		var x0: float = e[3]
 		var x1 := BurgHorseGame.X0 + BurgHorseGame.X1 - x0
 		var x := lerpf(x0, x1, k) if dir > 0 else lerpf(x1, x0, k)
-		var going := signf(x1 - x0) * dir
-		var p := Vector3(x, world.map.walk_height(x, e[2]), e[2])
-		var yaw := PI / 2 if going > 0 else -PI / 2
-		hrs.global_position = p
-		hrs.yaw = yaw
-		hrs.rotation.y = yaw
-		hrs.velocity = Vector3(going * (BurgHorseGame.X1 - BurgHorseGame.X0) / SHOW_RUN, 0, 0)
-		knight.global_transform = Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, BurgHorseGame.SADDLE, 0))
-		knight.yaw = yaw
-		knight.anim = "ride"
-	var before := fmod(show_t - delta, SHOW_RUN) / SHOW_RUN
-	if before < 0.5 and k >= 0.5:
-		Sound.play("hit", Vector3(BurgLayout.LISTS.x, 1.5, BurgLayout.LISTS.y))
+		var yaw := PI / 2 if signf(x1 - x0) * dir > 0 else -PI / 2
+		_riding.ride(e[0], e[1], Vector3(x, world.map.walk_height(x, e[2]), e[2]), yaw, speed)
+		_riding.gallop(e[1], speed)
+		if k < 0.03:
+			_riding.break_lance(e[0], false)
+	for i in 2:
+		var me: Actor = _show[i][0]
+		var other: Actor = _show[1 - i][0]
+		var ahead := Vector3(sin(me.yaw), 0, cos(me.yaw))
+		_riding.point_lance(me, other.global_position + Vector3(0, 1.2, 0) if k < 0.485 else _riding.lance_grip(me) + ahead + Vector3(0, 0.3 + 1.2 * smoothstep(0.5, 0.6, k), 0))
+	if k >= 0.485 and _met != run:
+		_met = run
+		var at := ((_show[0][0] as Actor).global_position + (_show[1][0] as Actor).global_position) * 0.5 + Vector3(0, 1.3, 0)
+		var broken := rng.randi() % 3      # one lance splinters, or both
+		for i in 2:
+			if broken in [i, 2]:
+				_riding.break_lance(_show[i][0], true)
+				GameFx.burst(world, "splinters", at, Vector3(1.0 if i == 0 else -1.0, 0.9, 0), 1.2)
+		Sound.play("crack", at, 2.0)
+		Sound.play("cheer", at, -4.0)
+		excite(1.0, 1.8)
+
+
+## Rides in the show right now (then nobody can play against them).
+func in_show(a: Actor) -> bool:
+	return show_t >= 0.0 and _show.any(func(e: Array) -> bool: return e[0] == a)
 
 
 func end_show() -> void:
 	for e: Array in _show:
 		var knight: Actor = e[0]
-		var hrs: Actor = e[1]
 		if is_instance_valid(knight):
-			knight.custom_motion = false
-			knight.anim = "idle"
-			knight.set_item("")
-			knight.rotation = Vector3(0, knight.yaw, 0)
 			var q := Vector2(knight.global_position.x, knight.global_position.z + (3.5 if e[2] > BurgLayout.LISTS.y else -3.5))
-			knight.teleport(Vector3(q.x, world.map.walk_height(q.x, q.y), q.y))
+			_riding.dismount(knight, Vector3(q.x, world.map.walk_height(q.x, q.y), q.y))
 			if knight.brain:
 				knight.brain.resume()
-		if is_instance_valid(hrs):
-			hrs.custom_motion = false
-			hrs.velocity = Vector3.ZERO
-			(hrs.brain as AnimalBrain).state = "idle"
-			var home: Array = hrs.def.get("home", [])
-			if home.size() == 2:
-				hrs.teleport(Vector3(home[0], world.map.walk_height(home[0], home[1]), home[1]))
+	if is_instance_valid(_riding):
+		_riding.drop_lances()
+		_riding.release_horses()
+		_riding.queue_free()
+		_riding = null
 	_show.clear()
 	show_t = -1.0

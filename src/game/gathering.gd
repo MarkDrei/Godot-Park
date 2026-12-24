@@ -29,6 +29,8 @@ const CATCH := {
 	"harbour": {"herring": 45, "mackerel": 25, "plaice": 18, "old_boot": 12},
 	"boat": {"plaice": 30, "cod": 34, "mackerel": 20, "herring": 10, "lobster": 6},
 }
+## What the prompt says while the line is out: the float shows the moment (FishingLine).
+const FISHING := "Einholen, wenn der Schwimmer abtaucht"
 const CATCH_SAID := {"fish": "Eine Forelle!", "herring": "Ein Hering!", "mackerel": "Eine Makrele!", "plaice": "Eine Scholle!",
 	"cod": "Ein Dorsch!", "lobster": "Ein Hummer! So ein Glück!", "old_boot": "Ein alter Gummistiefel. Na toll."}
 ## Chance of amber with a handful of shells.
@@ -44,7 +46,7 @@ var world: World
 var spots: Array[Dictionary] = []
 var target: Dictionary = {}          # spot nearest to the player (prompt/anchor)
 var job: Dictionary = {}             # {spot, actor, hits, done, t} while working
-var fishing: Dictionary = {}         # {spot, actor, bite_in, bite_left}
+var fishing: Dictionary = {}         # {spot, actor, bite_in, bite_left, line}
 var _stumps := {}                    # spot id -> stump MeshInstance3D
 var rng := RandomNumberGenerator.new()
 
@@ -167,7 +169,7 @@ func get_prompt(a: Actor) -> String:
 	if not job.is_empty():
 		return "%s … %d / %d" % [verb(job["spot"]), job["done"], job["hits"]]
 	if not fishing.is_empty():
-		return "Biss! Schnell einholen!" if fishing["bite_left"] > 0.0 else "Angeln … warte auf einen Biss"
+		return FISHING
 	if target.is_empty():
 		return ""
 	var k: Dictionary = KINDS[target["kind"]]
@@ -223,7 +225,10 @@ func start(a: Actor, s: Dictionary) -> bool:
 	if s["kind"] == "fishing":
 		# The surf rod (tier 2) brings bites sooner.
 		var wait := rng.randf_range(3.0, 7.0) if tier < 2 else rng.randf_range(1.5, 4.0)
-		fishing = {"spot": s, "actor": a, "bite_in": wait, "bite_left": 0.0, "pos": a.global_position}
+		fishing = {"spot": s, "actor": a, "bite_in": wait, "bite_left": 0.0, "pos": a.global_position,
+			"line": FishingLine.cast(a, s.get("face", s["pos"]), a.world)}
+		if a.controlled and a.vehicle == null and UI.game:
+			UI.game.camera.look_along(a.yaw, 0.5, 30.0)      # past the shoulder to the float
 		return true
 	var step: float = HIT_TIME[tier]
 	if s["kind"] in ["tree", "secret_tree", "rock"] and Potions.active("mining") and a.controlled:
@@ -347,21 +352,28 @@ func _fish(delta: float) -> void:
 	var a: Actor = fishing["actor"]
 	if _cancelled(a, fishing["pos"]):
 		_stop(a)
-		fishing = {}
+		_line_in()
 		return
 	if fishing["bite_left"] > 0.0:
 		fishing["bite_left"] -= delta
 		if fishing["bite_left"] <= 0.0:
 			GameState.toast.emit("Zu langsam – der Fisch ist weg.", "info")
 			_stop(a)
-			fishing = {}
+			_line_in()
 		return
 	fishing["bite_in"] -= delta
 	if fishing["bite_in"] <= 0.0:
 		fishing["bite_left"] = 1.6
-		a.rig.emote_text("!", UiTheme.GOLD)
-		Sound.play("splash", a.global_position)
-		GameState.toast.emit("Es zappelt! Schnell Aktion drücken!", "info")
+		(fishing["line"] as FishingLine).bite()
+
+
+## The fishing is over; `caught` flies to the angler.
+func _line_in(caught := "") -> void:
+	if is_instance_valid(fishing.get("line")):
+		(fishing["line"] as FishingLine).pull_out(caught)
+	if UI.game:
+		UI.game.camera.manual_timer = minf(UI.game.camera.manual_timer, 1.0)      # it may follow again
+	fishing = {}
 
 
 ## What bites at a spot: by its "catch" table (CATCH), else a trout.
@@ -383,19 +395,18 @@ func catch_at(s: Dictionary) -> String:
 func _reel_in() -> void:
 	var a: Actor = fishing["actor"]
 	if fishing["bite_left"] <= 0.0:
-		GameState.toast.emit("Zu früh – noch beißt keiner.", "info")
+		GameState.toast.emit("Zu früh – noch hing keiner dran.", "info")
 		_stop(a)
-		fishing = {}
+		_line_in()
 		return
-	var spot: Dictionary = fishing["spot"]
-	fishing = {}
+	var caught := catch_at(fishing["spot"])
+	_line_in(caught)
 	_stop(a)
 	if a.vehicle:
 		a.anim = "sit"
-	var caught := catch_at(spot)
 	if a.add_item(caught) > 0:
-		GameState.add_stat("fish_caught")
 		if caught != "old_boot":
+			GameState.add_stat("fish_caught")
 			GameState.add_to_set("fish_kinds", caught)
 		if caught in ["herring", "mackerel", "plaice", "cod", "lobster"]:
 			GameState.add_to_set("sea_fish", caught)

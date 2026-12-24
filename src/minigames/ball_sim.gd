@@ -95,6 +95,43 @@ func _collide_balls(a: Ball, b: Ball) -> void:
 		b.v += n * imp
 
 
+## The way a ball would take from p along `dir`: straight, off the walls (not the movers), up to `metres`.
+func trace(p: Vector2, dir: Vector2, metres: float, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array([p])
+	var step_m := r * 0.45
+	var d := dir.normalized()
+	var gone := 0.0
+	while gone < metres:
+		p += d * step_m
+		gone += step_m
+		var turned := false
+		for w: Array in walls:
+			var q := Geometry2D.get_closest_point_to_segment(p, w[0], w[1])
+			var n := p - q
+			if n.length() < r and n.length() > 0.00001 and d.dot(n) < 0.0:
+				n = n.normalized()
+				p = q + n * r
+				d = (d - (1.0 + restitution) * d.dot(n) * n)
+				var slower := d.length()      # it loses speed there and does not get as far
+				gone += (metres - gone) * (1.0 - slower * slower)
+				d = d.normalized()
+				turned = true
+		if turned:
+			out.append(p)
+	out.append(p)
+	return out
+
+
+## The point `metres` along a line of points, INF beyond its end.
+static func along(path: PackedVector2Array, metres: float) -> Vector2:
+	for i in range(1, path.size()):
+		var l := path[i - 1].distance_to(path[i])
+		if metres <= l:
+			return path[i - 1].lerp(path[i], metres / maxf(l, 0.00001))
+		metres -= l
+	return Vector2.INF
+
+
 func resting(threshold := 0.03) -> bool:
 	for b in balls:
 		if b.active and b.v.length() > threshold:

@@ -704,14 +704,16 @@ static func giant_board() -> Mesh:
 static func giant_mark(is_x: bool) -> Mesh:
 	return cached("giant_mark_%s" % is_x, func() -> Mesh:
 		var kit := MeshKit.new()
+		kit.smooth = true
 		if is_x:
-			var col := Color("d8463a")
-			kit.push(Transform3D(Basis(Vector3.UP, PI / 4), Vector3.ZERO))
-			kit.box(Vector3(0, 0.15, 0), Vector3(1.1, 0.3, 0.22), col)
-			kit.box(Vector3(0, 0.15, 0), Vector3(0.22, 0.3, 1.1), col)
-			kit.pop()
+			var col := Color("e04a3a")
+			for a: float in [PI / 4, -PI / 4]:
+				var d := Vector3(cos(a), 0, sin(a)) * 0.5
+				kit.rod(Vector3(0, 0.15, 0) - d, Vector3(0, 0.15, 0) + d, 0.15, 0.15, 16, col, false)
+				for s: float in [-1.0, 1.0]:
+					kit.sphere(Vector3(0, 0.15, 0) + d * s, Vector3(0.15, 0.15, 0.15), col, 8, 14)
 		else:
-			kit.torus(Vector3(0, 0.15, 0), 0.42, 0.13, 14, 5, Color("3a7fd8"))
+			kit.torus(Vector3(0, 0.15, 0), 0.42, 0.14, 32, 12, Color("3a86e8"))
 		return kit.commit())
 
 
@@ -726,12 +728,67 @@ static func boule_border() -> Mesh:
 
 
 static func ball(color: Color, radius: float) -> Mesh:
-	return cached("ball_%s_%.2f" % [color.to_html(), radius], func() -> Mesh:
+	return cached("ball_%s_%.3f" % [color.to_html(), radius], func() -> Mesh:
 		var kit := MeshKit.new()
 		kit.smooth = true
 		kit.detail = 1.6
 		kit.use("nosnow")
-		kit.sphere(Vector3.ZERO, Vector3(radius, radius, radius), color, 4, 8)
+		kit.sphere(Vector3.ZERO, Vector3(radius, radius, radius), color, 9, 16)
+		return kit.commit())
+
+
+## A balloon hanging from its knot at the origin, 0.55 m: glossy, with a highlight.
+static func party_balloon(color: Color) -> Mesh:
+	return cached("party_balloon_%s" % color.to_html(), func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.use("car")
+		kit.lathe(PackedVector2Array([Vector2(0.0, -0.56), Vector2(0.075, -0.548), Vector2(0.14, -0.505), Vector2(0.182, -0.44), Vector2(0.198, -0.36), Vector2(0.186, -0.27), Vector2(0.148, -0.18), Vector2(0.09, -0.1), Vector2(0.036, -0.05), Vector2(0.018, -0.032)]), 26, color)
+		kit.use("nosnow")
+		kit.cylinder(Vector3(0, -0.04, 0), 0.035, 0.026, 0.01, 10, color.darkened(0.15))
+		kit.rod(Vector3(0, -0.01, 0), Vector3(0, 0.03, 0), 0.004, 0.004, 5, Color("f1e6cc"))
+		kit.sphere(Vector3(-0.075, -0.45, 0.145), Vector3(0.028, 0.042, 0.016), color.lightened(0.75), 6, 10)
+		return kit.commit())
+
+
+## A racing helmet round somebody's head (origin: the middle of the head, facing +Z).
+static func race_helmet(color: Color) -> Mesh:
+	return cached("race_helmet_%s" % color.to_html(), func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.use("nosnow")
+		kit.sphere(Vector3(0, 0.02, -0.005), Vector3(0.155, 0.175, 0.17), color, 14, 22)
+		kit.sphere(Vector3(0, -0.075, 0.075), Vector3(0.1, 0.06, 0.09), color.darkened(0.08), 8, 14)
+		kit.sphere(Vector3(0, 0.025, 0.045), Vector3(0.135, 0.062, 0.137), Color("15181e"), 10, 20)
+		kit.torus(Vector3(0, 0.105, 0), 0.142, 0.012, 24, 5, Color("f7f5ee"))
+		return kit.commit())
+
+
+## A steel boule with its grooves.
+static func boule(color: Color, radius: float) -> Mesh:
+	return cached("boule_%s_%.3f" % [color.to_html(), radius], func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.use("lacquer", 0.35)
+		kit.sphere(Vector3.ZERO, Vector3(radius, radius, radius), color, 14, 22)
+		kit.use("nosnow")
+		for k in 3:
+			kit.push(Transform3D(Basis(Vector3(1, 0, 0), k * PI / 3) * Basis(Vector3(0, 0, 1), k * 0.5), Vector3.ZERO))
+			kit.torus(Vector3.ZERO, radius * 0.985, radius * 0.03, 26, 4, color.darkened(0.55))
+			kit.pop()
+		return kit.commit())
+
+
+## A putter hanging from the hands: the grip at the origin, the head 0.92 m below, its face towards +X.
+static func putter() -> Mesh:
+	return cached("putter_long", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.use("nosnow")
+		kit.rod(Vector3(0, 0.12, 0), Vector3(0, -0.18, 0), 0.016, 0.014, 8, Color("2a2a30"))
+		kit.rod(Vector3(0, -0.18, 0), Vector3(0, -0.9, 0), 0.009, 0.007, 8, Color("c9ced6"))
+		kit.smooth = false
+		kit.box(Vector3(0.0, -0.9, 0.03), Vector3(0.035, 0.045, 0.16), Color("8a9098"), Color("c9ced6"))
 		return kit.commit())
 
 
@@ -750,7 +807,12 @@ static func cup() -> Mesh:
 	return cached("cup", func() -> Mesh:
 		var kit := MeshKit.new()
 		kit.use("nosnow")
-		kit.cylinder(Vector3.ZERO, 0.2, 0.11, 0.07, 8, Color("c0392b"), true, Color("8e2a1f"))
+		kit.smooth = true
+		# Upside down, turned from wood and lacquered, two gold lines and a rounded foot.
+		var red := Color("c8352a")
+		kit.lathe(PackedVector2Array([Vector2(0.112, 0.0), Vector2(0.118, 0.012), Vector2(0.112, 0.026), Vector2(0.104, 0.06), Vector2(0.09, 0.14), Vector2(0.082, 0.185), Vector2(0.074, 0.2), Vector2(0.0, 0.202)]), 26, red)
+		for y: Array in [[0.052, 0.1065], [0.066, 0.1035]]:
+			kit.torus(Vector3(0, y[0], 0), y[1], 0.0035, 26, 5, Color("f0c850"))
 		return kit.commit())
 
 
@@ -877,6 +939,60 @@ static func car(color: Color) -> Mesh:
 		return kit.commit())
 
 
+## A die `size` across with rounded edges and pips: 1 on top (+Y), 6 below, 2 in front (+Z), 5 behind, 3 on +X, 4
+## on -X (die_turn turns a value up).
+static func die(col: Color, pip: Color, size := 0.13) -> Mesh:
+	return cached("die_%s_%s_%.3f" % [col.to_html(), pip.to_html(), size], func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.use("nosnow")
+		var h := size * 0.5
+		var r := size * 0.13
+		var dirs := [Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]
+		for n: Vector3 in dirs:
+			var u := Vector3(n.y, n.z, n.x).abs()
+			var v := n.cross(u)
+			var i := h - r
+			kit.quad(n * h - u * i - v * i, n * h + u * i - v * i, n * h + u * i + v * i, n * h - u * i + v * i, col)
+		# Edges and corners: small rounded strips and balls.
+		kit.smooth = true
+		for a in 3:
+			for s0: float in [-1.0, 1.0]:
+				for s1: float in [-1.0, 1.0]:
+					var p := Vector3.ZERO
+					p[(a + 1) % 3] = s0 * (h - r)
+					p[(a + 2) % 3] = s1 * (h - r)
+					var d := Vector3.ZERO
+					d[a] = h - r
+					kit.rod(p - d, p + d, r, r, 10, col, false)
+		for x: float in [-1.0, 1.0]:
+			for y: float in [-1.0, 1.0]:
+				for z: float in [-1.0, 1.0]:
+					kit.sphere(Vector3(x, y, z) * (h - r), Vector3(r, r, r), col, 6, 10)
+		var spots := {1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+			5: [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]}
+		var faces := {1: Vector3.UP, 6: Vector3.DOWN, 2: Vector3.BACK, 5: Vector3.FORWARD, 3: Vector3.RIGHT, 4: Vector3.LEFT}
+		for value: int in faces:
+			var n: Vector3 = faces[value]
+			var u := Vector3(n.y, n.z, n.x).abs()
+			var v := n.cross(u)
+			for q: Array in spots[value]:
+				var at: Vector3 = n * h + (u * float(q[0]) + v * float(q[1])) * h * 0.5
+				var pr := size * (0.12 if value == 1 else 0.088)
+				kit.sphere(at, u.abs() * pr + v.abs() * pr + n.abs() * size * 0.012, pip, 4, 9)
+		return kit.commit())
+
+
+## The turn that shows `value` on top.
+static func die_turn(value: int) -> Basis:
+	match value:
+		6: return Basis(Vector3.RIGHT, PI)
+		2: return Basis(Vector3.RIGHT, -PI / 2)
+		5: return Basis(Vector3.RIGHT, PI / 2)
+		3: return Basis(Vector3.BACK, PI / 2)
+		4: return Basis(Vector3.BACK, -PI / 2)
+	return Basis()
+
+
 # --- Small items (held in hands or lying around) --------------------------------
 
 static func item(id: String) -> Mesh:
@@ -950,12 +1066,20 @@ static func item(id: String) -> Mesh:
 			"bread":
 				kit.sphere(Vector3.ZERO, Vector3(0.12, 0.06, 0.07), Color("d9a35c"), 3, 6)
 			"bottle":
-				kit.cylinder(Vector3(0, -0.12, 0), 0.18, 0.04, 0.04, 6, Color("5aa06a"))
-				kit.cylinder(Vector3(0, 0.06, 0), 0.08, 0.04, 0.015, 6, Color("5aa06a"))
-				kit.cylinder(Vector3(0, 0.14, 0), 0.02, 0.016, 0.016, 5, Color("e0e0e0"))
-				kit.box(Vector3(0, -0.04, 0.0), Vector3(0.085, 0.06, 0.085), Color("f2f2f2"))
+				kit.smooth = true
+				kit.lathe(PackedVector2Array([Vector2(0.0, -0.205), Vector2(0.034, -0.21), Vector2(0.042, -0.198), Vector2(0.042, 0.0), Vector2(0.037, 0.042),
+					Vector2(0.021, 0.085), Vector2(0.016, 0.115), Vector2(0.016, 0.134)]), 14, Color("4f9e66"))
+				kit.lathe(PackedVector2Array([Vector2(0.0432, -0.145), Vector2(0.0432, -0.035)]), 14, Color("f7f2e4"))
+				kit.lathe(PackedVector2Array([Vector2(0.0438, -0.112), Vector2(0.0438, -0.072)]), 14, Color("d8452e"))
+				kit.lathe(PackedVector2Array([Vector2(0.019, 0.128), Vector2(0.0195, 0.148), Vector2(0.015, 0.153), Vector2(0.0, 0.154)]), 12, Color("e8e4da"))
 			"frisbee":
-				kit.cylinder(Vector3(0, -0.015, 0), 0.03, 0.14, 0.12, 12, Color("f2552c"), true, Color("ff7a4d"))
+				kit.smooth = true
+				kit.lathe(PackedVector2Array([Vector2(0.13, -0.015), Vector2(0.142, -0.008), Vector2(0.142, 0.004), Vector2(0.125, 0.014), Vector2(0.06, 0.018), Vector2(0.0, 0.018)]), 28, Color("ff5a2c"))
+				kit.torus(Vector3(0, 0.016, 0), 0.07, 0.004, 24, 4, Color("fff2d8"))
+				kit.disc(Vector3(0, 0.02, 0), 0.045, 20, Color("fff2d8"))
+				kit.push(Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO))
+				kit.disc(Vector3(0, 0.0, 0), 0.128, 24, Color("c8421e"))
+				kit.pop()
 			"camera":
 				kit.box(Vector3.ZERO, Vector3(0.14, 0.09, 0.06), Color("2a2a2a"))
 				kit.rod(Vector3(0, 0, 0.03), Vector3(0, 0, 0.09), 0.03, 0.03, 8, Color("444444"))
@@ -1025,7 +1149,12 @@ static func item(id: String) -> Mesh:
 				kit.rod(Vector3(0, 0, -0.2), Vector3(0, 0, 0.15), 0.015, 0.015, 5, Color("e2b84a"))
 				kit.rod(Vector3(0, 0, 0.15), Vector3(0, 0, 0.3), 0.02, 0.07, 8, Color("e2b84a"))
 			"nut":
-				kit.sphere(Vector3.ZERO, Vector3(0.025, 0.03, 0.025), Color("8a5a2c"), 2, 5)
+				kit.smooth = true
+				kit.sphere(Vector3.ZERO, Vector3(0.027, 0.032, 0.027), Color("a8743c"), 7, 12)
+				kit.torus(Vector3.ZERO, 0.0265, 0.0035, 14, 4, Color("8a5a2c"))
+				kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+				kit.torus(Vector3.ZERO, 0.0285, 0.004, 16, 4, Color("8a5a2c"))
+				kit.pop()
 			"coin":
 				kit.cylinder(Vector3.ZERO, 0.005, 0.02, 0.02, 8, Color("e2c050"))
 			"flower":
@@ -1035,8 +1164,27 @@ static func item(id: String) -> Mesh:
 				kit.beam(Vector3(0, 0.6, 0), Vector3(0, -0.8, 0), Vector2(0.03, 0.03), WOOD)
 				kit.cylinder(Vector3(0, -1.1, 0), 0.32, 0.16, 0.05, 6, Color("c8a86a"))
 			"axe":
-				kit.beam(Vector3(0, 0.08, 0), Vector3(0, -0.62, 0), Vector2(0.035, 0.035), WOOD_LIGHT)
-				kit.box(Vector3(0, -0.58, 0.09), Vector3(0.03, 0.14, 0.16), Color("9aa0a8"))
+				# A curved ash handle, a wedge of steel with a bright edge (towards +Z).
+				kit.smooth = true
+				var bend := [Vector3(0, 0.1, 0.03), Vector3(0, 0.02, 0.012), Vector3(0, -0.2, 0.0), Vector3(0, -0.42, 0.012), Vector3(0, -0.66, 0.0)]
+				for k in 4:
+					kit.rod(bend[k], bend[k + 1], 0.021 - 0.001 * k, 0.02 - 0.001 * k, 8, Color("c99a5e"))
+				kit.sphere(Vector3(0, 0.1, 0.03), Vector3(0.026, 0.02, 0.028), Color("b98a50"), 5, 8)
+				kit.smooth = false
+				var steel := Color("8a9098")
+				var edge := Color("dfe5ea")
+				for s: float in [-1.0, 1.0]:
+					var q := [Vector3(s * 0.026, -0.52, -0.045), Vector3(s * 0.026, -0.66, -0.045), Vector3(s * 0.014, -0.67, 0.09), Vector3(s * 0.014, -0.5, 0.09),
+						Vector3(0.001 * s, -0.71, 0.155), Vector3(0.001 * s, -0.455, 0.155)]
+					var f0 := [q[0], q[1], q[2], q[3]] if s < 0.0 else [q[3], q[2], q[1], q[0]]
+					var f1 := [q[3], q[2], q[4], q[5]] if s < 0.0 else [q[5], q[4], q[2], q[3]]
+					kit.quad(f0[0], f0[1], f0[2], f0[3], steel)
+					kit.quad(f1[0], f1[1], f1[2], f1[3], edge)
+				kit.box(Vector3(0, -0.59, -0.045), Vector3(0.052, 0.14, 0.012), steel.darkened(0.15))
+				kit.quad(Vector3(-0.026, -0.52, -0.045), Vector3(-0.014, -0.5, 0.09), Vector3(0.014, -0.5, 0.09), Vector3(0.026, -0.52, -0.045), steel.lightened(0.1))
+				kit.quad(Vector3(0.026, -0.66, -0.045), Vector3(0.014, -0.67, 0.09), Vector3(-0.014, -0.67, 0.09), Vector3(-0.026, -0.66, -0.045), steel.darkened(0.2))
+				kit.tri(Vector3(-0.014, -0.5, 0.09), Vector3(0, -0.455, 0.155), Vector3(0.014, -0.5, 0.09), edge)
+				kit.tri(Vector3(0.014, -0.67, 0.09), Vector3(0, -0.71, 0.155), Vector3(-0.014, -0.67, 0.09), edge)
 			"pickaxe":
 				kit.beam(Vector3(0, 0.08, 0), Vector3(0, -0.66, 0), Vector2(0.035, 0.035), WOOD_LIGHT)
 				kit.beam(Vector3(0, -0.62, -0.26), Vector3(0, -0.62, 0.26), Vector2(0.04, 0.05), Color("8a8f96"))

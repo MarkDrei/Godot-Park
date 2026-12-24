@@ -292,9 +292,33 @@ static func stall(kind: String, col: Color) -> Mesh:
 				for k in 4:
 					kit.sphere(Vector3(-1.4 + k * 0.9, 1.18, 0.9), Vector3(0.32, 0.12, 0.25), Color("c08a4a"), 2, 6)
 			"dice":
-				for k in 3:
-					kit.box(Vector3(-0.3 + k * 0.3, 1.13, 0.9), Vector3(0.14, 0.14, 0.14), Color("f1eee6"))
-				kit.cylinder(Vector3(0.8, 1.07, 0.9), 0.2, 0.18, 0.2, 8, WOOD_DARK)
+				pass   # the board is a thing of its own (dice_board): BurgDice plays on it
+		return kit.commit())
+
+
+## Würfel-Fritz's board: green felt in a wooden frame, a leather cup beside it; `with_dice`: three dice and his red
+## ones lie on it. The origin is the middle of the felt.
+static func dice_board(with_dice: bool) -> Mesh:
+	return cached("dice_board_%s" % with_dice, func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.use("nosnow")
+		kit.box(Vector3(0, -0.012, 0), Vector3(1.24, 0.024, 0.74), Color("3f9a5c"))
+		for s: float in [-1.0, 1.0]:
+			kit.box(Vector3(s * 0.635, 0.014, 0), Vector3(0.036, 0.075, 0.81), Color("8a5c34"), Color("a5723f"))
+			kit.box(Vector3(0, 0.014, s * 0.387), Vector3(1.3, 0.075, 0.036), Color("8a5c34"), Color("a5723f"))
+		kit.smooth = true
+		# The cup: leather with a rolled rim and seams.
+		var c := Vector3(0.86, -0.02, 0.1)
+		kit.cylinder(c, 0.21, 0.085, 0.1, 18, Color("8a4a2a"), false)
+		kit.cylinder(c + Vector3(0, 0.06, 0), 0.005, 0.088, 0.088, 18, Color("3a2016"))
+		kit.torus(c + Vector3(0, 0.21, 0), 0.1, 0.011, 18, 6, Color("a8643a"))
+		kit.torus(c + Vector3(0, 0.05, 0), 0.091, 0.006, 18, 5, Color("e8cf9a"))
+		if with_dice:
+			for k in 6:
+				var col: Color = Color("f4efe2") if k < 3 else Color("b83a30")
+				var pip: Color = Color("26241f") if k < 3 else Color("f4efe2")
+				var at := Transform3D(Basis(Vector3.UP, 0.4 * k + 0.2) * PropModels.die_turn([5, 2, 6, 3, 1, 4][k]), Vector3(-0.3 + (k % 3) * 0.29, 0.068, 0.14 if k < 3 else -0.18))
+				kit.add_mesh(PropModels.die(col, pip, 0.135), at)
 		return kit.commit())
 
 
@@ -409,6 +433,139 @@ static func rail_fence(length: float) -> Mesh:
 		kit.box(Vector3(0, 0.55, 0), Vector3(0.14, 1.1, 0.14), WOOD_DARK)
 		for y: float in [0.45, 0.9]:
 			kit.box(Vector3(length * 0.5, y, 0), Vector3(length, 0.1, 0.07), WOOD)
+		return kit.commit())
+
+
+## A tournament lance along +Z, the grip at the origin, its tip (a blunt crown) at `reach`; striped in two
+## colours, with the round plate before the hand. `broken`: what is left after a hit, a splintered stump.
+static func lance(a: Color, c: Color, reach := 3.0, broken := false) -> Mesh:
+	return cached("lance_%s_%s_%.1f_%s" % [a.to_html(), c.to_html(), reach, broken], func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.detail = 1.5
+		var end := reach * 0.42 if broken else reach - 0.1
+		var n := 10
+		for k in n:
+			var z0 := lerpf(0.12, reach - 0.1, float(k) / n)
+			var z1 := lerpf(0.12, reach - 0.1, float(k + 1) / n)
+			if z0 >= end:
+				break
+			z1 = minf(z1, end)
+			kit.rod(Vector3(0, 0, z0), Vector3(0, 0, z1), lerpf(0.055, 0.034, z0 / reach), lerpf(0.055, 0.034, z1 / reach), 8, a if k % 2 == 0 else c)
+		kit.rod(Vector3(0, 0, -0.62), Vector3(0, 0, -0.1), 0.052, 0.045, 8, c)
+		kit.rod(Vector3(0, 0, -0.1), Vector3(0, 0, 0.12), 0.026, 0.026, 8, WOOD)
+		kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, 0.1)))
+		kit.cylinder(Vector3.ZERO, 0.2, 0.17, 0.05, 14, Color("aab0b6"))
+		kit.pop()
+		if broken:
+			for k in 6:
+				var ang := TAU * k / 6
+				var o := Vector3(cos(ang), sin(ang), 0) * 0.026
+				kit.rod(Vector3(0, 0, end) + o, Vector3(0, 0, end + 0.1 + 0.1 * float((k * 5) % 3)) + o * 2.2, 0.016, 0.002, 4, Color("e8cfa0"))
+		else:
+			kit.rod(Vector3(0, 0, reach - 0.12), Vector3(0, 0, reach - 0.05), 0.045, 0.05, 8, GOLD)
+			for k in 3:
+				var ang := TAU * k / 3 + PI / 6
+				kit.rod(Vector3(0, 0, reach - 0.06), Vector3(cos(ang) * 0.055, sin(ang) * 0.055, reach), 0.024, 0.014, 6, GOLD)
+		return kit.commit())
+
+
+## A jousting shield, a round target 0.9 m across facing +Z: gold middle, red ring, white rim.
+static func joust_shield() -> Mesh:
+	return cached("joust_shield", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		kit.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+		kit.cylinder(Vector3(0, -0.07, 0), 0.05, 0.46, 0.48, 28, Color("6a5a4a"))
+		kit.torus(Vector3(0, 0.0, 0), 0.46, 0.028, 32, 6, Color("9aa0a6"))
+		for r: Array in [[0.445, 0.0, Color("f1ede2")], [0.3, 0.012, RED], [0.135, 0.024, Color("e8bc3a")]]:
+			kit.cylinder(Vector3(0, -0.02, 0), 0.022 + float(r[1]), r[0], r[0], 28, r[2])
+		kit.pop()
+		for k in 8:
+			var ang := TAU * k / 8
+			kit.sphere(Vector3(cos(ang) * 0.375, sin(ang) * 0.375, 0.008), Vector3(0.018, 0.018, 0.012), Color("9aa0a6"), 3, 6)
+		return kit.commit())
+
+
+## A blunt tournament sword, from the grip at the origin along +Z.
+static func sword() -> Mesh:
+	return cached("sword", func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.use("nosnow")
+		var steel := Color("c8ced4")
+		for s: float in [-1.0, 1.0]:      # two faces with a ridge, blunt edges
+			var n := Vector3(0, s, 0)
+			var q := [Vector3(-0.028, 0, 0.1), Vector3(0, 0.008 * s, 0.1), Vector3(0, 0.006 * s, 0.86), Vector3(-0.02, 0, 0.86), Vector3(0.028, 0, 0.1), Vector3(0.02, 0, 0.86)]
+			kit.quad_n(q[0], q[1], q[2], q[3], (n + Vector3.LEFT * 0.4).normalized(), n, n, (n + Vector3.LEFT * 0.4).normalized(), steel)
+			kit.quad_n(q[1], q[4], q[5], q[2], n, (n + Vector3.RIGHT * 0.4).normalized(), (n + Vector3.RIGHT * 0.4).normalized(), n, steel.darkened(0.12))
+			kit.quad_n(q[3], q[2], q[1], q[0], n, n, n, n, steel)
+			kit.quad_n(q[2], q[5], q[4], q[1], n, n, n, n, steel.darkened(0.12))
+			kit.tri_n(q[3], q[2], Vector3(0, 0, 0.93), n, n, n, steel)
+			kit.tri_n(q[2], q[5], Vector3(0, 0, 0.93), n, n, n, steel)
+			kit.tri_n(q[2], q[3], Vector3(0, 0, 0.93), n, n, n, steel)
+			kit.tri_n(q[5], q[2], Vector3(0, 0, 0.93), n, n, n, steel)
+		kit.smooth = true
+		kit.rod(Vector3(0, 0, -0.09), Vector3(0, 0, 0.09), 0.017, 0.017, 8, Color("5a2e1c"))
+		kit.rod(Vector3(-0.12, 0, 0.1), Vector3(0.12, 0, 0.1), 0.014, 0.014, 7, Color("d9b44a"))
+		for s: float in [-1.0, 1.0]:
+			kit.sphere(Vector3(0.12 * s, 0, 0.1), Vector3(0.02, 0.02, 0.02), Color("d9b44a"), 4, 7)
+		kit.sphere(Vector3(0, 0, -0.11), Vector3(0.028, 0.028, 0.026), Color("d9b44a"), 5, 8)
+		return kit.commit())
+
+
+## A knight's shield held upright, its face towards +Z, the hand behind its middle: halved in two colours.
+static func heater_shield(a: Color, b: Color) -> Mesh:
+	return cached("heater_%s_%s" % [a.to_html(), b.to_html()], func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.use("nosnow")
+		var rows := 9
+		var left: Array[Vector3] = []
+		var right: Array[Vector3] = []
+		for k in rows + 1:
+			var u := float(k) / rows
+			var w := 0.25 * (1.0 if u < 0.35 else sqrt(maxf(0.0, 1.0 - pow((u - 0.35) / 0.65, 2.2))))
+			var y := 0.34 - u * 0.74
+			left.append(Vector3(-w, y, 0.05 - 0.05 * pow(w / 0.25, 2.0)))
+			right.append(Vector3(w, y, 0.05 - 0.05 * pow(w / 0.25, 2.0)))
+		for k in rows:
+			var m0 := Vector3(0, left[k].y, 0.085)
+			var m1 := Vector3(0, left[k + 1].y, 0.085)
+			var out_l := Vector3(-0.35, 0, 1).normalized()
+			var out_r := Vector3(0.35, 0, 1).normalized()
+			var ca: Color = a if k < 4 else b
+			var cb: Color = b if k < 4 else a
+			kit.quad_n(left[k + 1], m1, m0, left[k], out_l, Vector3.BACK, Vector3.BACK, out_l, ca)
+			kit.quad_n(m1, right[k + 1], right[k], m0, Vector3.BACK, out_r, out_r, Vector3.BACK, cb)
+			kit.quad_n(left[k] * Vector3(1, 1, 0), m0 * Vector3(1, 1, 0.6), m1 * Vector3(1, 1, 0.6), left[k + 1] * Vector3(1, 1, 0), Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Color("7a5434"))
+			kit.quad_n(m0 * Vector3(1, 1, 0.6), right[k] * Vector3(1, 1, 0), right[k + 1] * Vector3(1, 1, 0), m1 * Vector3(1, 1, 0.6), Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Color("7a5434"))
+		kit.smooth = true
+		var rim := Color("d9b44a")
+		for k in rows:
+			kit.rod(left[k], left[k + 1], 0.013, 0.013, 6, rim)
+			kit.rod(right[k], right[k + 1], 0.013, 0.013, 6, rim)
+		kit.rod(left[0], Vector3(0, 0.34, 0.085), 0.013, 0.013, 6, rim)
+		kit.rod(Vector3(0, 0.34, 0.085), right[0], 0.013, 0.013, 6, rim)
+		kit.sphere(Vector3(0, 0.02, 0.09), Vector3(0.05, 0.05, 0.03), rim, 6, 12)
+		return kit.commit())
+
+
+## A knight's helmet for somebody's head (origin: the middle of the head, facing +Z, for a head 0.24 m high): a
+## bucket with an eye slit, a crest of feathers.
+static func helmet(col: Color) -> Mesh:
+	return cached("helmet_%s" % col.to_html(), func() -> Mesh:
+		var kit := MeshKit.new()
+		kit.smooth = true
+		var steel := Color("b4bac0")
+		kit.lathe(PackedVector2Array([Vector2(0.115, -0.17), Vector2(0.142, -0.1), Vector2(0.15, 0.02), Vector2(0.146, 0.1), Vector2(0.12, 0.17), Vector2(0.07, 0.215), Vector2(0.0, 0.23)]), 20, steel)
+		kit.torus(Vector3(0, -0.165, 0), 0.118, 0.012, 20, 5, Color("8a9096"))
+		kit.torus(Vector3(0, 0.055, 0), 0.15, 0.009, 24, 5, Color("d9b44a"))
+		kit.box(Vector3(0, 0.02, 0.146), Vector3(0.19, 0.022, 0.03), Color("0c0d10"))
+		kit.box(Vector3(0, -0.02, 0.153), Vector3(0.016, 0.2, 0.014), Color("d9b44a"))
+		for k in 6:
+			kit.sphere(Vector3(-0.06 + (k % 3) * 0.022 + (0.076 if k > 2 else 0.0), -0.075 - 0.0 * k, 0.141), Vector3(0.006, 0.014, 0.008), Color("0c0d10"), 3, 5)
+		for k in 9:
+			var t := k / 8.0
+			kit.sphere(Vector3(0, 0.23 + 0.1 * sin(t * PI) , 0.07 - t * 0.28), Vector3(0.022, 0.06 + 0.02 * sin(t * PI), 0.035), col.lightened(0.08 * (k % 2)), 4, 7)
 		return kit.commit())
 
 

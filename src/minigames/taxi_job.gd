@@ -50,7 +50,6 @@ func begin() -> void:
 	start_driving()
 	fares_done = 0
 	earned = 0
-	set_info("Fahrgäste winken am Straßenrand. Neben ihnen anhalten zum Einsteigen.")
 	radio(pick(START_LINES))
 	_next_fare()
 
@@ -115,7 +114,7 @@ static func _curb_of(p: Vector2) -> Vector2:
 
 
 func job_tick(delta: float) -> void:
-	set_score("Fahrgast %d/%d · %s · %s" % [mini(fares_done + 1, FARES), FARES, GameState.format_money(earned), way_text()])
+	show_job(fares_done, FARES, GameState.format_money(earned))
 	match state:
 		"pickup":
 			if arrived():
@@ -166,6 +165,7 @@ func fare() -> Dictionary:
 func _drop_off() -> void:
 	var f := fare()
 	var pay: int = f["base"] + f["tip"]
+	pop("+%s" % GameState.format_money(pay), car().global_position + Vector3(0, 2.4, 0), UiTheme.GOLD if f["tip"] > 0 else UiTheme.CREAM, 46)
 	earned += pay
 	fares_done += 1
 	GameState.add_stat("taxi_fares")
@@ -196,7 +196,7 @@ static func to_street(street: String) -> String:
 
 
 func _update_score() -> void:
-	set_score("Fahrgäste %d / %d · verdient %s" % [fares_done, FARES, GameState.format_money(earned)])
+	show_job(fares_done, FARES, GameState.format_money(earned))
 
 
 func cleanup() -> void:

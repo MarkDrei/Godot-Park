@@ -589,7 +589,11 @@ func _lot_margins() -> void:
 					mesh_at(NatureModels.bush(rng.randi() % 3, false), p, rng.randf() * TAU)
 					map.add_obstacle_circle(p, 0.6, ParkMap.BLOCK_WALKERS)
 				else:
-					_tree(["maple", "birch", "chestnut", "maple"][rng.randi() % 4], p, rng.randf_range(0.7, 0.85))
+					var kind: String = ["maple", "birch", "chestnut", "maple"][rng.randi() % 4]
+					var size := rng.randf_range(0.7, 0.85)
+					if id == "cinema" and p.y < r.position.y + 6.0 and absf(p.x - r.get_center().x) < 14.0:
+						continue      # its crown would hang before the screen
+					_tree(kind, p, size)
 
 
 ## Painted lines on the lots: the cinema's bays, customer bays at the garage and the petrol

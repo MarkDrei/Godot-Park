@@ -19,6 +19,9 @@ func describe() -> String:
 
 func ride_begin() -> void:
 	fair().start_chain_cycle()
+	var n := fair().chain_seats.size()
+	for i: int in [1, 2, 4, n - 1]:
+		company(fair().chain_seats[(seat + i) % n], Vector3(0, -FairModels.CHAIN_LEN, 0.05), Vector3(0, -FairModels.CHAIN_LEN + 0.55, 0.12), 0.2)
 
 
 func _seat() -> Node3D:
@@ -27,6 +30,12 @@ func _seat() -> Node3D:
 
 func mount() -> Transform3D:
 	return _seat().global_transform.translated_local(Vector3(0, -FairModels.CHAIN_LEN - 0.46, 0.05))
+
+
+## On the chains.
+func hands() -> Array:
+	var xf := _seat().global_transform
+	return [xf * Vector3(0.2, -FairModels.CHAIN_LEN + 0.55, 0.12), xf * Vector3(-0.2, -FairModels.CHAIN_LEN + 0.55, 0.12)]
 
 
 func camera_pose() -> Array:

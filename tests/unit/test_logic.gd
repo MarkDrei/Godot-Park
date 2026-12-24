@@ -83,14 +83,6 @@ func test_ball_physics() -> void:
 	check(c.v.x > 0.8 and a.v.x < 0.2, "elastic collision transfers momentum")
 
 
-func test_boule_throw_model_monotonic() -> void:
-	var last := -1.0
-	for i in 11:
-		var d := BouleGame.predicted_distance(i / 10.0)
-		check(d > last, "more power throws further")
-		last = d
-
-
 func test_clock_seasons() -> void:
 	var saved := Clock.to_dict()
 	Clock.set_time(23.9)

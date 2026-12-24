@@ -76,7 +76,7 @@ const AREAS := {
 	"paddock": {"pos": PADDOCK, "size": PADDOCK_SIZE, "rot": 0.0, "ground": "trail"},
 	"stable": {"pos": Vector2(-374, -138), "size": Vector2(14, 8), "rot": 0.0, "ground": "gravel"},
 	"archery": {"pos": Vector2(-152, -122), "size": Vector2(10, 42), "rot": 0.0, "ground": "grass"},
-	"tug": {"pos": Vector2(-200, -136), "size": Vector2(16, 6), "rot": 0.0, "ground": "trail"},
+	"tug": {"pos": Vector2(-200, -136), "size": Vector2(14, 6), "rot": 0.0, "ground": "sand"},
 	"tavern": {"pos": Vector2(-298, -159), "size": Vector2(18, 13), "rot": 0.0, "ground": "gravel"},
 	"smithy": {"pos": Vector2(-232, -156), "size": Vector2(12, 9), "rot": 0.0, "ground": "gravel"},
 	"top": {"pos": Vector2(-265, -239), "size": Vector2(70, 16), "rot": 0.0, "ground": "plaza"},

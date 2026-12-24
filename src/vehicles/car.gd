@@ -284,7 +284,7 @@ func _physics_process(delta: float) -> void:
 
 func _drive(delta: float) -> void:
 	var sp := spec
-	var top: float = sp["max"] * max_speed_factor
+	var top := maxf(float(sp["max"]) * max_speed_factor, 0.01)   # 0 while a race counts down
 	# Wheels turn in at 3.2 rad/s and come back more than twice as fast (letting go of the
 	# stick straightens the car without counter-steering).
 	var want := steer_input * float(sp["steer"])
@@ -439,8 +439,8 @@ func _bump(what: String) -> void:
 		speed *= 0.5
 
 
-## Keeps the driver (the player's actor) at the driver's seat.
-func carry_driver() -> void:
+## Where the driver sits and which way they look.
+func driver_place() -> Array:
 	var f := forward2()
 	var seat := pos2()
 	var facing := yaw
@@ -454,10 +454,17 @@ func carry_driver() -> void:
 	elif kind == "oldtimer":
 		seat += right_of(f) * -0.32 + f * -0.98   # on the leather seat, behind the wheel
 	elif spec["open"]:
-		seat += right_of(f) * -width() * 0.22 + f * (-0.1 if kind != "kart" else -0.15)
-	driver.global_position = Vector3(seat.x, global_position.y + seat_height() - HumanRig.SEATED, seat.y)
-	driver.yaw = facing
-	driver.rotation.y = facing
+		seat += f * -0.15 if kind == "kart" else right_of(f) * -width() * 0.22 + f * -0.1
+	return [Vector3(seat.x, global_position.y + seat_height() - HumanRig.SEATED, seat.y), facing]
+
+
+## Keeps the driver (the player's actor) at the driver's seat.
+func carry_driver() -> void:
+	var at := driver_place()
+	var f := forward2()
+	driver.global_position = at[0]
+	driver.yaw = at[1]
+	driver.rotation.y = at[1]
 	driver.velocity = Vector3(f.x, 0, f.y) * speed
 
 

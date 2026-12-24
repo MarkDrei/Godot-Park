@@ -154,6 +154,19 @@ func radio(speaker: String, text: String) -> void:
 		_next()
 
 
+## A minigame's host (Minigame.host_say): at once, instead of what they are still saying; in a game
+## a line that waits for its turn comes too late.
+func host(speaker: String, text: String) -> void:
+	if OS.has_environment("VOICE_LOG"):
+		print("VOICE_DIALOG\t%s\t%s" % [speaker, JSON.stringify("„%s“" % text)])
+	if muted() or not has_clip(speaker, text):
+		return
+	_stop_bubbles()
+	_queue.clear()
+	_queue.append(path(speaker, text))
+	_next()
+
+
 ## A speech bubble: play the line at the speaker (not over a dialog that is speaking).
 func say(actor: Node3D, speaker: String, text: String) -> void:
 	if OS.has_environment("VOICE_SAY_LOG"):   # every bubble: who, has a clip, a dialog speaking, metres, text

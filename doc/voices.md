@@ -88,6 +88,8 @@ How to make and remake clips (API, voices, prompts, costs, pitfalls): the skill
   Zambini's revealed numbers (1–31, 1–10), Sascha's prize counter (the ticket count moved into
   brackets), the drive-in's intercom and the family's orders, the garbage depot's radio and the
   message in a bottle. About 1 110 clips for ~11 800 credits (coast and ghosts 5 552, the rest 6 254).
+- The rebuilt minigames (2026-12-24): 22 new short lines of fourteen hosts ("Zu hoch!", "Lauf, Balu!",
+  "Gustav! Pfui, du Gierschlund!"), 9 old ones gone (they called out the moment). 259 credits.
 - Kemal got two new greetings, Robin four (Robin's lines are in voices.json without a voice yet).
 - Small talk ("Plaudern", chats between people): every named person in all areas has four own
   lines (Cast `smalltalk`, `Cast.smalltalk`; visitors keep the common ones).

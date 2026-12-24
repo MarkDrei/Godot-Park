@@ -279,7 +279,7 @@ func _coaster() -> void:
 	root.add_child(train)
 	for k in 3:
 		var car := MeshInstance3D.new()
-		car.mesh = FairModels.coaster_car([FairModels.YELLOW, FairModels.RED, FairModels.BLUE][k], k == 0)
+		car.mesh = FairModels.coaster_car([FairModels.GREEN, FairModels.RED, FairModels.YELLOW][k], k == 0)
 		train.add_child(car)
 		fair.coaster_cars.append(car)
 	label("ACHTERBAHN", Vector3(station.x, gy(station) + 4.3, station.y + 1.95), 0.0, 52)
@@ -289,6 +289,7 @@ func _coaster() -> void:
 func _ghost_train() -> void:
 	var p := FairLayout.place("ghost_train")
 	add(FairModels.ghost_train(), p)
+	root.get_child(root.get_child_count() - 1).add_to_group("ghost_house")
 	map.add_obstacle_rect(p, Vector2(26.4, 14.4), 0.0)
 	map.add_obstacle_rect(p + Vector2(0, 10.0), Vector2(15.0, 5.6), 0.0)
 	# Gravestones and the pumpkin in front (FairModels.ghost_train).
@@ -340,7 +341,7 @@ func _arcade() -> void:
 	label("SPIELHALLE", Vector3(p.x, gy(p) + 6.3, p.y + 8.3), 0.0, 150, Color("ff9af0"))
 	var names := ["SCHLANGENFRASS", "ASTRO-ABWEHR", "ZIEGELBRECHER"]
 	for k in 3:
-		label(names[k], Vector3(p.x - 3.0 + k * 3.0, gy(p) + 2.55, p.y - 6.5), 0.0, 30, Color("fff3c0"), 6)
+		label(names[k], Vector3(p.x - 3.0 + k * 3.0, gy(p) + 2.14, p.y - 6.595), 0.0, [20, 24, 24][k], Color.WHITE, 8)
 	fair.spots["arcade"] = Vector3(p.x, gy(p), p.y + 9.5)
 
 
@@ -373,6 +374,14 @@ func _booths() -> void:
 func _high_striker() -> void:
 	var p := FairLayout.place("high_striker")
 	add(FairModels.high_striker(), p)
+	# The puck and the mallet leaning at the side: the game brings its own (HighStriker).
+	for e: Array in [[FairModels.striker_puck(), Transform3D(Basis(), Vector3(0, 0.72, 0.24))],
+			[FairModels.striker_mallet(), Transform3D(Basis(Vector3.BACK, PI + 0.16) * Basis(Vector3.UP, 0.4), Vector3(0.95, 0.02 + 0.3, 0.75))]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[0]
+		mi.transform = Transform3D(Basis(), Vector3(p.x, gy(p), p.y)) * (e[1] as Transform3D)
+		mi.add_to_group("striker_things")
+		root.add_child(mi)
 	map.add_obstacle_rect(p + Vector2(0, 0.3), Vector2(1.8, 2.0), 0.0)
 	label("HAU DEN LUKAS", Vector3(p.x, gy(p) + 7.4, p.y), 0.0, 44, SIGN, 10, true)
 	fair.spots["high_striker"] = Vector3(p.x + 0.2, gy(p), p.y + 2.4)

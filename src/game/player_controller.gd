@@ -307,7 +307,10 @@ var _tagged: Array[Actor] = []
 
 
 func _update_name_tags() -> void:
-	var near := world.actors_near(actor.global_position, 9.0)
+	# None during a game that has taken over the camera: they would lie over what is played with.
+	var near: Array[Actor] = []
+	if UI._modal != "minigame":
+		near = world.actors_near(actor.global_position, 9.0)
 	for a in _tagged:
 		if is_instance_valid(a) and not near.has(a):
 			a.set_name_tag(false)
@@ -550,7 +553,7 @@ func enter_car(car: Car) -> void:
 		GameState.add_to_set("cars_driven", car.kind)
 	Sound.play("click")
 	Gameplay.vehicle_entered(actor, car)
-	if GameState.stat("cars_driven") <= 1 and GameState.stat("drive_hint") == 0:
+	if GameState.stat("cars_driven") <= 1 and GameState.stat("drive_hint") == 0 and not Gameplay.in_small_field():
 		GameState.set_stat("drive_hint", 1)
 		GameState.toast.emit("Gas: %s · Lenken: %s · Aussteigen: %s · Hupe: %s" % (["Gas-Knopf", "Joystick", "„Aktion“", "„Hupe“"]
 			if Controls.touch_mode else ["W", "A/D", "E", "F"]), "info")
