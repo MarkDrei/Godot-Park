@@ -17,6 +17,7 @@ varying vec3 v_n;
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	AIR(v_world)
 }
 
 void fragment() {
@@ -47,12 +48,15 @@ void fragment() {
 	float moss = smoothstep(0.55, 0.75, texture(noise_tex, v_world.xz * 0.19 + v_world.y * 0.13).r) * smoothstep(0.1, 0.7, n.y);
 	c = mix(c, vec3(0.1, 0.15, 0.04), moss * 0.35 * (1.0 - woods));
 	c = apply_wet(c);
-	float white = smoothstep(0.42, 0.66, n.y + (patchy - 0.5) * 0.5 - (1.0 - snow_amount) * 0.4 + 0.12 * (1.0 - woods)) * step(0.02, snow_amount);
-	c = mix(c, SNOW * (0.85 + 0.2 * patchy), white * mix(1.0, 0.8, woods));
+	float white = 0.0;
+	if (snow_amount > 0.02) {
+		white = smoothstep(0.42, 0.66, n.y + (patchy - 0.5) * 0.5 - (1.0 - snow_amount) * 0.4 + 0.12 * (1.0 - woods));
+		c = mix(c, SNOW * (0.85 + 0.2 * patchy), white * mix(1.0, 0.8, woods));
+	}
 	float near = 1.0 - smoothstep(60.0, 260.0, length(VERTEX));
 	if (grade.w > 0.5) {
-		NORMAL = relief(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), VERTEX, height * (0.35 + 0.65 * near) * (1.0 - 0.8 * white));
+		n = relief_world(n, v_world, height * (0.35 + 0.65 * near) * (1.0 - 0.8 * white));
 	}
-	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	LIGHT_UP(c, wn, v_world, shade, vec3(0.0), vec4(0.12, mix(18.0, 60.0, wetness), mix(0.03, 0.3, wetness), 0.0))
+	LAMPS_SEE(n)
+	LIGHT_UP(c, n, v_world, shade, vec3(0.0), vec4(0.12, mix(18.0, 60.0, wetness), mix(0.03, 0.3, wetness), 0.0))
 }

@@ -18,8 +18,8 @@ func test_far_actors_update_less_often() -> void:
 	check(far != null, "somebody far away")
 	if far == null:
 		return
-	check_eq(far.lod_step(), 8, "far away: every 8th physics frame")
-	check_eq(player().lod_step(), 1, "the player: every frame")
+	check(world.crowd.pace(far) >= 0.2, "far away: a few steps a second (%.2f s)" % world.crowd.pace(far))
+	check(player().is_physics_processing() and not far.is_physics_processing(), "only the player moves in every physics frame")
 	# Still walks to its goal, in coarser steps.
 	far.brain.suspend()
 	(far.brain as HumanBrain).think = 600.0
@@ -38,7 +38,63 @@ func test_far_actors_update_less_often() -> void:
 	var f0 := Engine.get_physics_frames()
 	await frames(30)
 	var per_step := float(Actor.ticks - t0) / maxi(1, Engine.get_physics_frames() - f0)
-	check(per_step < world.actors.size() * 0.8, "%.0f of %d actors update per physics frame" % [per_step, world.actors.size()])
+	check(per_step < world.actors.size() * 0.25, "%.0f of %d actors update per physics frame" % [per_step, world.actors.size()])
+
+
+## Somebody walking close by glides from step to step: in every frame a little, never far at once,
+## and ends up where the steps say.
+func test_walkers_glide() -> void:
+	await put_player(PARK)
+	var a := hold_npc("lena", PARK + Vector3(4, 0, -3))
+	player().face(a.global_position, true)
+	game.camera.follow(player(), false)
+	await wait(0.4)
+	check(a.seen, "she is on the screen")
+	var goal := a.global_position
+	for i in 16:
+		var q := a.global_position + Vector3(cos(i * TAU / 16.0), 0, sin(i * TAU / 16.0)) * 6.0
+		if world.nav.line_clear(a.ground_pos(), Vector2(q.x, q.z)):
+			goal = q
+			break
+	a.go_to(goal)
+	await wait(0.6)
+	var steps := []
+	var last := a.global_position
+	var t0 := Actor.ticks
+	for i in 40:
+		await get_tree().process_frame
+		steps.append(last.distance_to(a.global_position) / maxf(get_process_delta_time(), 0.001))
+		last = a.global_position
+	var standing := steps.filter(func(v: float) -> bool: return v < 0.2).size()
+	check(standing <= 4, "moves on in every frame (%d of 40 without a move)" % standing)
+	check(steps.max() < Actor.BASE_WALK * 2.2, "never jumps (%.1f m/s at most)" % steps.max())
+	check(await wait_until(func() -> bool: return a.path.is_empty() and a.global_position.distance_to(goal) < 0.6, 20.0),
+		"arrives (%.1f m left)" % a.global_position.distance_to(goal))
+
+
+## The town's parked cars are melted into one mesh per square; a car that is moved takes its own
+## meshes again and leaves the melted ones.
+func test_parked_cars_are_melted() -> void:
+	var c := await city()
+	var parked := c.cars.filter(func(x: Car) -> bool: return x.row != null)
+	check(parked.size() > 60, "%d cars stand in melted rows" % parked.size())
+	check(parked.all(func(x: Car) -> bool: return not x.mesh.visible and not x.far_mesh.visible), "their own meshes are hidden")
+	var row: ParkedCars = parked[0].row
+	var corners := func() -> int:
+		var n := 0
+		for mi: MeshInstance3D in row.get_children():
+			n += (mi.mesh as ArrayMesh).surface_get_array_len(0) if mi.mesh else 0
+		return n
+	var one: Car = parked[0]
+	var own := (one.mesh.mesh as ArrayMesh).surface_get_array_len(0) + (one.far_mesh.mesh as ArrayMesh).surface_get_array_len(0)
+	var before: int = corners.call()
+	check(row.get_child_count() < parked.size(), "%d meshes for %d cars" % [row.get_child_count(), parked.size()])
+	var at := one.pos2()
+	one.place(at + Vector2(0, 30), one.yaw)
+	check(one.row == null and one.mesh.visible and one.far_mesh.visible, "moved: seen on its own")
+	check_eq(corners.call(), before - own, "… and gone from the row")
+	check(c.car_at(at) != one and c.car_at(at + Vector2(0, 30)) == one, "found where it stands now")
+	one.place(at, one.yaw)
 
 
 func test_traffic_rests_in_the_park() -> void:
@@ -112,6 +168,8 @@ func test_path_budget_per_tick() -> void:
 		b.think = 0.0
 		b.update(0.01)
 		check(b.current == null, "%s waits for the next tick" % b.actor.display_name)
+		# (People take turns in fixed ticks: beside somebody who searches every time one would wait forever.)
+		check_eq(b.actor.due, world.crowd._frame + 1, "… and gets the very next one")
 	# ... and in the next one the budget is free again.
 	await get_tree().physics_frame
 	check(not Navigator.busy(), "budget free in the next tick")

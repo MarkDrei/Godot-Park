@@ -14,6 +14,7 @@ const RAILS := [
 
 func _init(w: World) -> void:
 	super(w, w.static_root, 777)
+	pot = w.static_root
 
 
 func build() -> void:
@@ -32,10 +33,11 @@ func build() -> void:
 
 ## Adds a mesh at p (ground height) turned by yaw; returns its transform.
 func put(mesh: Mesh, p: Vector2, yaw := 0.0, obstacle := Vector2.ZERO, y := NAN) -> Transform3D:
-	var mi := add(mesh, p, yaw, 0.0 if is_nan(y) else y - gy(p))
+	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) if is_nan(y) else y, p.y))
+	set_down(mesh, xf)
 	if obstacle != Vector2.ZERO:
 		map.add_obstacle_rect(p, obstacle, -yaw)
-	return mi.transform
+	return xf
 
 
 ## Text on a sign board given in the mesh's local coordinates (front +Z).
@@ -63,8 +65,7 @@ func _lumber_camp() -> void:
 	put(ForestModels.campfire_flames(), Vector2(-40, -159))
 	world.fires.append(Vector3(-40, gy(Vector2(-40, -159)) + 0.9, -159))
 	map.add_obstacle_circle(Vector2(-40, -159), 0.9)
-	put(ForestModels.chopping_block(), Vector2(-31, -158))
-	root.get_child(root.get_child_count() - 1).add_to_group("chopping_block")
+	add_own(ForestModels.chopping_block(), Vector2(-31, -158)).add_to_group("chopping_block")
 	map.add_obstacle_circle(Vector2(-31, -158), 0.5)
 	put(ForestModels.log_pile(3), Vector2(-29, -164), PI / 2, Vector2(3.0, 1.8))
 	put(ForestModels.log_pile(2), Vector2(-53, -160), 0.0, Vector2(3.0, 1.4))
@@ -122,10 +123,7 @@ func _inn() -> void:
 		map.add_obstacle_rect(Vector2(r.x, r.z), Vector2(4.0, 0.3), -yaw, ParkMap.BLOCK_PEOPLE)
 		# Benches on the terrace, facing the forest.
 		var bp := xf * Vector3(x, 0.12, 3.9)
-		var bm := MeshInstance3D.new()
-		bm.mesh = PropModels.bench(1)
-		bm.transform = Transform3D(Basis(Vector3.UP, yaw), bp)
-		root.add_child(bm)
+		set_down(PropModels.bench(1), Transform3D(Basis(Vector3.UP, yaw), bp))
 		map.add_obstacle_rect(Vector2(bp.x, bp.z), Vector2(1.9, 0.6), -yaw, ParkMap.BLOCK_PEOPLE)
 		_bench(bp, yaw, 3, 0.47)
 	var v := xf * Vector3(1.6, 0, 2.4)
@@ -152,8 +150,8 @@ func _dwarves() -> void:
 			put(ForestModels.rails(d.length()), a, atan2(d.x, d.y), Vector2.ZERO, gy(a) - 0.05)
 	var carts := [[Vector2(73.6, -248), "", 0.0], [Vector2(67.2, -240.1), "rock", 1.4], [Vector2(80.4, -244.5), "ore", 1.6]]
 	for c: Array in carts:
-		put(ForestModels.mine_cart(c[1]), c[0], c[2], Vector2(1.2, 1.6))
-		root.get_child(root.get_child_count() - 1).add_to_group("decor_carts")
+		add_own(ForestModels.mine_cart(c[1]), c[0], c[2]).add_to_group("decor_carts")
+		map.add_obstacle_rect(c[0], Vector2(1.2, 1.6), -float(c[2]))
 	# Where the tracks end: the smelting furnace and the dump (SwitchGame).
 	var oven := SwitchGame.FURNACE
 	put(ForestModels.smelter(), oven, 0.0, Vector2(3.4, 3.4))
@@ -175,7 +173,7 @@ func _quarry() -> void:
 		map.add_obstacle_circle(p, s * 0.45)
 
 
-var _spots := InstanceBatcher.new(65.0)
+var _spots := InstanceBatcher.new(65.0, true)
 
 
 ## Things to gather (Gathering): placed after the vegetation so trees do not grow on them.

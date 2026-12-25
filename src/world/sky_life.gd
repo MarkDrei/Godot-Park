@@ -36,6 +36,9 @@ func _init() -> void:
 ## `fine`: daylight without rain, storm or fog; `centre`: what the balloons drift round.
 func update(delta: float, fine: bool, centre: Vector3, wind: float) -> void:
 	_time += delta
+	if Engine.get_process_frames() % 3 != 0:
+		return      # they float slowly, far away
+	delta *= 3.0
 	var balloons := fine and Clock.season != Clock.Season.WINTER and not (Clock.season == Clock.Season.AUTUMN and Clock.season_progress() > 0.5)
 	for i in _balloons.size():
 		var b := _balloons[i]

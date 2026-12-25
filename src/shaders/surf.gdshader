@@ -9,6 +9,7 @@ varying vec3 v_world;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	AIR(v_world)
 }
 
 void fragment() {

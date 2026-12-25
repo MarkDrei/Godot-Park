@@ -52,6 +52,7 @@ func _build() -> void:
 	world.fair = fair
 	runtime = fair
 	fair.setup_gameplay()
+	StaticBatch.finish(root)
 	_show_backdrop(false)
 
 

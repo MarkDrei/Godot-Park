@@ -44,7 +44,11 @@ const LONG_SLEEVES := ["shirt", "suit", "hoodie", "striped", "jacket", "armor", 
 const STEEL := Color("aab0b6")
 const GOLD := Color("d9ab3c")
 
-static var _arm_shape := []   # ARM with its columns in the order of the other tables
+## The tables' numbers as (height, second, third, fourth column): see _between.
+static var _trunk_rows := _rows(TRUNK, 1, 2, 3)
+static var _arm_rows := _rows(ARM, 2, 3, 1)
+static var _leg_rows := _rows(LEG, 1, 2, 3)
+static var _head_rows := _rows(HEAD, 1, 2, 3)
 
 var b: BodyKit
 var rig: HumanRig
@@ -105,24 +109,35 @@ static func gloss(col: Color) -> Color:
 
 # --- Shapes --------------------------------------------------------------------------------
 
-## A row of a table like TRUNK at height y (its first column), rising or falling.
-static func _between(table: Array, y: float) -> Array:
-	var up: bool = float(table[-1][0]) > float(table[0][0])
-	for i in range(1, table.size()):
-		var a: Array = table[i - 1]
-		var z: Array = table[i]
-		if (y <= float(z[0])) if up else (y >= float(z[0])):
-			var t := clampf((y - float(a[0])) / (float(z[0]) - float(a[0])), 0.0, 1.0)
-			return [y, lerpf(a[1], z[1], t), lerpf(a[2], z[2], t), lerpf(a[3], z[3], t)]
-	return table[-1]
+static func _rows(table: Array, a: int, z: int, more: int) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for r: Array in table:
+		out.append(Vector4(r[0], r[a], r[z], r[more]))
+	return out
+
+
+## A row of such a table at height y (its x), rising or falling.
+static func _between(rows: PackedVector4Array, y: float) -> Vector4:
+	var up := rows[-1].x > rows[0].x
+	for i in range(1, rows.size()):
+		var r := rows[i]
+		if y <= r.x if up else y >= r.x:
+			var before := rows[i - 1]
+			return before.lerp(r, clampf((y - before.x) / (r.x - before.x), 0.0, 1.0))
+	return rows[-1]
+
+
+var _trunk_memo := {}  # height -> _trunk_at: a pocket asks for the same height again and again
 
 
 ## The trunk at height y: [middle, half width, half depth].
 func _trunk_at(y: float) -> Array:
-	var r := _between(TRUNK, y)
-	var fat := lerpf(1.0, g, smoothstep(1.53, 1.4, y))
-	var belly := maxf(g - 1.08, 0.0) * 0.3 * exp(-pow((y - 1.08) / 0.13, 2.0))
-	return [Vector3(0, y * s, (float(r[3]) + belly * 0.6) * w), float(r[1]) * fat * w, (float(r[2]) * fat + belly * 0.7) * w]
+	if not _trunk_memo.has(y):
+		var r := _between(_trunk_rows, y)
+		var fat := lerpf(1.0, g, smoothstep(1.53, 1.4, y))
+		var belly := maxf(g - 1.08, 0.0) * 0.3 * exp(-pow((y - 1.08) / 0.13, 2.0))
+		_trunk_memo[y] = [Vector3(0, y * s, (r.w + belly * 0.6) * w), r.y * fat * w, (r.z * fat + belly * 0.7) * w]
+	return _trunk_memo[y]
 
 
 ## A point on the trunk's surface at angle a: [point, outward].
@@ -219,8 +234,6 @@ func _arm_x(y: float) -> float:
 func _limb(side: String, y0: float, y1: float, over: Vector2, cols: Variant, hem := false) -> void:
 	var x := 1.0 if side == "l" else -1.0
 	var fat := w * lerpf(1.0, g, 0.45)
-	if _arm_shape.is_empty():
-		_arm_shape = ARM.map(func(q: Array) -> Array: return [q[0], q[2], q[3], q[1]])
 	var ys := [y0] if y0 < 1.49 else []
 	for r: Array in ARM:
 		if float(r[0]) <= y0 + 0.001 and float(r[0]) > y1 + 0.012 and (ys.is_empty() or float(r[0]) < y0 - 0.012):
@@ -229,10 +242,10 @@ func _limb(side: String, y0: float, y1: float, over: Vector2, cols: Variant, hem
 	var rings := []
 	for i in ys.size():
 		var y: float = ys[i]
-		var r := _between(_arm_shape, y)
+		var r := _between(_arm_rows, y)
 		var o := lerpf(over.x, over.y, float(i) / maxi(ys.size() - 1, 1)) * w * (0.0 if y > 1.493 else 1.0)
-		rings.append([Vector3((_arm_x(y) - float(r[3]) * w) * x, y * s, 0.0 if y > 1.0 else 0.012 * (1.0 - (y - 0.95) / 0.05)),
-			float(r[1]) * fat + o, float(r[2]) * fat + o, _limb_hold(ARM, y, side, 4)])
+		rings.append([Vector3((_arm_x(y) - r.w * w) * x, y * s, 0.0 if y > 1.0 else 0.012 * (1.0 - (y - 0.95) / 0.05)),
+			r.y * fat + o, r.z * fat + o, _limb_hold(ARM, y, side, 4)])
 	if hem:
 		var last: Array = rings[-1]
 		rings.append([(last[0] as Vector3) + Vector3(0, 0.004, 0), float(last[1]) - 0.012 * w, float(last[2]) - 0.012 * w, last[3]])
@@ -267,10 +280,10 @@ func _shank(side: String, y0: float, y1: float, over: Vector2, col: Variant, hem
 	var rings := []
 	for i in ys.size():
 		var y: float = ys[i]
-		var r := _between(LEG, y)
+		var r := _between(_leg_rows, y)
 		var fat := w * lerpf(1.0, g, 0.75 * smoothstep(0.4, 0.85, y) + 0.2)
 		var o := lerpf(over.x, over.y, float(i) / maxi(ys.size() - 1, 1)) * w
-		rings.append([Vector3(_leg_x(y) * x, y * s, float(r[3]) * w), float(r[1]) * fat + o, float(r[2]) * fat + o, _limb_hold(LEG, y, side, 4)])
+		rings.append([Vector3(_leg_x(y) * x, y * s, r.w * w), r.y * fat + o, r.z * fat + o, _limb_hold(LEG, y, side, 4)])
 	if hem:
 		var last: Array = rings[-1]
 		rings.append([(last[0] as Vector3) + Vector3(0, 0.004, 0), float(last[1]) - 0.014 * w, float(last[2]) - 0.014 * w, last[3]])
@@ -653,16 +666,16 @@ func _cape_hold(p: Vector3) -> Array:
 
 ## A point on the head at angle a and height y (in head units): [point, outward].
 func _on_head(a: float, y: float) -> Array:
-	var r := _between(HEAD, clampf(y, -0.136, 0.133))
-	var up := _between(HEAD, clampf(y + 0.01, -0.136, 0.133))
-	var n := Vector3(cos(a) * float(r[2]), (float(r[1]) - float(up[1])) / 0.01 * float(r[1]), sin(a) * float(r[1])).normalized()
-	return [c + Vector3(cos(a) * float(r[1]), y, sin(a) * float(r[2]) + float(r[3])) * hs, n]
+	var r := _between(_head_rows, clampf(y, -0.136, 0.133))
+	var up := _between(_head_rows, clampf(y + 0.01, -0.136, 0.133))
+	var n := Vector3(cos(a) * r.z, (r.y - up.y) / 0.01 * r.y, sin(a) * r.y).normalized()
+	return [c + Vector3(cos(a) * r.y, y, sin(a) * r.z + r.w) * hs, n]
 
 
 ## How far forward the face is at x, y (head units).
 func _face(x: float, y: float) -> float:
-	var r := _between(HEAD, y)
-	return float(r[3]) + float(r[2]) * sqrt(maxf(0.0, 1.0 - pow(x / float(r[1]), 2.0)))
+	var r := _between(_head_rows, y)
+	return r.w + r.z * sqrt(maxf(0.0, 1.0 - pow(x / r.y, 2.0)))
 
 
 func _at(x: float, y: float, out := 0.0) -> Vector3:
@@ -743,9 +756,9 @@ func _cap(edge: Callable, volume: float, col: Color, curl := 0.0, sides := 22, r
 			var t := float(j) / rows
 			var u := last * t
 			var hang := maxf(u - PI / 2.0, 0.0)
-			var r := _between(HEAD, 0.1335 * cos(minf(u, PI / 2.0)))
+			var r := _between(_head_rows, 0.1335 * cos(minf(u, PI / 2.0)))
 			var out := 1.0 - 0.09 * hang * hang
-			var p := Vector3(cos(a) * out * float(r[1]), float(r[0]) - hang * 0.134, sin(a) * out * float(r[2]) + float(r[3]))
+			var p := Vector3(cos(a) * out * r.y, r.x - hang * 0.134, sin(a) * out * r.z + r.w)
 			var n := Vector3(cos(a) * sin(minf(u, PI / 2.0)), cos(minf(u, PI / 2.0)), sin(a) * sin(minf(u, PI / 2.0)))
 			var strand := 0.12 * sin(k * 2.7) + 0.06 * sin(k * 5.1 + 1.0) if hair else 0.0
 			var lift := volume * (1.0 + strand + 0.25 * maxf(sin(a), 0.0) * (1.0 - t)) * lerpf(1.0, 0.72, smoothstep(0.75, 1.0, t))
@@ -1062,8 +1075,8 @@ func _trim(edge: Callable, volume: float, radius: float, col: Color) -> void:
 	for k in 25:
 		var a := TAU * k / 24.0
 		var y: float = edge.call(a)
-		var r := _between(HEAD, maxf(y, 0.0))
-		pts.append(c + Vector3(cos(a) * (float(r[1]) + volume * 0.8), y, sin(a) * (float(r[2]) + volume * 0.8) + float(r[3])) * hs)
+		var r := _between(_head_rows, maxf(y, 0.0))
+		pts.append(c + Vector3(cos(a) * (r.y + volume * 0.8), y, sin(a) * (r.z + volume * 0.8) + r.w) * hs)
 		radii.append(radius * hs)
 	b.cord(pts, radii, col, b.on("head"), 6)
 
@@ -1074,7 +1087,7 @@ func _seam_over(volume: float, radius: float, col: Color) -> void:
 	var radii: Array[float] = []
 	for i in 9:
 		var u := lerpf(-1.0, 1.35, i / 8.0)
-		var r := _between(HEAD, 0.1335 * maxf(cos(u), 0.0))
-		pts.append(c + Vector3(0, float(r[0]) + volume * cos(u), -signf(u) * (float(r[2]) + volume * absf(sin(u))) + float(r[3])) * hs)
+		var r := _between(_head_rows, 0.1335 * maxf(cos(u), 0.0))
+		pts.append(c + Vector3(0, r.x + volume * cos(u), -signf(u) * (r.z + volume * absf(sin(u))) + r.w) * hs)
 		radii.append(radius * hs)
 	b.cord(pts, radii, col, b.on("head"), 7)

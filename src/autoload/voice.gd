@@ -12,8 +12,13 @@ extends Node
 ## - Radio (DriveJob.radio, passenger_line): a driving job's host or the passenger speaks
 ##   wherever they are, as loud as a dialog, one line after the other, after a bubble that is
 ##   speaking.
+##
+## On the web the clips are not in the game's package but in one of their own (PACK,
+## tools/pack_voices.gd), fetched while the world is built and the title screen shows: they are nine
+## tenths of the data, and nobody should have to wait for them. Until they are there, lines are read.
 
 const DIR := "res://assets/voice"
+const PACK := "voices.pck"
 const QUOTES := "„“”\" \n\t"
 ## Speakers that are not Cast people: the ghosts, the drive-in's intercom (Burger-Bodo), little
 ## Fiete's message in a bottle (a boy's crowd voice reads it).
@@ -34,6 +39,32 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.finished.connect(_next)
 	add_child(_player)
+	if OS.has_feature("web") and not DirAccess.dir_exists_absolute(DIR):
+		_fetch(3)
+
+
+## Gets the pack from beside the page (the browser keeps it for the next visit) into the page's memory,
+## where the game's own package lies, too. The page does it, not an HTTPRequest: that one takes a
+## small piece per frame.
+func _fetch(tries: int) -> void:
+	var t0 := Time.get_ticks_msec()
+	JavaScriptBridge.eval("""
+		window.bankfreiVoices = 0;
+		fetch('%s').then((answer) => answer.ok ? answer.arrayBuffer() : Promise.reject(answer.status))
+			.then((data) => { engine.copyToFS('/tmp/%s', data); window.bankfreiVoices = 1; })
+			.catch((error) => { console.log('voices: ' + error); window.bankfreiVoices = -1; });
+	""" % [PACK, PACK], true)
+	var state := 0
+	while state == 0:
+		await get_tree().create_timer(0.5).timeout
+		state = JavaScriptBridge.eval("window.bankfreiVoices", true)
+	if state > 0 and ProjectSettings.load_resource_pack("/tmp/" + PACK):
+		print("BANKFREI voices in %d ms" % (Time.get_ticks_msec() - t0))
+	elif tries > 1:
+		await get_tree().create_timer(20.0).timeout
+		_fetch(tries - 1)
+	else:
+		print("BANKFREI no voices")
 
 
 ## Clip path of a line (whether it exists or not).

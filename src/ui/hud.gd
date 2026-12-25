@@ -230,7 +230,9 @@ func _process(delta: float) -> void:
 	inventory_label.text = text if not inv.is_empty() else "leer"
 	if a.overfull():
 		inventory_label.text = "Übervoll! " + inventory_label.text
-	inventory_label.add_theme_color_override("font_color", UiTheme.RED if a.overfull() else Color(UiTheme.CREAM, 0.85))
+	var ink := UiTheme.RED if a.overfull() else Color(UiTheme.CREAM, 0.85)
+	if inventory_label.get_theme_color("font_color") != ink:
+		inventory_label.add_theme_color_override("font_color", ink)
 
 
 ## Tracks how fast each need changes so the bars can show it (e.g. fatigue
@@ -262,7 +264,7 @@ func _animate_trends(delta: float) -> void:
 
 ## Performance overlay (Einstellungen → Leistung anzeigen), averaged over half a second: frame
 ## time, script time per frame (process) and per physics step, what the GPU had to draw, and
-## how many actors updated per physics step (the rest is far away, Actor.lod_step).
+## how many actors updated per physics step (they take turns, Crowd).
 func _sample_perf() -> void:
 	var p := _perf
 	if p["frames"] == 0:

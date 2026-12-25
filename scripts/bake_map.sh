@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Bakes the whole map (every area built) into assets/map/world.png. The game draws the
-# Oststadt, the Westpark, the Ritterburg and the Möwenbucht from it until they are loaded (MapImage.BAKED), so their maps and
-# the "Gesamtkarte" work without building them.
+# Bakes the whole map (every area built) into assets/map/world.png, the picture the map screen and
+# the info boards show (MapImage.BAKED): nothing has to be drawn while loading, and the areas that
+# are not built yet are on it.
 #   scripts/bake_map.sh            # bake now
 #   scripts/bake_map.sh --changed  # only when a map input changed since origin/main (release.sh)
 # The scenario test areas::test_baked_map_is_up_to_date fails when the image is out of date.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-# What the baked parts are drawn from: the town's, the Westpark's and the Burg's layout, map
-# writers and builders (trees, booths, walls), and the drawing itself.
-INPUTS=(src/world/map_image.gd src/core/park_map.gd src/core/city_layout.gd src/core/fair_layout.gd
+# What it is drawn from: every area's layout, map writers and builders (trees, booths, walls), and
+# the drawing itself.
+INPUTS=(src/world/vegetation.gd src/world/park_decorator.gd src/world/forest_decorator.gd src/world/playground.gd src/world/map_image.gd src/core/park_map.gd src/core/city_layout.gd src/core/fair_layout.gd
   src/world/city_map.gd src/world/fair_map.gd src/world/fair_builder.gd src/world/world_builder.gd
   src/world/tree_planter.gd src/world/city_builder.gd src/world/city_decor.gd src/core/park_layout.gd
   src/core/burg_layout.gd src/world/burg_map.gd src/world/burg_builder.gd src/game/herb_spots.gd

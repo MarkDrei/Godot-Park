@@ -126,22 +126,14 @@ func _process(delta: float) -> void:
 	var offset := Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)) * d
 	# A house (or the park's kiosk) between the focus and the camera (or close beside it, its wall would fill half
 	# the picture) pulls the camera in front of it.
-	var pull := 1.0
-	if _focus.x < ParkLayout.CITY_EDGE - 20.0 or world.map.city_ready:
-		var aside := Vector2(offset.z, -offset.x).normalized() * 0.9
-		for i in range(1, 13):
-			var k := float(i) / 12.0
-			var q := _focus + offset * k
-			for s: float in [0.0, 1.0, -1.0]:
-				var roof := world.map.roof_at(Vector2(q.x, q.z) + aside * s * k)
-				if roof > 0.0 and q.y < roof + 0.6:
-					pull = minf(pull, maxf(0.25, k - 0.12))
-			if pull < 1.0:
-				break
-	_pull = move_toward(_pull, pull, delta * (6.0 if pull < _pull else 1.5))
+	_look_wait -= delta
+	if _look_wait <= 0.0:
+		_look_wait = 0.06     # the arm goes in and out smoothly anyway
+		_free_arm = _room_behind(offset)
+	_pull = move_toward(_pull, _free_arm, delta * (6.0 if _free_arm < _pull else 1.5))
 	var pos := _focus + offset * _pull
 	# Keep above ground (and bridges).
-	var steps := 6
+	var steps := 4
 	for i in range(1, steps + 1):
 		var p := _focus.lerp(pos, float(i) / steps)
 		var gy := world.map.walk_height(p.x, p.z) + 0.35
@@ -157,6 +149,30 @@ func _process(delta: float) -> void:
 		xf.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.1
 		xf.basis = xf.basis * Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.05 * fov / 62.0)
 	global_transform = xf
+
+
+var _look_wait := 0.0        # seconds until the arm is looked at again
+var _free_arm := 1.0
+
+
+## How much of the camera's arm `offset` is free of roofs, a quarter at least. (Every point on it is
+## looked at in the map's cells directly: ParkMap.roof_at.)
+func _room_behind(offset: Vector3) -> float:
+	if _focus.x >= ParkLayout.CITY_EDGE - 20.0 and not world.map.city_ready:
+		return 1.0
+	var aside := Vector2(offset.z, -offset.x).normalized() * 0.9
+	var from := Vector2(_focus.x, _focus.z) - ParkMap.ORIGIN
+	var roofs := world.map.roof
+	for i in range(1, 13):
+		var k := i / 12.0
+		var p := from + Vector2(offset.x, offset.z) * k
+		var low := (_focus.y + offset.y * k - 0.6) * 10.0      # the cells hold decimetres
+		var out := aside * k
+		for q: Vector2 in [p, p + out, p - out]:
+			var cell := clampi(int(q.y), 0, ParkMap.H - 1) * ParkMap.W + clampi(int(q.x), 0, ParkMap.W - 1)
+			if roofs[cell] > 0 and low < roofs[cell]:
+				return maxf(0.25, k - 0.12)
+	return 1.0
 
 
 ## Ground point under a screen position (ray-marched against the height field).

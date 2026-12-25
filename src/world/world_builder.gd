@@ -13,6 +13,7 @@ const SIGN_RANGE := 110.0
 var world: World
 var map: ParkMap
 var root: Node3D               # where meshes, signs and benches go
+var pot: Node3D                # whose StaticBatch takes what stays where it is (null: root's)
 var rng := RandomNumberGenerator.new()
 
 
@@ -51,9 +52,19 @@ static func yaw_to(from: Vector2, to: Vector2) -> float:
 	return atan2(d.x, d.y)
 
 
-## A mesh on its own (most things are merged or instanced instead) at p on the ground, raised
-## by y and turned by yaw.
-func add(mesh: Mesh, p: Vector2, yaw := 0.0, y := 0.0, shadow := true, name := "") -> MeshInstance3D:
+## A mesh that stays where it is, at p on the ground, raised by y and turned by yaw: it melts into
+## the meshes of its area (StaticBatch).
+func add(mesh: Mesh, p: Vector2, yaw := 0.0, y := 0.0, shadow := true) -> void:
+	set_down(mesh, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) + y, p.y)), shadow)
+
+
+## The same anywhere; seen up to `reach` metres (0: always).
+func set_down(mesh: Mesh, xf: Transform3D, shadow := true, reach := 0.0) -> void:
+	StaticBatch.of(pot if pot else root).add(mesh, xf, shadow, reach)
+
+
+## A mesh on its own node, for what moves, hides or belongs to a group.
+func add_own(mesh: Mesh, p: Vector2, yaw := 0.0, y := 0.0, shadow := true, name := "") -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) + y, p.y))

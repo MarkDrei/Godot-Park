@@ -5,6 +5,9 @@ extends RefCounted
 ## raked leaves in autumn, in winter a lit fir with a star, lights on the pavilion, icicles,
 ## snowmen, sleds and heaps of cleared snow along the ways. Nothing here is an obstacle: the ways
 ## are the same all year.
+##
+## A season's things are made when it comes (make), or, while the season before runs out, a step now
+## and then (prepare), so neither the start of the game nor the first day of winter waits for them.
 
 const EGGS := [Color("e8574a"), Color("f2c230"), Color("5aa0e6"), Color("8ac04a"), Color("f08ac0"), Color("f5913e"), Color("8e6fe0")]
 const BULBS := [Color("ffd9a0"), Color("ffc060"), Color("ff6a50"), Color("ffd9a0"), Color("7ad0ff"), Color("ffe08a"), Color("9ae07a")]
@@ -12,13 +15,29 @@ const BULBS := [Color("ffd9a0"), Color("ffc060"), Color("ff6a50"), Color("ffd9a0
 var world: World
 var map: ParkMap
 var roots: Array[Node3D] = []
-var rng := RandomNumberGenerator.new()
+var rng: RandomNumberGenerator
+var _rngs: Array[RandomNumberGenerator] = []       # one per season: whichever is made first, they look the same
+var _steps: Array[Array] = []                      # per season what is left to do: [method, its arguments …]
 
 
 func _init(w: World) -> void:
 	world = w
 	map = w.map
-	rng.seed = 3939
+
+
+## Everything of `season`, at once.
+func make(season: int) -> void:
+	while not _steps[season].is_empty():
+		prepare(season)
+
+
+## A step towards the decorations of `season`; nothing when they are there.
+func prepare(season: int) -> void:
+	if not _steps[season].is_empty():
+		rng = _rngs[season]
+		MeshKit.melting = true
+		var step: Array = _steps[season].pop_front()
+		callv(step[0], step.slice(1))
 
 
 ## After the trees are planted (the decorated ones are the park's own).
@@ -28,22 +47,29 @@ func build(parent: Node3D) -> void:
 		n.name = ["Spring", "Summer", "Autumn", "Winter"][s]
 		n.add_to_group("season_%d" % s)
 		parent.add_child(n)
+		_rngs.append(RandomNumberGenerator.new())
+		_rngs[s].seed = 3939 + s
 		roots.append(n)
-	_spring()
-	_summer()
-	_autumn()
-	_winter()
+	_steps = [
+		[["_egg_tree", ["cherry", "birch"], ParkLayout.place("fountain")], ["_egg_tree", ["cherry", "birch", "maple"], ParkLayout.place("food_court")]],
+		[["sunflower", 0], ["sunflower", 1], ["sunflower", 2], ["_sunflowers", ParkLayout.place("kiosk") + Vector2(4.5, 2.5), Vector2(1, 0.15), 7],
+			["_sunflowers", Vector2(-70, 80), Vector2(1, 0), 9], ["_sunflowers", Vector2(18, 84), Vector2(1, 0), 9]],
+		[["_pumpkins"], ["leaf_pile", "maple"], ["leaf_pile", "oak"], ["leaf_pile", "chestnut"], ["leaf_pile", "birch"], ["leaf_pile", "cherry"], ["_raked_leaves"]],
+		[["fir_lights"], ["pavilion_lights"], ["_snowmen_and_sleds"], ["_dressed_firs"], ["_snow_heaps"]],
+	]
+	for s in 4:
+		_steps[s].append(["_finish", s])
 
 
-func _put(season: int, mesh: Mesh, p: Vector2, yaw := 0.0, y := 0.0, scale := 1.0, shadow := true) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(scale, scale, scale)), Vector3(p.x, map.height_at(p.x, p.y) + y, p.y))
-	mi.visibility_range_end = 260.0
-	if not shadow:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	roots[season].add_child(mi)
-	return mi
+func _finish(season: int) -> void:
+	StaticBatch.finish(roots[season])
+	if not UI.is_loading():      # (else the park still needs them)
+		StaticBatch.forget()
+
+
+func _put(season: int, mesh: Mesh, p: Vector2, yaw := 0.0, y := 0.0, scale := 1.0, shadow := true) -> void:
+	StaticBatch.of(roots[season]).add(mesh, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(scale, scale, scale)),
+		Vector3(p.x, map.height_at(p.x, p.y) + y, p.y)), shadow, 240.0)
 
 
 ## The park's tree of a kind nearest to p.
@@ -67,27 +93,26 @@ func _on_grass(p: Vector2) -> bool:
 
 ## Eggs on ribbons in the cherry and the birch nearest to the fountain and the food court, a nest
 ## of eggs under them.
-func _spring() -> void:
-	for spot: Array in [[["cherry", "birch"], ParkLayout.place("fountain")], [["cherry", "birch", "maple"], ParkLayout.place("food_court")]]:
-		var t := _tree(spot[0], spot[1])
-		if t.is_empty():
-			continue
-		var kit := MeshKit.new()
-		kit.smooth = true
-		kit.use("nosnow")
-		var s: float = t["height"] / float(TreePlanter.HEIGHT[t["kind"]])
-		for i in 34:
-			var a := i * 2.39996
-			var r := rng.randf_range(1.2, 2.7) * s
-			var y := rng.randf_range(1.75, 3.0) * s
-			var p := Vector3(cos(a) * r, y, sin(a) * r)
-			kit.rod(p, p + Vector3(0, 0.55, 0), 0.006, 0.006, 3, Color("f4f0e6"), false)
-			_egg(kit, p - Vector3(0, 0.09, 0), 1.0, i)
-		for i in 6:
-			var a := TAU * i / 6.0
-			_egg(kit, Vector3(cos(a) * 0.22 + 1.3, 0.09, sin(a) * 0.2 + 0.9), 1.1, i + 2)
-		kit.torus(Vector3(1.3, 0.05, 0.9), 0.34, 0.09, 12, 5, Color("b8924a"))
-		_put(Clock.Season.SPRING, kit.commit(), t["pos"])
+func _egg_tree(kinds: Array, near: Vector2) -> void:
+	var t := _tree(kinds, near)
+	if t.is_empty():
+		return
+	var kit := MeshKit.new()
+	kit.smooth = true
+	kit.use("nosnow")
+	var s: float = t["height"] / float(TreePlanter.HEIGHT[t["kind"]])
+	for i in 34:
+		var a := i * 2.39996
+		var r := rng.randf_range(1.2, 2.7) * s
+		var y := rng.randf_range(1.75, 3.0) * s
+		var p := Vector3(cos(a) * r, y, sin(a) * r)
+		kit.rod(p, p + Vector3(0, 0.55, 0), 0.006, 0.006, 3, Color("f4f0e6"), false)
+		_egg(kit, p - Vector3(0, 0.09, 0), 1.0, i)
+	for i in 6:
+		var a := TAU * i / 6.0
+		_egg(kit, Vector3(cos(a) * 0.22 + 1.3, 0.09, sin(a) * 0.2 + 0.9), 1.1, i + 2)
+	kit.torus(Vector3(1.3, 0.05, 0.9), 0.34, 0.09, 12, 5, Color("b8924a"))
+	_put(Clock.Season.SPRING, kit.commit(), t["pos"])
 
 
 static func _egg(kit: MeshKit, p: Vector3, size: float, i: int) -> void:
@@ -99,12 +124,11 @@ static func _egg(kit: MeshKit, p: Vector3, size: float, i: int) -> void:
 # --- Summer ----------------------------------------------------------------------------------
 
 ## Sunflowers behind the kiosk and along the hedge by the playground.
-func _summer() -> void:
-	for row: Array in [[ParkLayout.place("kiosk") + Vector2(4.5, 2.5), Vector2(1, 0.15), 7], [Vector2(-70, 80), Vector2(1, 0), 9], [Vector2(18, 84), Vector2(1, 0), 9]]:
-		for i in int(row[2]):
-			var p: Vector2 = (row[0] as Vector2) + (row[1] as Vector2) * i * 0.75 + Vector2(rng.randf_range(-0.15, 0.15), rng.randf_range(-0.2, 0.2))
-			if _on_grass(p):
-				_put(Clock.Season.SUMMER, sunflower(i % 3), p, rng.randf_range(-0.5, 0.5), -0.03, rng.randf_range(0.85, 1.15))
+func _sunflowers(from: Vector2, along: Vector2, count: int) -> void:
+	for i in count:
+		var p := from + along * i * 0.75 + Vector2(rng.randf_range(-0.15, 0.15), rng.randf_range(-0.2, 0.2))
+		if _on_grass(p):
+			_put(Clock.Season.SUMMER, sunflower(i % 3), p, rng.randf_range(-0.5, 0.5), -0.03, rng.randf_range(0.85, 1.15))
 
 
 static func sunflower(v: int) -> Mesh:
@@ -138,16 +162,22 @@ static func sunflower(v: int) -> Mesh:
 
 # --- Autumn ----------------------------------------------------------------------------------
 
-func _autumn() -> void:
+const SHEDDING := ["maple", "oak", "chestnut", "birch", "cherry"]
+
+
+func _pumpkins() -> void:
 	for p: Vector2 in [Vector2(3, 61), Vector2(10.5, 60.5), Vector2(-19, -47), Vector2(-14, -50), Vector2(-60, 26), Vector2(18, 28)]:
 		for k in 3:
 			_put(Clock.Season.AUTUMN, PropModels.pumpkin(k), p + Vector2(k * 0.6, (k % 2) * 0.5), rng.randf() * TAU)
-	# Raked leaves under the park's trees that shed them.
+
+
+## Under the park's trees that shed them.
+func _raked_leaves() -> void:
 	var n := 0
 	for t: Dictionary in world.trees:
 		if n >= 26:
 			break
-		if t["forest"] or not t["kind"] in ["maple", "oak", "chestnut", "birch", "cherry"] or rng.randf() > 0.12:
+		if t["forest"] or not t["kind"] in SHEDDING or rng.randf() > 0.12:
 			continue
 		var p: Vector2 = t["pos"] + Vector2(2.6, 0).rotated(rng.randf() * TAU)
 		if _on_grass(p):
@@ -165,10 +195,16 @@ static func leaf_pile(kind: String) -> Mesh:
 
 # --- Winter ----------------------------------------------------------------------------------
 
-func _winter() -> void:
+func _snowmen_and_sleds() -> void:
 	for p: Vector2 in [Vector2(28, -38), Vector2(84, -52), Vector2(-50, 24), Vector2(-20, 28)]:
 		_put(Clock.Season.WINTER, PropModels.snowman(), p, rng.randf_range(-0.5, 0.5))
-	# The firs nearest to the fountain and the pavilion are dressed, and one by the pond.
+	var hill := ParkLayout.place("sled_hill")
+	for i in 3:
+		_put(Clock.Season.WINTER, sled(), hill + Vector2(-4 + i * 3, 6 + i), 0.3 * i)
+
+
+## The firs nearest to the fountain and the pavilion, and one by the pond; the pavilion itself.
+func _dressed_firs() -> void:
 	var dressed := []
 	for at: Vector2 in [ParkLayout.place("fountain"), ParkLayout.place("pavilion"), ParkLayout.place("food_court"), ParkLayout.place("statue")]:
 		var t := _tree(["fir"], at)
@@ -177,13 +213,7 @@ func _winter() -> void:
 		dressed.append(t)
 		var s: float = t["height"] / float(TreePlanter.HEIGHT["fir"])
 		_put(Clock.Season.WINTER, fir_lights(), t["pos"], rng.randf() * TAU, 0.0, s, false)
-	var c := ParkLayout.place("pavilion")
-	_put(Clock.Season.WINTER, pavilion_lights(), c, 0.55, 0.0, 1.0, false)
-	_snow_heaps()
-	# Sleds on the hill.
-	var hill := ParkLayout.place("sled_hill")
-	for i in 3:
-		_put(Clock.Season.WINTER, sled(), hill + Vector2(-4 + i * 3, 6 + i), 0.3 * i)
+	_put(Clock.Season.WINTER, pavilion_lights(), ParkLayout.place("pavilion"), 0.55, 0.0, 1.0, false)
 
 
 ## A spiral of lights, baubles and a star for a fir of scale 1 (NatureModels, about 7.8 m high).

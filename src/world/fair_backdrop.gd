@@ -11,13 +11,14 @@ const PATH := Color("c4b79e")
 static func build(world: World) -> Node3D:
 	var root := Node3D.new()
 	root.name = "FairBackdrop"
+	StaticBatch.of(root).square = 400.0        # one mesh per material: it is seen from far away
 	var kit := MeshKit.new()
 	var lo := ParkLayout.FAIR_MIN
 	var hi := ParkLayout.FAIR_MAX
 	kit.use("ground", 1.0)
-	kit.quad(Vector3(lo.x, 0.03, lo.y), Vector3(lo.x, 0.03, hi.y), Vector3(hi.x, 0.03, hi.y), Vector3(hi.x, 0.03, lo.y), Color.WHITE)
+	TerrainBuilder.ground_rect(kit, lo.x, lo.y, hi.x, hi.y, 0.03, Color.WHITE, 40.0)
 	kit.use("solid")
-	kit.quad(Vector3(-240, 0.06, -2), Vector3(-240, 0.06, 8), Vector3(hi.x, 0.06, 8), Vector3(hi.x, 0.06, -2), PATH)
+	TerrainBuilder.ground_rect(kit, -240.0, -2.0, hi.x, 8.0, 0.06, PATH)
 	kit.disc(Vector3(FairLayout.place("fest_square").x, 0.07, FairLayout.place("fest_square").y), 22.0, 20, PATH)
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
@@ -56,11 +57,9 @@ static func build(world: World) -> Node3D:
 		batch.add(NatureModels.tree(kind, rng.randi() % int(NatureModels.TREES[kind]["variants"])),
 			Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 0.0, p.y)))
 	batch.build(root, "Trees")
+	StaticBatch.finish(root)
 	return root
 
 
 static func _add(root: Node3D, mesh: Mesh, p: Vector2, yaw := 0.0, y := 0.0) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, y, p.y))
-	root.add_child(mi)
+	StaticBatch.of(root).add(mesh, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, y, p.y)), false)

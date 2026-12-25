@@ -3,7 +3,7 @@ extends RefCounted
 ## Builds the ground, water, path and plaza meshes from a ParkMap.
 ## Ground is written straight into indexed arrays (~100k vertices).
 
-const CHUNK := 40
+const CHUNK := 65      # metres; the park is four of them wide
 const GROUND_COLORS := {
 	ParkMap.Ground.GRASS: Color("6fa04a"),
 	ParkMap.Ground.PATH: Color("a89a80"),
@@ -73,99 +73,120 @@ func build_chunks(parent: Node3D, x0: int, x1: int, z0: int, z1: int) -> void:
 func _ground_chunk(cx: int, cz: int, x_end: int, z_end: int) -> ArrayMesh:
 	var nx := x_end - cx
 	var nz := z_end - cz
-	# Colour, grain and grass of the cells, one more on every side.
-	var cw := nx + 2
-	var cols := PackedColorArray()
-	var grains := PackedVector2Array()
-	cols.resize(cw * (nz + 2))
-	grains.resize(cw * (nz + 2))
-	for z in nz + 2:
-		var gz := clampi(cz + z - 1, 0, ParkMap.H - 1)
-		for x in cw:
-			var gx := clampi(cx + x - 1, 0, ParkMap.W - 1)
-			var kind := map.ground[gz * ParkMap.W + gx]
-			if kind != ParkMap.Ground.GRASS:
-				kind = _shown_kind(gx, gz, kind)
-			cols[z * cw + x] = _cell_colour(gx, gz, kind)
-			grains[z * cw + x] = GRAINS.get(kind, Vector2.ZERO)
-	var count := (nx + 1) * (nz + 1)
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
+	var vw := nx + 1
+	var count := vw * (nz + 1)
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
-	verts.resize(count)
-	normals.resize(count)
 	colors.resize(count)
 	uvs.resize(count)
+	# Lawn as far as nothing else is said …
 	var soil := SOIL.srgb_to_linear()
+	soil.a = 1.0
+	colors.fill(soil)
+	uvs.fill(Vector2(0.0, 1.0))
+	# … and at the corners of every other cell (one more on every side) the mean of the bare ones round it.
+	var bare := {}       # vertex -> [colours added up, grains, how many]
+	for z in nz + 2:
+		var gz := clampi(cz + z - 1, 0, ParkMap.H - 1)
+		var row := gz * ParkMap.W
+		for x in nx + 2:
+			var gx := clampi(cx + x - 1, 0, ParkMap.W - 1)
+			var kind := map.ground[row + gx]
+			if kind == ParkMap.Ground.GRASS:
+				continue
+			kind = _shown_kind(gx, gz, kind)
+			if kind == ParkMap.Ground.GRASS:
+				continue
+			var colour := _cell_colour(gx, gz, kind)
+			var grain: Vector2 = GRAINS.get(kind, Vector2.ZERO)
+			for corner in 4:
+				var vx := x - 1 + (corner & 1)
+				var vz := z - 1 + (corner >> 1)
+				if vx < 0 or vz < 0 or vx > nx or vz > nz:
+					continue
+				var v := vz * vw + vx
+				if bare.has(v):
+					var sum: Array = bare[v]
+					sum[0] += colour
+					sum[1] += grain
+					sum[2] += 1
+				else:
+					bare[v] = [colour, grain, 1]
+	for v: int in bare:
+		var sum: Array = bare[v]
+		var n: int = sum[2]
+		var colour: Color = sum[0] / float(n)
+		colour.a = 1.0 - n * 0.25
+		colors[v] = colour
+		uvs[v] = (sum[1] as Vector2) / n
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	verts.resize(count)
+	normals.resize(count)
 	var heights := map.heights
 	var hw := ParkMap.W + 1
 	var i := 0
 	var burg := cz < ParkMap.FAIR_Z0 and cx < ParkMap.PARK_X0
 	for z in nz + 1:
 		var vz := cz + z
-		var up := maxi(vz - 1, 0) * hw
-		var down := mini(vz + 1, ParkMap.H) * hw
-		for x in nx + 1:
-			var vx := cx + x
-			var here := vz * hw + vx
-			verts[i] = Vector3(ParkMap.ORIGIN.x + vx, heights[here], ParkMap.ORIGIN.y + vz)
-			normals[i] = Vector3(heights[here - (1 if vx > 0 else 0)] - heights[here + (1 if vx < ParkMap.W else 0)], 2.0,
-				heights[up + vx] - heights[down + vx]).normalized()
+		var here := vz * hw + cx
+		var up := (maxi(vz - 1, 0) - vz) * hw
+		var down := (mini(vz + 1, ParkMap.H) - vz) * hw
+		var at := Vector3(ParkMap.ORIGIN.x + cx, 0.0, ParkMap.ORIGIN.y + vz)
+		for x in vw:
+			at.y = heights[here]
+			verts[i] = at
+			normals[i] = Vector3(heights[here - (1 if cx + x > 0 else 0)] - heights[here + (1 if cx + x < ParkMap.W else 0)], 2.0,
+				heights[here + up] - heights[here + down]).normalized()
 			if burg:
-				var p := Vector2(verts[i].x, verts[i].z)
+				var p := Vector2(at.x, at.z)
 				var rise := BurgLayout.crag(p)
 				if rise != 0.0:
 					verts[i].y += rise
 					normals[i] = (normals[i] / normals[i].y - Vector3(BurgLayout.crag(p + Vector2(1, 0)) - BurgLayout.crag(p - Vector2(1, 0)), 0,
 						BurgLayout.crag(p + Vector2(0, 1)) - BurgLayout.crag(p - Vector2(0, 1))) * 0.5).normalized()
-			var c := z * cw + x
-			var bare := Color(0, 0, 0, 0)
-			var grain := Vector2.ZERO
-			var n := 0
-			for k: int in [c, c + 1, c + cw, c + cw + 1]:
-				if cols[k].a < 0.5:
-					bare += cols[k]
-					grain += grains[k]
-					n += 1
-			if n == 0:
-				bare = soil
-				grain = Vector2(0.0, 1.0)
-			else:
-				bare /= n
-				grain /= n
-			bare.a = 1.0 - n * 0.25
-			colors[i] = bare
-			uvs[i] = grain
+			at.x += 1.0
+			here += 1
 			i += 1
-	var indices := PackedInt32Array()
-	indices.resize(nx * nz * 6)
-	i = 0
-	for z in nz:
-		for x in nx:
-			var a := z * (nx + 1) + x
-			var b := a + 1
-			var c := a + nx + 1
-			var d := c + 1
-			# Alternate the diagonal for a less regular surface (clockwise from above).
-			if (cx + x + cz + z) % 2 == 0:
-				indices[i] = a; indices[i + 1] = b; indices[i + 2] = d
-				indices[i + 3] = a; indices[i + 4] = d; indices[i + 5] = c
-			else:
-				indices[i] = a; indices[i + 1] = b; indices[i + 2] = c
-				indices[i + 3] = b; indices[i + 4] = d; indices[i + 5] = c
-			i += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_INDEX] = _ground_corners(nx, nz, (cx + cz) % 2)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, Materials.get_material("ground"))
 	return mesh
+
+
+static var _corners := {}      # Vector3i(cells across, cells down, which diagonal comes first) -> triangles
+
+
+## The triangles of nx by nz cells, clockwise from above; the diagonal alternates for a less regular surface.
+static func _ground_corners(nx: int, nz: int, odd: int) -> PackedInt32Array:
+	var key := Vector3i(nx, nz, odd)
+	if _corners.has(key):
+		return _corners[key]
+	var indices := PackedInt32Array()
+	indices.resize(nx * nz * 6)
+	var i := 0
+	for z in nz:
+		for x in nx:
+			var a := z * (nx + 1) + x
+			var b := a + 1
+			var c := a + nx + 1
+			var d := c + 1
+			if (x + z + odd) % 2 == 0:
+				indices[i] = a; indices[i + 1] = b; indices[i + 2] = d
+				indices[i + 3] = a; indices[i + 4] = d; indices[i + 5] = c
+			else:
+				indices[i] = a; indices[i + 1] = b; indices[i + 2] = c
+				indices[i + 3] = b; indices[i + 4] = d; indices[i + 5] = c
+			i += 6
+	_corners[key] = indices
+	return indices
 
 
 ## The kind a cell is drawn as: under the smooth path surfaces the ground beside them.
@@ -219,6 +240,9 @@ func _under_ribbon(x: int, z: int, kind: int) -> int:
 		areas = BurgLayout.AREAS if p.y < ParkLayout.FOREST_EDGE else FairLayout.AREAS
 	for key: String in areas:
 		var area: Dictionary = areas[key]
+		var size: Vector2 = area["size"]
+		if p.distance_squared_to(area["pos"]) > (size.length_squared() * 0.25 + size.length() * 1.5 + 2.5):
+			continue             # nowhere near it (its corners, the two metres round it)
 		if area.get("keep_paths", false) and ParkMap.in_rect(p, area["pos"], area["size"], area["rot"]):
 			var under := ParkMap.ground_kind(area["ground"])
 			return (under if under >= 0 else ParkMap.Ground.GRASS) if not _skip_path_point(p) else -1
@@ -553,17 +577,17 @@ func _surroundings() -> Node3D:
 			continue
 		var k: MeshKit = east if t > ParkLayout.CITY_EDGE else west
 		k.use("solid")
-		k.box(Vector3(t, 0.015, hi.y + mid), Vector3(3.0, 0.01, 0.2), Color("e8e2c8"))
+		k.paint(Vector3(t, 0.015, hi.y + mid), Vector3(3.0, 0.01, 0.2), Color("e8e2c8"))
 		t += 6.0
 	t = edge + 2.0
 	while t < hi.y + walk:
 		west.use("solid")
-		west.box(Vector3(fl - mid, 0.015, t), Vector3(0.2, 0.01, 3.0), Color("e8e2c8"))
+		west.paint(Vector3(fl - mid, 0.015, t), Vector3(0.2, 0.01, 3.0), Color("e8e2c8"))
 		t += 6.0
 	t = lo.y - 38.0
 	while t < hi.y + walk:
 		east.use("solid")
-		east.box(Vector3(hi.x + mid, 0.015, t), Vector3(0.2, 0.01, 3.0), Color("e8e2c8"))
+		east.paint(Vector3(hi.x + mid, 0.015, t), Vector3(0.2, 0.01, 3.0), Color("e8e2c8"))
 		t += 6.0
 	# City ground beyond the streets; forest floor north of the park, west of the Ritterburg and
 	# between the streets in the east.
@@ -608,18 +632,34 @@ static func _split(kits: Array, surface: String, x0: float, z0: float, x1: float
 		var kit: MeshKit = part[2]
 		kit.use("rock" if uv == 3 else surface, 0.0 if uv == 3 else -1.0)
 		if uv == 0 or uv == 3:
-			ground_rect(kit, a, z0, b, z1, y, col)
+			ground_rect(kit, a, z0, b, z1, y, col, TILE if minf(b - a, z1 - z0) < 40.0 else 60.0)
 		else:
 			ground_rect_uv(kit, a, z0, b, z1, y, col, uv == 1)
 
 
-## Flat rectangle with UV in world metres: u runs along x (along_x) or along z.
+## Flat ground is cut into tiles of at most TILE metres: haze and the shadows of the clouds are
+## worked out at their corners (light.gdshaderinc), and near the camera a street in one piece had
+## the haze of its far end.
+const TILE := 18.0
+
+
+## Calls f(x0, z0, x1, z1) for every tile of a rectangle.
+static func tiles(x0: float, z0: float, x1: float, z1: float, f: Callable, size := TILE) -> void:
+	var nx := maxi(1, ceili((x1 - x0) / size))
+	var nz := maxi(1, ceili((z1 - z0) / size))
+	for iz in nz:
+		for ix in nx:
+			f.call(lerpf(x0, x1, float(ix) / nx), lerpf(z0, z1, float(iz) / nz), lerpf(x0, x1, float(ix + 1) / nx), lerpf(z0, z1, float(iz + 1) / nz))
+
+
+## Flat rectangle with UV in metres for patterns: u along x or along z.
 static func ground_rect_uv(kit: MeshKit, x0: float, z0: float, x1: float, z1: float, y: float, col: Color, along_x: bool) -> void:
 	var uv := func(x: float, z: float) -> Vector2: return Vector2(x, z) if along_x else Vector2(z, x)
-	kit.quad_uv(Vector3(x0, y, z0), Vector3(x0, y, z1), Vector3(x1, y, z1), Vector3(x1, y, z0), col,
-		uv.call(x0, z0), uv.call(x0, z1), uv.call(x1, z1), uv.call(x1, z0))
+	tiles(x0, z0, x1, z1, func(a: float, b: float, c: float, d: float) -> void:
+		kit.quad_uv(Vector3(a, y, b), Vector3(a, y, d), Vector3(c, y, d), Vector3(c, y, b), col, uv.call(a, b), uv.call(a, d), uv.call(c, d), uv.call(c, b)))
 
 
 ## Flat rectangle from (x0, z0) to (x1, z1), facing up.
-static func ground_rect(kit: MeshKit, x0: float, z0: float, x1: float, z1: float, y: float, col: Color) -> void:
-	kit.quad(Vector3(x0, y, z0), Vector3(x0, y, z1), Vector3(x1, y, z1), Vector3(x1, y, z0), col)
+static func ground_rect(kit: MeshKit, x0: float, z0: float, x1: float, z1: float, y: float, col: Color, size := TILE) -> void:
+	tiles(x0, z0, x1, z1, func(a: float, b: float, c: float, d: float) -> void:
+		kit.quad(Vector3(a, y, b), Vector3(a, y, d), Vector3(c, y, d), Vector3(c, y, b), col), size)

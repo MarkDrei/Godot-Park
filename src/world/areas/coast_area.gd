@@ -54,6 +54,7 @@ func _build() -> void:
 	world.coast = coast
 	runtime = coast
 	coast.setup_gameplay()
+	StaticBatch.finish(root)
 	Sound.add_ambient("surf")
 	_show_backdrop(false)
 

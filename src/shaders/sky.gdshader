@@ -102,5 +102,11 @@ void sky() {
 	} else {
 		col = mix(air, air * 0.8, smoothstep(0.0, -0.2, d.y));
 	}
-	COLOR = to_srgb(tone(col));
+	// (As fog: the only linear way out. COLOR is read as sRGB, turned linear and back again.)
+	if (AT_CUBEMAP_PASS) {
+		COLOR = to_srgb(tone(col));
+	} else {
+		COLOR = vec3(0.0);
+		FOG = vec4(tone(col), 1.0);
+	}
 }

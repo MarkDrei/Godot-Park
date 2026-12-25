@@ -15,24 +15,25 @@ how to look at it. Renderer: Godot's Compatibility (OpenGL ES 3 / WebGL 2) on ev
 - **The year is a palette.** `SeasonPalette` holds the course of every kind of plant through the
   year: two leaf colours, the share of leaves on the plant, the share in blossom. Trees read it a
   little earlier or later each, so a wood turns bit by bit. New season looks = new keys there.
-- **Few draw calls.** One surface per plant, MultiMeshes for everything that repeats, movement in
-  the vertex shader. The browser's fixed spots before and after the overhaul (`web_test.sh perf`): park 492 →
-  350, Ritterburg 511–526 → 377, Möwenbucht 342 → 309; the town rose from 284 to 310 (rooms behind
-  the windows, roof tiles, lamps).
+- **Few draw calls.** One surface per plant, movement in the vertex shader, and everything that stands
+  still melted into large meshes ([performance.md](performance.md)).
 
 ## Why not the engine's own lighting
 
-The Compatibility renderer draws a sun with shadows in a second pass and adds it to the first in
-sRGB: lit ground burns out, shadows drown. And it expects **sRGB in ALBEDO**, while MeshKit writes
-linear vertex colours; until this overhaul every colour was darkened twice. So the shaders set
-`ALBEDO` to 0 and hand the finished colour over as `EMISSION` (base pass); in the sun's pass
-`light()` returns exactly the difference to the right sum. Consequences:
+The Compatibility renderer lights a surface in sRGB: lit ground burns out, shadows drown. And it
+expects **sRGB in ALBEDO**, while MeshKit writes linear vertex colours; until this overhaul every colour
+was darkened twice. So `fragment()` works out all light itself: `lit_base` (sky, ground, lamps, glow) and
+`lit_main`, what the main light adds where it is not shaded. The one thing it cannot know is the
+shadow: `light()` puts the two together and hands over the finished colour. Consequences:
 
-- `render_mode ambient_light_disabled, fog_disabled` in every lit shader; `METALLIC` is 1 so that
-  `DIFFUSE_LIGHT` can serve as a running sum.
-- `sun.light_specular = 1`, moon 0.5: that is how `light()` tells them apart (`SPECULAR_AMOUNT`).
-- `sun_dir.w` says whether the sun has a pass of its own (it has none on the low level).
-- All colours inside the shaders are linear; `to_srgb(tone(c))` at the very end (also the sky).
+- `render_mode ambient_light_disabled, fog_disabled` in every lit shader; `ALBEDO` and `EMISSION` stay 0.
+- The colour leaves as `SPECULAR_LIGHT`: the only output of a lit shader that costs one gamma curve and
+  not three (doc/performance.md). Lamps add up in `DIFFUSE_LIGHT` meanwhile, an `ALBEDO` of 0 keeps
+  that out of the picture.
+- There is always exactly one directional light, the sun or the moon, and its values are the global
+  `main_dir` and `main_light` (`EnvironmentController`).
+- An unshaded shader hands its colour over as `FOG = vec4(colour, 1.0)`, linear (`plant_far`, `sky`).
+- All colours inside the shaders are linear; `tone(c)` at the very end.
 - Vertex and fragment share at most 15 varyings on phones: ground and plant shaders are near it.
 
 ## Files
@@ -43,6 +44,7 @@ linear vertex colours; until this overhaul every colour was darkened twice. So t
 | `src/shaders/light.gdshaderinc` | `LIGHT_UP`, `light()`, cloud shadows, `lamp_light` |
 | `src/shaders/land.gdshaderinc` | land maps, `season_colour`, `grass_mix` |
 | `src/shaders/common.gdshaderinc` | noise, snow, wetness; `relief`, `fallen`, `rock`, `field` for their users |
+| `plant_near`, `plant_far`, `plant` `.gdshader` | trees round the camera, further trees (lit per corner), all other plants; `plant_body` and `plant_kinds` `.gdshaderinc` are what they share |
 | `chips`, `puff`, `ripple`, `trail` `.gdshader` | what flies, spreads and leaves a track in the minigames (`GameFx`, doc/minigames.md) |
 | `haunted.gdshader` | inside the ghost train: up to twelve lamps and a fright's flash, no sun, no sky |
 | `crowd`, `crystal`, `crt` `.gdshader` | the spectators in the castle's stands, Morwen's ball, the tube of an arcade machine |
@@ -52,7 +54,8 @@ linear vertex colours; until this overhaul every colour was darkened twice. So t
 | `src/models/plant_kit.gd`, `nature_models.gd` | trees, bushes, hedges from tubes and leaf cards |
 | `src/actors/body_kit.gd`, `human_body.gd` | people as one smooth skinned mesh; body, clothes, faces, hair, hats |
 | `src/actors/human_rig.gd` | their bones and poses, arms that reach (`_reach`), how things are held (`GRIP`) |
-| `src/world/tree_field.gd` | three levels of detail for trees, shadow shapes |
+| `src/world/tree_field.gd` | three levels of detail for trees, melted together, shadow shapes |
+| `src/world/static_batch.gd` | everything that stands still in few large meshes (doc/performance.md) |
 | `src/world/grass_field.gd` | blades and wild flowers round the camera |
 | `src/world/drift.gd` | rain, snow, leaves, petals, pollen, fireflies, butterflies, birds |
 | `src/world/seasonal_decor.gd`, `sky_life.gd` | Easter tree … lit firs; balloons, kites |
@@ -103,7 +106,7 @@ look (a hat, a top): a case in `HumanBody`, its name in `tests/unit/test_people.
 | for | slow phones | phones | PCs |
 | lines of the 3D picture | 576 | 800 | 1440 |
 | sun | one pass, disc shadows (`BlobShadows`) | shadows to 45 m | shadows to 80 m, 4096, softer |
-| trees in full detail | none | 34 m | 60 m |
+| trees in full detail | none (within 26 m bark, wind and lamplight on their light shape) | 34 m | 60 m |
 | grass | coarse tufts | fine to 10 m, flowers | denser, further |
 | water | sky and tree line mirrored | same | mirrors what stands there |
 | relief, ripples, caustics | – | yes | yes |

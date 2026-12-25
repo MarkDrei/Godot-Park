@@ -73,3 +73,39 @@ func test_heights_continuous() -> void:
 		var z := randf_range(-85, 85)
 		worst = maxf(worst, absf(map.height_at(x, z) - map.height_at(x + 0.25, z)))
 	check(worst < 0.6, "terrain has no cliffs (max step %.2f)" % worst)
+
+
+## The quick answers (zones, cells with something built over them) are those of the careful ones.
+func test_quick_queries() -> void:
+	var m := map
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var spots: Array[Vector2] = []
+	for i in 12000:
+		spots.append(ParkMap.ORIGIN + Vector2(rng.randf_range(-3, ParkMap.W + 3), rng.randf_range(-3, ParkMap.H + 3)))
+	for b: Dictionary in m.bridges:
+		for i in 60:
+			spots.append(b["a"] + b["dir"] * b["length"] * rng.randf_range(-0.2, 1.2) + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)))
+	for i in 200:
+		spots.append(ParkLayout.PIER["to"] + Vector2(rng.randf_range(-4, 4), rng.randf_range(-3, 14)))
+		spots.append(ParkLayout.STEPPING_STONES[2] + Vector2(rng.randf_range(-4, 4), rng.randf_range(-5, 5)))
+	for edge: float in [ParkLayout.FAIR_EDGE, ParkLayout.CITY_EDGE]:
+		for i in 400:
+			spots.append(Vector2(edge + rng.randf_range(-1.6, 1.6), rng.randf_range(-260, 260)))
+	m.walk_height(0, 0)
+	var known := m._built_over
+	var everywhere := known.duplicate()
+	everywhere.fill(1)
+	var solid_wrong := 0
+	var height_wrong := 0
+	for p in spots:
+		for nav: ParkMap.Nav in [ParkMap.Nav.HUMAN, ParkMap.Nav.ANIMAL, ParkMap.Nav.WATER]:
+			if m.is_solid(p, nav) != m._edge_solid(p, nav):
+				solid_wrong += 1
+		var h := m.walk_height(p.x, p.y)
+		m._built_over = everywhere
+		if absf(m.walk_height(p.x, p.y) - h) > 0.0001:
+			height_wrong += 1
+		m._built_over = known
+	check_eq(solid_wrong, 0, "is_solid")
+	check_eq(height_wrong, 0, "walk_height")

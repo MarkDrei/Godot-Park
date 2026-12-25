@@ -23,7 +23,8 @@ debugging, and add to it when you learn something new (see `CLAUDE.md`).
 | Phone screenshots of a scenario file | `scripts/web_test.sh scenario:layout` → `build/screenshots/layout/` | ~20 min, background |
 | Re-bake the map image (Oststadt/Westpark before loading, "Gesamtkarte") | `scripts/bake_map.sh` (`--changed`: only if a map input changed; release.sh does that) | ~20 s |
 | Release | `scripts/release.sh "msg"` (unit tests + `scenario.sh --changed`; `FULL=1` for everything) | 1–6 min + the deploy (1–10 min) |
-| Draw-call budgets at fixed spots (browser) | `scripts/web_test.sh perf` (`budget` of the `perf_*` presets in `tests/web/shots.cjs`) | ~5 min incl. export |
+| Draw-call budgets at fixed spots (browser) | `scripts/web_test.sh perf` (`budget` of the `perf_*` presets in `tests/web/shots.cjs`) | ~15 min incl. export, background |
+| What a frame costs (script time, functions, the browser's page), at fixed spots | `scripts/bench.py cpu`, `profile <spot>`, `web <spots>`, `web parts:<spot>`, `gl <spot>` (doc/performance.md); nothing else may run meanwhile | 1–4 min |
 | Does the same seed play the same? (determinism) | `SCENARIO_STATE=1 VERBOSE=1 JOBS=1 scripts/scenario.sh > a.txt`, the same with `JOBS=3 > b.txt`, then `diff <(grep ^SCENARIO_STATE a.txt \| sort) <(grep ^SCENARIO_STATE b.txt \| sort)`; `SCENARIO_STATE=full` prints every actor's place | ~25 min |
 | Voice clips: what is missing, make them, a test clip (ElevenLabs) | `scripts/voices.py check`, `generate [speaker]`, `say <speaker> "Text"` (skill `elevenlabs-voices`) | seconds per line |
 | Frame rate, frame/script time, draw calls on a device | Einstellungen → "Leistung anzeigen" (overlay bottom left) | – |
@@ -37,7 +38,9 @@ visuals, layout and placement.
   `take pond@autumn@p0.6@t17 jens@winter@qlow`; every request reads the shaders again, a change in
   GDScript needs `start` again. `run file.gd` calls `func run(game)` of a script in the open game (timings,
   counts, hiding parts). It uses Mesa's software OpenGL ES 3 from `~/.local/opt/godot-park/xgl` (packages
-  unpacked without root on first use). Stop it (`gallery.py stop`) before tests: it takes ~700 MB.
+  unpacked without root on first use). Stop it (`gallery.py stop`) when you are done: with all areas it takes
+  2.5 GB. One forgotten for an hour beside a build brought the machine to its knees and doubled every
+  measured time.
 - Xvfb needs `/usr/bin/xkbcomp`, a fixed path: `gallery.py` blanks that path in its own copy of the
   binary so that it is found through `PATH`. "Failed to activate virtual core keyboard" means it did not.
 - Software rendering says little about a GPU: MSAA and SSAO are dear there, overdraw is cheap. Compare
@@ -641,42 +644,48 @@ All options are in `src/game/dev_options.gd`. They work as URL query or CLI args
 
 ## Performance
 
-- Where a full scenario run goes (2026-10-20, 46 files, ~1 040 s CPU, ~355 s with 3 jobs):
-  ~7 s per file to start (2.7 s engine and compiling the project's GDScript, also for an empty
-  `-s` script; ~3 s building the park; 0.8 s the people), the rest the tests. A physics frame
-  costs ~4.3 ms in the park and ~6.6 ms in the Oststadt natively, ~80 % of it the actors
-  (brains, moving, animating). Path smoothing (`Navigator._smooth`) was half the brains' time
-  and now binary-searches the farthest shortcut (~5 instead of up to 23 tests). More jobs need
-  more memory (only ~2 GB free); a higher `TIME_SCALE` coarsens physics and changes the games.
-  `scenario.sh` starts the longest files first (`build/scenario-times.txt` from the last run).
+How it works and what it costs: doc/performance.md. `scripts/bench.py` measures; do not write probes by hand.
 
-- A person costs ~10 000 vertices and ~13 ms to build natively (smooth, `MeshKit.detail` 1.8);
-  check new rig parts with a temporary `-s` script that builds a `HumanRig` and prints
-  `surface_get_array_len` and the time (`characters::test_people_are_smooth_and_friendly` keeps a
-  14 000 vertex budget). `perf_burg_all` varies 511–526 draw calls with the same build (who is in
-  view when the game is ready): rerun before you look for a cause. `perf_burg_split` varies
-  394–400 (budget 400) the same way (2026-10-23): compare against `git stash` and run it twice.
-- A new MeshKit surface ("canvas", "bulbs", a pattern) in an area's merged static mesh costs one
-  draw call plus its shadow passes. `StallParts` parts keep everything on "solid" unless their
-  `fancy` flag is set; only the coast's stands use it.
-- Phone frame rate is bound by the CPU (GDScript) more than by the GPU. Measure CPU headless: a
-  temporary scenario that waits ~120 frames and divides the wall clock (`Time.get_ticks_usec`)
-  by the frame count; `--fixed-fps 30` makes a frame cost exactly its processing time. Split by
-  wrapping calls with `Time.get_ticks_usec()` into a `static var PERF := {}` and print it.
-  Remove the probes afterwards; compare the same positions before and after a change.
-- Wrapping an `if` body with a probe line after the block breaks a following `elif`
-  ("Expected statement, found elif"): put the probe inside the branch.
+- Where a scenario file's time goes: ~6 s to start (2.7 s engine and compiling the project's GDScript, ~2.4 s
+  building the park, 0.6 s the people), the rest the tests; all 51 files take ~5 min with 3 jobs. More jobs need
+  more memory (only ~2 GB free); a higher `TIME_SCALE` coarsens physics and changes the games. `scenario.sh`
+  starts the longest files first (`build/scenario-times.txt` from the last run).
+- **People take turns** (`Crowd`): something that happened within one frame before may now take up to half a
+  second for somebody off the screen. Tests that jump in time or set a state wait for its effect
+  (`wait_until`), they do not look at once.
+- **Count seconds, not frames.** Tests run at 30 fps and three times the speed, a slow phone at 20: "every 4th
+  frame" was 0.4 s there, and a dog walk ended in the wrong area.
+- A test that times something with the wall clock breaks when the game gets faster (felling a tree: 64 ms
+  against 105): count physics frames (`Engine.get_physics_frames`).
+- Somebody never does anything any more, though their brain runs: is a budget per tick spent before it is
+  their turn, always by the same neighbour? (`Navigator.busy`, `Crowd.hurry`.)
+- Meshes are indexed: `surface_get_arrays()[ARRAY_VERTEX]` holds every corner once. Count triangles and look at
+  faces through `ARRAY_INDEX`.
+- **Changing how something is built**: dump the world before and after (map grids, trees, every triangle in
+  world coordinates, hashed) and compare. Pictures miss a tree that moved; equal dumps end the discussion.
+  Quantize with odd steps (0.0137, not 0.01): models have round coordinates, and those fall on the edge.
+- `surface_get_arrays` on a mesh reads back from the graphics card: natively nobody notices, in the browser
+  each call waits for it. The same for `Texture2D.get_image`.
+- GDScript in the browser takes 2.2 times as long as natively, loops over grids three times.
+- A shader is compiled per *use*: with or without instancing, sunlight, lamps, shadow pass. A warm-up that
+  does not draw the same combination warms nothing (the sun was on another layer than the specks).
+  `Playwright`'s page can list what is compiled when: wrap `shaderSource` and `getProgramParameter`.
+- `\n` in a value of `export_presets.cfg` is a line break in the exported page: a script there needs `\\n`, or
+  the whole script is a syntax error, silently.
+- In the browser `HTTPRequest` takes one small piece per frame: a 70 MB file took minutes. Let the page `fetch` it and
+  hand it over with `engine.copyToFS`.
+- nginx: `rewrite … last` to the same name is a loop and an error 500. Try a new configuration in a throwaway
+  container of the live image, with `Accept-Encoding: br`, `gzip` and nothing.
+- `perf_burg_all`, `perf_burg_split`: draw calls vary with who is in view when the game is ready; run them twice
+  before you look for a cause.
 - The overlay's "Physik" and "Skript" (`Performance.TIME_PHYSICS_PROCESS` / `TIME_PROCESS`) are
   the *longest single* step of the last second, not an average: a three-digit "Physik" means
-  single ticks of 100+ ms (a stall), not a slow simulation. Find them per tick: sum
-  `Time.get_ticks_usec()` of the suspect per `await get_tree().physics_frame` and print the worst.
-- Stalls in rain were path searches: ~95 % of a path was the GDScript string pulling
-  (`Navigator._smooth`, ~20 line samples per path cell), not the native A*; a long path in the
-  town took 25+ ms natively, several times that in the browser, and the rain made a crowd plan at
-  once. Keep per-sample work free of function calls; when changing `_smooth`, compare its output
-  with the old version on a few hundred real paths (a temporary scenario, both versions side by side).
-- Headless Chromium (`web_test.sh`) renders in software at ~1 FPS: fine for draw calls and
-  screenshots, useless for frame times or for comparing weather effects.
+  single ticks of 100+ ms (a stall), not a slow simulation.
+- Stalls in rain were path searches: ~95 % of a path was the GDScript string pulling (`Navigator._smooth`),
+  not the native A*. Keep per-sample work free of function calls; when changing `_smooth`, compare its output
+  with the old version on a few hundred real paths.
+- Headless Chromium (`web_test.sh`) renders in software at ~1 FPS: fine for draw calls and screenshots, useless
+  for frame times (`bench.py web` lets draw calls do nothing instead).
 - `Actor.lod_distance` existed for years but was never set (always 0), so no LOD ran. If a
   distance-based shortcut seems to have no effect, check that its input is really updated.
 - The cost was "everybody checks everybody": ~170 cars (most parked) × walkers, 104 actors ×

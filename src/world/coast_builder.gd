@@ -60,14 +60,11 @@ func build_props() -> void:
 	CoastSpots.place(world, root)
 	batch.build(root, "CoastProps")
 	plants.build(root, "CoastPlants")
-	var sm := MeshInstance3D.new()
-	sm.name = "CoastStatic"
-	sm.mesh = _static.commit()
-	root.add_child(sm)
+	set_down(_static.commit(), Transform3D())
 
 
 func _put(mesh: Mesh, p: Vector2, yaw := 0.0, y := NAN) -> void:
-	_static.add_mesh(mesh, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) if is_nan(y) else y, p.y)))
+	set_down(mesh, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) if is_nan(y) else y, p.y)))
 
 
 func new_bench(p: Vector2, yaw: float, y := NAN, seats := 3, mesh: Mesh = null) -> Bench:
@@ -263,10 +260,7 @@ func _boardwalks() -> void:
 				var p1 := a.lerp(b, float(s + 1) / steps)
 				kit.beam(Vector3(p0.x, gy(p0) + 0.85, p0.y), Vector3(p1.x, gy(p1) + 0.85, p1.y), Vector2(0.05, 0.05), CoastModels.DRIFT)
 		kit.use("planks")
-	var mi := MeshInstance3D.new()
-	mi.name = "Boardwalks"
-	mi.mesh = kit.commit()
-	root.add_child(mi)
+	set_down(kit.commit(), Transform3D())
 
 
 # --- Beach ------------------------------------------------------------------------------
@@ -469,10 +463,7 @@ func _pier() -> void:
 		if (d["a"] as Vector2).x != CoastLayout.PIER_X:
 			continue
 		_deck(kit, d, d["half"] > 3.0, true)
-	var mi := MeshInstance3D.new()
-	mi.name = "Pier"
-	mi.mesh = kit.commit()
-	root.add_child(mi)
+	set_down(kit.commit(), Transform3D())
 	var y := CoastLayout.PIER_Y
 	var z := CoastLayout.PIER_Z.x + 24.0
 	var side := 1.0
@@ -578,10 +569,7 @@ func _harbour() -> void:
 	var x1 := CoastLayout.MOLE[0].x - CoastLayout.MOLE_HALF
 	var z := CoastLayout.QUAY_Z
 	kit.quad(Vector3(x0, CoastLayout.QUAY_Y, z), Vector3(x0, -3.0, z), Vector3(x1, -3.0, z), Vector3(x1, CoastLayout.QUAY_Y, z), CoastModels.STONE)
-	var mi := MeshInstance3D.new()
-	mi.name = "Quay"
-	mi.mesh = kit.commit()
-	root.add_child(mi)
+	set_down(kit.commit(), Transform3D())
 	var x := x0 + 2.0
 	while x < x1 - 1.0:
 		if absf(x - CoastLayout.JETTY[0].x) > 3.0:
@@ -595,10 +583,7 @@ func _harbour() -> void:
 	for d: Dictionary in CoastLayout.decks():
 		if (d["a"] as Vector2).x == CoastLayout.JETTY[0].x:
 			_deck(jk, d, false, false)
-	var jm := MeshInstance3D.new()
-	jm.name = "Jetty"
-	jm.mesh = jk.commit()
-	root.add_child(jm)
+	set_down(jk.commit(), Transform3D())
 	var cutter := CoastLayout.place("cutter")
 	_put(CoastModels.cutter(), cutter, PI / 2, ParkLayout.WATER_Y - 0.05)
 	coast.posts["cutter"] = [Vector3(cutter.x, CoastLayout.QUAY_Y, z - 1.4), PI]
@@ -635,10 +620,7 @@ func _mole() -> void:
 				kit.box(Vector3.ZERO, Vector3(prng.randf_range(1.4, 2.0), prng.randf_range(2.0, 2.8), prng.randf_range(1.8, 2.4)),
 					CoastModels.STONE.darkened(prng.randf() * 0.15))
 				kit.pop()
-	var mi := MeshInstance3D.new()
-	mi.name = "Mole"
-	mi.mesh = kit.commit()
-	root.add_child(mi)
+	set_down(kit.commit(), Transform3D())
 	var light := CoastLayout.place("lighthouse")
 	_put(CoastModels.lighthouse(), light, PI * 0.25, CoastLayout.MOLE_Y)
 	map.add_obstacle_circle(light, 3.0, ParkMap.BLOCK_WALKERS)

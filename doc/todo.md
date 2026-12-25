@@ -57,21 +57,26 @@ budgets. Open:
    `MapImage.add_city`/`add_fair` and the map screen's views. Give `Area` its rectangle and
    grid range and let these iterate.
 
-## 4. Performance (measure first)
+## 4. Performance (measure first: `scripts/bench.py`, doc/performance.md)
 
-1. **`MeshKit.add_mesh`** copies vertex by vertex (four `SurfaceTool` calls each): transform
-   packed arrays in bulk; it is most of the Oststadt's build time (CityDecor) and the playground build.
-2. **`PlayerController._update_focus`** checks every interactable each frame, those of sleeping
-   areas too: a bucket grid like `actors_near`.
-3. **`FairBackdrop`** is ~40 separate instances (draw calls), the park's 234 ground chunks have
-   no visibility range, `InstanceBatcher` keeps a handle for every grass tuft.
-4. **Start-up in GDScript**: `_free_for_tree` scans benches, places and areas linearly for ~20k
-   tries, `_fill_grid` fills ~280k cells; bake to resources if the web start gets slow.
-5. **The map texture is built twice at start**: the info boards take a view before the trees
-   are known (`ParkDecorator._info_board`), `World.build` resets and rebuilds it with trees; the
-   boards keep the first texture (~3.4 MB more, boards without trees).
-6. Areas sleep but stay in memory (~260 MB with all three): free a sleeping area and rebuild it
+What a frame still costs is spread thin; these are the next larger pieces.
+
+1. **The HUD** takes 46 draw calls and a tenth of the page's time per frame: panels and texts take turns, so
+   nothing is drawn together. All panels first, then all texts (`z_index`).
+2. **An engine compiled for speed.** Godot's official web build is compiled for size (`optimize=size`). A build of
+   our own could be faster everywhere, in GDScript, too; how much is not known: linking it needs more memory
+   than the VPS can spare. It would also be one more thing to keep up to date.
+3. **Shaders at the first visit** are compiled one after the other while the page waits. Browsers can do that
+   beside the loading, but the glue code asks for each result at once.
+4. **Longest ticks** (4 ms natively in the park) are path searches; smoothing a long path could be spread over
+   the walk.
+5. Areas sleep but stay in memory (~260 MB with all three): free a sleeping area and rebuild it
    on return if phones run short.
+
+## 5. Small things seen on the way
+
+1. **The camera stands inside a booth** on the Kirmes in places (`at=-230,3`): booths are not roofs for
+   `CameraRig` (`ParkMap.add_roof`), as houses and the kiosk are.
 
 ## Animals: hunger
 Checked: animals **can** eat (`animal_brain.gd`): ducks, geese, pigeons and dogs forage

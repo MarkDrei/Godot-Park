@@ -4,6 +4,8 @@ extends RefCounted
 
 const SOLID := preload("res://src/shaders/solid.gdshader")
 const PLANT := preload("res://src/shaders/plant.gdshader")
+const PLANT_NEAR := preload("res://src/shaders/plant_near.gdshader")
+const PLANT_FAR := preload("res://src/shaders/plant_far.gdshader")
 const WILD_FLOWERS := preload("res://src/shaders/wild_flowers.gdshader")
 const GROUND := preload("res://src/shaders/ground.gdshader")
 const GLOW := preload("res://src/shaders/glow.gdshader")
@@ -34,6 +36,12 @@ const PATTERNS := ["paved", "gravel", "earth", "curb", "planks", "cobbles", "mas
 ## alpha is below 1) and lacquer (metal where the vertex alpha is 0) with a sky reflection.
 const FAIR_FINISHES := ["boards", "canvas", "lacquer"]
 
+## What is drawn before the rest (-) or after it (+): big surfaces that lie behind everything come
+## last, so nothing is worked out that something in front covers (the phones' GPUs notice).
+const ORDER := {"character": -8, "fur": -8, "car": -7, "fair": -6, "solid": -5, "plant_near": -3, "plant": -2, "wildflower": 1,
+	"rock": 2, "roof": 2, "window": 2, "facade": 3, "plant_far": 4, "masonry": 5, "cobbles": 6, "paved": 7, "rings": 7, "gravel": 7,
+	"earth": 7, "curb": 7, "asphalt": 8, "ground": 10}
+
 static var _cache := {}
 ## High quality: water mirrors what stands around it (set_mirrors).
 static var _mirrors := false
@@ -59,6 +67,10 @@ static func get_material(name: String) -> Material:
 			mat = _shader(SOLID, {"snow_factor": 0.0})
 		"plant":
 			mat = _shader(PLANT)
+		"plant_near":     # trees round the camera (TreeField)
+			mat = _shader(PLANT_NEAR)
+		"plant_far":      # … and further away
+			mat = _shader(PLANT_FAR)
 		"wildflower":
 			mat = _shader(WILD_FLOWERS, {"placed": true, "flowers_tex": preload("res://assets/textures/flowers.png")})
 		"ground":
@@ -93,6 +105,8 @@ static func get_material(name: String) -> Material:
 			mat = _shader(CHARACTER, {"fur": 1.0})
 		"unshaded":
 			mat = _shader(MARK)
+		"shape":          # only casts shadows (StaticBatch)
+			mat = StandardMaterial3D.new()
 		"chips":
 			mat = _shader(CHIPS)
 		"confetti":
@@ -114,6 +128,7 @@ static func get_material(name: String) -> Material:
 		_:
 			push_warning("Unknown material '%s', using solid" % name)
 			mat = _shader(SOLID)
+	mat.render_priority = ORDER.get(name, 0)
 	_cache[name] = mat
 	return mat
 

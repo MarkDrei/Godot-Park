@@ -53,12 +53,7 @@ func build() -> void:
 	_lot_markings()
 	_lots()
 	for key: Vector2i in _kits:
-		var mi := MeshInstance3D.new()
-		mi.name = "CityDecor_%d_%d" % [key.x, key.y]
-		mi.mesh = (_kits[key] as MeshKit).commit()
-		mi.visibility_range_end = 240.0
-		mi.visibility_range_end_margin = 10.0
-		b.root.add_child(mi)
+		b.set_down((_kits[key] as MeshKit).commit(), Transform3D(), true, 240.0)
 
 
 ## Draws f(kit) at p turned by yaw into the area's mesh.
@@ -87,13 +82,13 @@ func _kit(p: Vector2) -> MeshKit:
 
 ## Merges a model into the area's mesh at p (on the ground, y on top).
 func mesh_at(mesh: Mesh, p: Vector2, yaw := 0.0, scale := 1.0, y := 0.0) -> void:
-	_kit(p).add_mesh(mesh, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), Vector3(p.x, map.walk_height(p.x, p.y) + y, p.y)))
+	b.set_down(mesh, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), Vector3(p.x, map.walk_height(p.x, p.y) + y, p.y)), true, 240.0)
 
 
 ## A bench to sit on (World bench), merged into the area's mesh.
 func _bench(p: Vector2, yaw: float) -> void:
 	b.city_bench(p, yaw, false)
-	_kit(p).add_mesh(PropModels.bench(1), Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, ParkMap.CURB_Y, p.y)))
+	b.set_down(PropModels.bench(1), Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, ParkMap.CURB_Y, p.y)), true, 240.0)
 
 
 func _tree(kind: String, p: Vector2, scale: float) -> void:
@@ -669,8 +664,7 @@ func _lots() -> void:
 	# Garage: a car up on the lift, drums, pallets.
 	var lift := Vector2(262.0, -143.0)
 	put(lift, PI / 2, TownProps.car_lift)
-	var lifted := b.add(CarModels.car("kombi", Color("7f8c8d")), lift, PI / 2, 1.25)
-	lifted.visibility_range_end = 170.0
+	b.add(CarModels.car("kombi", Color("7f8c8d")), lift, PI / 2, 1.25)
 	map.add_obstacle_rect(lift, Vector2(5.0, 3.6), 0.0, ParkMap.BLOCK_ALL)
 	for i in 4:
 		var p := Vector2(268.5, -148.5 + i * 0.7)

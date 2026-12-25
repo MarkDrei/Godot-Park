@@ -151,8 +151,9 @@ func test_parks_gardens_and_street_furniture() -> void:
 	var apples := world.gather_spots.filter(func(s: Dictionary) -> bool: return String(s["id"]).begins_with("town_apple"))
 	check_eq(apples.size(), 8, "apple trees to pick on the Apfelwiese")
 	check(Gameplay.gathering.spots.has(apples[0]), "the gathering knows them")
-	var decor := c.get_parent().find_children("CityDecor_*", "MeshInstance3D", true, false)
-	check(decor.size() >= 8, "decor meshes all over town (%d)" % decor.size())
+	var decor := world.area("city").root.get_node("Melted").find_children("Melted_solid*", "MeshInstance3D", true, false)
+	check(decor.size() >= 20, "melted props all over town (%d)" % decor.size())
+	check(decor.size() < 250, "… in few pieces (%d)" % decor.size())
 	var shops := CityLayout.houses().filter(func(h: Dictionary) -> bool: return h.has("shop"))
 	check_eq(shops.size(), CityLayout.SHOPS.size() + CityLayout.ALLEE_SHOPS.size(), "every shop has a house")
 	for h: Dictionary in shops:
@@ -229,7 +230,9 @@ func test_cars_look_right() -> void:
 func _tris(mesh: Mesh) -> int:
 	var tris := 0
 	for i in mesh.get_surface_count():
-		tris += (mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		var arrays := mesh.surface_get_arrays(i)
+		var corners: int = (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() if arrays[Mesh.ARRAY_INDEX] != null else 0
+		tris += (corners if corners > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
 	return tris
 
 

@@ -1,10 +1,12 @@
 class_name InstanceBatcher
 extends RefCounted
-## Collects many copies of the same mesh and emits chunked MultiMeshInstance3Ds,
-## so identical props/plants cost one draw call per chunk while staying cullable.
-## Trees (meshes of NatureModels.tree) go into a TreeField with two levels of detail.
+## Collects copies of props and plants and melts them into the few large meshes of their area
+## (StaticBatch.of the node they are built under). `loose`: single copies can be hidden later
+## (set_instance_visible), so they stay copies, one MultiMeshInstance3D per mesh and square.
+## Trees (meshes of NatureModels.tree) go into a TreeField with their levels of detail.
 
 var chunk_size := 60.0
+var loose := false
 var _groups := {}   # key -> {mesh, shadow, range, chunks: {Vector2i: Array[Transform3D]}, handles: {Vector2i: Array[int]}}
 var _next_handle := 0
 ## After build: handle -> [MultiMesh, index, Transform3D], to hide single instances (felled trees).
@@ -13,8 +15,9 @@ var trees: TreeField                 # the trees among them, null without any
 var _tree_of := {}                   # handle -> index in `trees`
 
 
-func _init(size := 60.0) -> void:
+func _init(size := 60.0, can_hide := false) -> void:
 	chunk_size = size
+	loose = can_hide
 
 
 ## Adds an instance; returns a handle for set_instance_visible() after build().
@@ -42,6 +45,15 @@ func add(mesh: Mesh, xform: Transform3D, shadow := true, visibility_end := 0.0) 
 
 
 func build(parent: Node3D, name := "Batch") -> void:
+	if not loose and not _groups.is_empty():
+		var melt := StaticBatch.of(parent)
+		for g: Dictionary in _groups.values():
+			for list: Array in g["chunks"].values():
+				for xf: Transform3D in list:
+					melt.add(g["mesh"], xf, g["shadow"], g["range"])
+		_groups.clear()
+	if trees == null and _groups.is_empty():
+		return
 	var root := Node3D.new()
 	root.name = name
 	parent.add_child(root)

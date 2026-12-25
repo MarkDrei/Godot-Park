@@ -219,25 +219,16 @@ static func _fair_counters(world: World) -> void:
 
 ## A game in a small field of its own (bumper cars, a race) is starting or running.
 static func in_small_field() -> bool:
-	for m: Minigame in minigames.values():
-		if m.active and m.slim:
-			return true
-	return false
+	return Minigame.running.any(func(m: Minigame) -> bool: return m.slim)
 
 
 ## A minigame that looks through its own camera is on (not one in which the player walks or drives about).
 static func has_camera() -> bool:
-	for m: Minigame in minigames.values():
-		if m.active and not m.free_roam:
-			return true
-	return false
+	return Minigame.running.any(func(m: Minigame) -> bool: return not m.free_roam)
 
 
 static func any_active() -> bool:
-	for m: Minigame in minigames.values():
-		if m.active:
-			return true
-	return false
+	return not Minigame.running.is_empty()
 
 
 static func _minigame_options(player: Actor, npc: Actor) -> Array:

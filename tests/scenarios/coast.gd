@@ -249,7 +249,7 @@ func test_boats_dry_inside() -> void:
 		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var level := float(CoastModels.BOAT_KEEL[kind]) + float(CoastModels.BOAT_SOLE[kind])
 		var up := 0
-		for i in v.size():
+		for i in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
 			if absf(v[i].y - level) < 0.001 and n[i].y > 0.9:
 				up += 1
 		check(up >= 30, "%s: floorboards facing up (%d corners)" % [kind, up])
@@ -300,8 +300,7 @@ func test_map() -> void:
 	var ms: MapScreen = UI.map_screen
 	check(ms.view == MapImage.COAST_VIEW, "the map opens on the coast")
 	check(ms.title.text == "Strandkarte – Möwenbucht", "title (%s)" % ms.title.text)
-	MapImage.texture(world.map)
-	var img: Image = MapImage._image
+	var img := MapImage.baked()
 	var sea := img.get_pixelv(Vector2i((Vector2(30, 240) - ParkMap.ORIGIN) * MapImage.SCALE))
 	var sand := img.get_pixelv(Vector2i((Vector2(30, 150) - ParkMap.ORIGIN) * MapImage.SCALE))
 	check(sea.b > sea.r + 0.15 and sand.r > sand.b + 0.1, "the sea blue (%s), the beach sandy (%s)" % [sea, sand])

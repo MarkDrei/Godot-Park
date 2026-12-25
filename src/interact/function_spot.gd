@@ -5,7 +5,11 @@ extends Interactable
 var prompt_fn: Callable
 var action_fn: Callable
 var available_fn := Callable()
-var anchor_fn := Callable()     # -> Vector3: where the spot is now (else its position)
+## -> Vector3: where the spot is now (else its position)
+var anchor_fn := Callable():
+	set(f):
+		anchor_fn = f
+		roams = f.is_valid()
 
 
 func get_prompt(actor: Actor) -> String:

@@ -16,7 +16,15 @@ var host_near := 0.0         # > 0: the host must be this close to the start spo
 var start_pos := Vector3.INF # the start spot (Gameplay._spot), if the game has one
 var cost := 0                # entry fee in cents
 var replay := true           # the result offers another round
-var active := false
+## The games that are on: mostly none, or one.
+static var running: Array[Minigame] = []
+var active := false:
+	set(on):
+		active = on
+		running.erase(self)
+		if on:
+			running.append(self)
+		_doze()
 var free_roam := false        # player keeps walking around (no camera takeover)
 var host_stays := false        # free roam, but the host has a part in it and goes nowhere
 var slim := false             # … or drives in a small field: only stick and pedals, no panels of the open world
@@ -49,6 +57,23 @@ var _info_label: Label:
 	get: return hud.info_label if is_instance_valid(hud) else null
 var _line_label: Label:
 	get: return hud.line_label if is_instance_valid(hud) else null
+
+
+## Works also while nobody plays it (the cinema shows its film every evening).
+var never_rests := false
+
+
+## Sixty games that wait for a player cost nothing in a frame.
+func _doze() -> void:
+	set_process(active or never_rests)
+	set_physics_process(active)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		running.erase(self)
+	elif what == NOTIFICATION_READY:
+		_doze()
 
 
 func setup(g: Game) -> void:

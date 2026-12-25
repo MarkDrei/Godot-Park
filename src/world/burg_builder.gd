@@ -67,10 +67,7 @@ func build_props() -> void:
 	batch.build(root, "BurgProps")
 	trees_batch.build(root, "BurgTrees")
 	small_batch.build(root, "BurgPlants")
-	var sm := MeshInstance3D.new()
-	sm.name = "BurgStatic"
-	sm.mesh = _static.commit()
-	root.add_child(sm)
+	set_down(_static.commit(), Transform3D())
 	var fm := MeshInstance3D.new()
 	fm.name = "TorchFlames"
 	fm.mesh = _flames.commit()
@@ -117,7 +114,7 @@ func face_path(p: Vector2) -> float:
 
 ## A model on the ground at p, merged into the castle's static mesh.
 func _put(mesh: Mesh, p: Vector2, yaw := 0.0, y := 0.0) -> void:
-	_static.add_mesh(mesh, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) + y, p.y)))
+	set_down(mesh, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, gy(p) + y, p.y)))
 
 
 func _torch(p: Vector2, y := 0.0, wall := false, yaw := 0.0) -> void:
@@ -157,10 +154,7 @@ func _walls() -> void:
 			for s: float in [-1.0, 1.0]:
 				kit.box(Vector3(0, top + 0.6, s * (t * 0.5 - 0.15)), Vector3(len * 0.55, 0.9, 0.3), BurgModels.STONE_LIGHT)
 			kit.pop()
-	var mi := MeshInstance3D.new()
-	mi.name = "Walls"
-	mi.mesh = kit.commit()
-	root.add_child(mi)
+	set_down(kit.commit(), Transform3D())
 	for c: Vector2 in BurgMap.towers():
 		var h := maxf(gy(c + Vector2(4, 4)), gy(c - Vector2(4, 4)))
 		var tower := BurgModels.round_tower(3.2, h + 8.0 - gy(c))
@@ -174,7 +168,7 @@ func _walls() -> void:
 	label("RITTERBURG", Vector3(gh.x, gy(gh) + 7.4, gh.y + 2.02), 0.0, 110, BurgModels.GOLD, 12)
 	var ig := BurgLayout.place("inner_gate")
 	var iy := gy(ig + Vector2(0, -4))
-	_static.add_mesh(BurgModels.gatehouse(BurgLayout.INNER_GATE_HALF * 2.0, 3.0), Transform3D(Basis(), Vector3(ig.x, iy - 0.5, ig.y)))
+	set_down(BurgModels.gatehouse(BurgLayout.INNER_GATE_HALF * 2.0, 3.0), Transform3D(Basis(), Vector3(ig.x, iy - 0.5, ig.y)))
 	for s: float in [-1.0, 1.0]:
 		map.add_obstacle_rect(ig + Vector2(s * (BurgLayout.INNER_GATE_HALF + 2.1), 0), Vector2(4.2, 4.2), 0.0)
 
@@ -191,10 +185,10 @@ func _rock() -> void:
 		var p := Vector2(x, front - 6.0 - prng.randf_range(0.0, 3.0))
 		var rock := NatureModels.massif(r, prng.randf_range(11.0, 17.0), 30 + i % 7, 0.12)
 		var g := gy(Vector2(p.x, clampf(front + 2.0, -269.0, -91.0)))
-		_static.add_mesh(rock, Transform3D(Basis(Vector3.UP, prng.randf_range(-0.3, 0.3)), Vector3(p.x, g - 2.5, p.y)))
+		set_down(rock, Transform3D(Basis(Vector3.UP, prng.randf_range(-0.3, 0.3)), Vector3(p.x, g - 2.5, p.y)))
 		x += r.x * 1.3
 		i += 1
-	_static.add_mesh(NatureModels.massif(BurgLayout.MOUNT_R + Vector2(10, 10), 34.0, 21, 0.25),
+	set_down(NatureModels.massif(BurgLayout.MOUNT_R + Vector2(10, 10), 34.0, 21, 0.25),
 		Transform3D(Basis(), Vector3(BurgLayout.MOUNT_C.x, 6.0, BurgLayout.MOUNT_C.y - 12.0)))
 
 

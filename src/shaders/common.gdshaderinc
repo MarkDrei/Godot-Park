@@ -33,8 +33,11 @@ float soft_noise(vec2 p, float size) {
 // Snow lies on what faces up, thinning out on slopes with a ragged edge; `p` is any position on
 // the surface (metres).
 vec3 apply_snow(vec3 c, float up, float factor, vec2 p) {
+	if (snow_amount < 0.02) {
+		return c;
+	}
 	float ragged = texture(noise_tex, p * 0.37).r - 0.5;
-	float s = smoothstep(0.5, 0.72, up + ragged * 0.35 - (1.0 - snow_amount) * 0.35) * step(0.02, snow_amount) * factor;
+	float s = smoothstep(0.5, 0.72, up + ragged * 0.35 - (1.0 - snow_amount) * 0.35) * factor;
 	return mix(c, SNOW, s);
 }
 
@@ -49,9 +52,18 @@ float hash_cell(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
-// 1 while features of `size` metres are clearly visible, fading to 0 when a pixel covers them.
+// How much of the surface coordinates `p` a pixel covers (metres).
+float footprint(vec2 p) {
+	return length(fwidth(p));
+}
+
+// 1 while features of `size` metres are clearly visible, fading to 0 when a pixel (footprint `f`) covers them.
+mediump float shown(float f, float size) {
+	return 1.0 - smoothstep(size * 0.25, size, f);
+}
+
 float detail(vec2 p, float size) {
-	return 1.0 - smoothstep(size * 0.25, size, length(fwidth(p)));
+	return shown(footprint(p), size);
 }
 
 // Running-bond stones of `size`: returns the joint mask (1 on the joint), the stone id and

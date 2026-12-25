@@ -470,7 +470,9 @@ flowchart LR
   apk --> phone[Android 7+ device]
 ```
 
-- Web: static files, single-threaded build, served by any HTTP server.
+- Web: static files, single-threaded build, served by any HTTP server. The recorded voices are a
+  package of their own (`voices.pck`), loaded while the game already runs; the image holds the big
+  files packed once with brotli and gzip (`nginx.conf`, [performance.md](performance.md)).
 - Android: debug-signed APK (arm64-v8a, x86_64), landscape, immersive mode.
 - Production: push to `main` → VPS webhook builds the `Dockerfile` (Godot headless export inside the
   build stage, nginx on port 3000) → https://godot-park.ironstrike.de. Other branches → previews.
@@ -531,23 +533,19 @@ All user-facing strings are German string literals next to the code that uses th
 language switch is required). Glyphs are limited to what the default font supports.
 
 ### 8.7 Performance
-Instanced vegetation per 60 m chunk with visibility ranges (grass 45 m), character meshes hidden
-beyond 140 m and animated at 10 Hz beyond 45 m, small animals skip avoidance, a light pool for lamps,
-quality presets (shadows, MSAA, 3D render scale).
+How it works, what it costs and how to measure it: [performance.md](performance.md). In short:
 
-Simulation level of detail (CPU, which bounds the frame rate on phones):
-- `World.focus` is where the camera looks. `Actor.lod_step()` updates actors every frame within
-  50 m, every 2nd / 4th / 8th physics frame beyond 50 / 100 / 160 m, with the skipped time added
-  up (never more than 0.15 s at once). Poses of actors off screen are not computed.
-- Neighbour queries go through bucket grids rebuilt once per physics frame:
-  `World.actors_near` (8 m buckets) and `City.cars_near` (10 m, ~170 cars). Nothing loops over
-  all actors or all cars per frame any more (separation, car safety brake, cars in a walker's way,
-  the traffic's gap and crossing checks).
-- `Traffic` rests (AI cars disabled) while the focus is more than 30 m west of the town.
-- NPCs check whether to break off an activity four times a second, not every frame.
-- Measured headless on the VPS (CPU per frame): park 21 → 8 ms, park with the town loaded
-  49 → 9 ms, in town 51 → 8 ms. The overlay (Einstellungen → Leistung anzeigen) shows FPS, frame
-  and script time, draw calls, triangles and active actors on a real device.
+- People, animals and cars take turns (`Crowd`, `Traffic`): a few steps a second, gliding in between;
+  whoever is off the screen comes less often. The time between two steps adds up.
+- Scenery that never moves is melted into few large meshes per area, material and square (`StaticBatch`,
+  `TreeField`, `ParkedCars`), with lighter versions for the distance.
+- Neighbour queries go through bucket grids: `World.actors_near` (8 m buckets), `City.cars_near`. Nothing
+  loops over all actors or all cars per frame.
+- `Traffic` rests while the focus is more than 30 m west of the town; sleeping areas cost nothing.
+- Path searches have a budget per physics tick (`Navigator.busy`); brains that find it spent get the next
+  tick.
+- `scripts/bench.py` measures frames natively and in the browser; the overlay (Einstellungen → Leistung
+  anzeigen) shows FPS, frame and script time, draw calls, triangles and active actors on a real device.
 
 ### 8.8 Areas
 The world has five areas: the **park** (with the Nordwald, −130 ≤ x ≤ 130, z ≤ 90), the

@@ -90,7 +90,7 @@ func setup(w: World) -> void:
 	sun.directional_shadow_fade_start = 0.75
 	sun.shadow_blur = 1.0
 	sun.shadow_normal_bias = 2.0
-	sun.light_specular = 1.0   # tells the sun from the moon in the shaders (light.gdshaderinc)
+	sun.light_specular = 1.0   # (for the few things with a plain material)
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.name = "Moon"
@@ -137,6 +137,7 @@ func relight() -> void:
 ## shadows in corners).
 func set_quality(q: String) -> void:
 	quality = q
+	_step_wait = 0.0
 	sun.shadow_enabled = q != "low"
 	sun.directional_shadow_max_distance = 45.0 if q == "medium" else 80.0
 	RenderingServer.directional_shadow_atlas_set_size(4096 if q == "high" else 2048, true)
@@ -144,7 +145,9 @@ func set_quality(q: String) -> void:
 		else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	grass.set_quality(q)
 	Materials.set_mirrors(q == "high")
-	TreeField.near_radius = {"low": 0.0, "medium": 34.0}.get(q, 60.0)
+	TreeField.near_radius = {"low": 26.0, "medium": 34.0}.get(q, 60.0)
+	TreeField.full = q != "low"
+	RenderingServer.global_shader_parameter_set("now", Vector4(year(), _wind, TreeField.near_radius, _snow))
 	env.glow_enabled = q == "high"
 	env.ssao_enabled = q == "high"
 	blobs.visible = q == "low"
@@ -170,17 +173,59 @@ func _process(delta: float) -> void:
 		_snow = move_toward(_snow, 1.0 if snow_falling else 0.7, delta * 0.01)
 	else:
 		_snow = move_toward(_snow, 0.0, delta * 0.05)
-	_update_light(h)
-	var wind: float = {Clock.Weather.SUNNY: 0.3, Clock.Weather.CLOUDY: 0.6, Clock.Weather.RAIN: 0.9, Clock.Weather.FOG: 0.15,
-		Clock.Weather.SNOW: 0.5, Clock.Weather.STORM: 1.8}[w]
-	RenderingServer.global_shader_parameter_set("wind_strength", wind)
+	# The light and what falls and flies change slowly: a few times a second (flashes and time that
+	# races: at once).
+	_step_wait -= delta
+	var racing := absf(h - _step_hour) > 0.012
+	if _step_wait <= 0.0 or _flash > 0.0 or racing:
+		_step_wait = 0.2
+		_step_hour = h
+		_update_light(h)
+		_update_air(w, rain_target, snow_falling)
 	var at := world.focus
 	var player: Actor = UI.game.player.actor if UI.game and UI.game.player else null
 	RenderingServer.global_shader_parameter_set("walker", Vector4(at.x, at.y, at.z, player.rig.height if player else 1.7))
+	sky_life.update(delta, _calm and night < 0.35 and w != Clock.Weather.FOG and _cloud < 0.75, world.focus, _wind)
+	# --- Storm lightning ---
+	_flash = maxf(0.0, _flash - delta * 3.0)
+	if w == Clock.Weather.STORM:
+		_storm_timer -= delta
+		if _storm_timer <= 0.0:
+			_storm_timer = randf_range(6.0, 16.0)
+			_flash = 1.0
+			Sound.play("thunder", null, -4.0)
+	# --- Lamp light pool (fires flicker) ---
+	if night > 0.35:
+		for i in lamp_lights.size():
+			var l := lamp_lights[i]
+			if l.visible and l.get_meta("fire", false):
+				var beat := Time.get_ticks_msec() * 0.001 + i * 7.0
+				l.light_energy = 1.7 * clampf((night - 0.35) * 3.0, 0.0, 1.0) * (0.86 + 0.09 * sin(beat * 9.0) + 0.07 * sin(beat * 23.0 + 1.3))
+	_lamp_timer -= delta
+	if _lamp_timer <= 0.0:
+		_lamp_timer = 0.5
+		_update_lamps(night)
+
+
+var _step_wait := 0.0
+var _step_hour := -1.0
+var _next_step := 0           # the frame from which on the next season may be prepared further
+var _wind := 0.3
+var _calm := true
+
+
+## The wind, the ice and how much falls and flies round the camera.
+func _update_air(w: int, rain_target: float, snow_falling: bool) -> void:
+	_wind = {Clock.Weather.SUNNY: 0.3, Clock.Weather.CLOUDY: 0.6, Clock.Weather.RAIN: 0.9, Clock.Weather.FOG: 0.15,
+		Clock.Weather.SNOW: 0.5, Clock.Weather.STORM: 1.8}[w]
+	RenderingServer.global_shader_parameter_set("wind_strength", _wind)
 	_freeze()
-	# --- What falls and flies round the camera ---
 	var t := Clock.season_progress()
+	if t > 0.6 and Engine.get_process_frames() > _next_step:
+		_next_step = Engine.get_process_frames() + 90
+		world.seasons.prepare((Clock.season + 1) % 4)
 	var calm := rain_target == 0.0 and not snow_falling
+	_calm = calm
 	drift.set_amount("rain", _wet_now * (1.0 if w == Clock.Weather.STORM else 0.7))
 	drift.set_amount("splash", _wet_now)
 	drift.set_amount("snow", _snow_now)
@@ -192,25 +237,6 @@ func _process(delta: float) -> void:
 	drift.set_amount("fireflies", smoothstep(0.55, 0.9, night) if Clock.season == Clock.Season.SUMMER and calm else 0.0)
 	drift.set_amount("birds", smoothstep(0.5, 0.1, night) if calm and w != Clock.Weather.FOG and quality != "low" else 0.0)
 	halos.visible = night > 0.12
-	sky_life.update(delta, calm and night < 0.35 and w != Clock.Weather.FOG and _cloud < 0.75, world.focus, wind)
-	# --- Storm lightning ---
-	_flash = maxf(0.0, _flash - delta * 3.0)
-	if w == Clock.Weather.STORM:
-		_storm_timer -= delta
-		if _storm_timer <= 0.0:
-			_storm_timer = randf_range(6.0, 16.0)
-			_flash = 1.0
-			Sound.play("thunder", null, -4.0)
-	# --- Lamp light pool (fires flicker) ---
-	for i in lamp_lights.size():
-		var l := lamp_lights[i]
-		if l.visible and l.get_meta("fire", false):
-			var beat := Time.get_ticks_msec() * 0.001 + i * 7.0
-			l.light_energy = 1.7 * clampf((night - 0.35) * 3.0, 0.0, 1.0) * (0.86 + 0.09 * sin(beat * 9.0) + 0.07 * sin(beat * 23.0 + 1.3))
-	_lamp_timer -= delta
-	if _lamp_timer <= 0.0:
-		_lamp_timer = 0.5
-		_update_lamps(night)
 
 
 ## Direction to the sun at hour `h`: up in the east, over the south, down in the west; summer days
@@ -293,7 +319,7 @@ func _update_light(h: float) -> void:
 	var to_moon := Vector3(-to_sun.x, maxf(-to_sun.y, 0.25), to_sun.z * 0.6 + 0.35).normalized()
 	_point_light(moon, -to_moon)
 	moon.light_energy = 0.24 * smoothstep(-2.0, -10.0, height) * (1.0 - grey * 0.75)
-	moon.visible = moon.light_energy > 0.01
+	moon.visible = not sun.visible   # there is always one main light, however faint: it calls light() (light.gdshaderinc)
 	# --- Sky ---
 	var cloud_lit := (Color(1.05, 1.02, 0.98) * lerpf(0.02, 1.0, day)).lerp(sun_c * 0.62 + haze_c * 0.35, smoothstep(22.0, 2.0, height) * day)
 	var cloud_dark := sky_c * 1.05 + haze_c * 0.18
@@ -318,11 +344,15 @@ func _update_light(h: float) -> void:
 	set_param.call("wetness", _wet)
 	set_param.call("snow_amount", _snow)
 	set_param.call("year", year())
+	set_param.call("now", Vector4(year(), _wind, TreeField.near_radius, _snow))
 	set_param.call("sky_light", _vec4(sky_c, 0.0))
 	set_param.call("bounce_light", _vec4(ground_c, 0.0))
 	set_param.call("haze", _vec4(haze_c, 0.0021 + 0.0035 * _fog + 0.0006 * grey))
 	set_param.call("haze_sun", _vec4(glow, mist))
 	set_param.call("sun_dir", Vector4(to_sun.x, to_sun.y, to_sun.z, 1.0 if sun.visible and sun.shadow_enabled else 0.0))
+	var main := to_sun if sun.visible else to_moon
+	set_param.call("main_dir", Vector4(main.x, main.y, main.z, 0.0))
+	set_param.call("main_light", _vec4(sun_c if sun.visible else moon.light_color.srgb_to_linear() * moon.light_energy, 0.0))
 	var level := 2.0 if quality == "high" else (1.0 if quality == "medium" else 0.0)
 	set_param.call("grade", Vector4(lerpf(1.0, 1.25, night), 1.08, 0.42 * (1.0 - grey) * day, level))
 
@@ -369,6 +399,7 @@ func _update_lamps(night: float) -> void:
 
 ## Jump weather state to its target (after loading or when forcing a season).
 func settle() -> void:
+	_step_wait = 0.0
 	_snow = 0.75 if Clock.season == Clock.Season.WINTER else 0.0
 	_wet = 1.0 if Clock.is_raining() else 0.0
 	_wet_now = _wet
@@ -380,6 +411,7 @@ func settle() -> void:
 
 func _on_season_changed(season: int) -> void:
 	GameState.add_to_set("seasons", str(season))
+	world.seasons.make(season)
 	for s in 4:
 		for n in get_tree().get_nodes_in_group("season_%d" % s):
 			(n as Node3D).visible = s == season

@@ -51,6 +51,7 @@ func _build() -> void:
 	runtime = city
 	city.spawn_cars()
 	city.setup_gameplay()
+	StaticBatch.finish(root)
 
 
 func _show_backdrop(on: bool) -> void:

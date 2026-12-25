@@ -11,10 +11,22 @@ var prompt_text := ""
 var from_car := false
 ## Only when nothing else is in reach (a driving job's start, which goes along with its car).
 var background := false
+## Its anchor may be anywhere from one moment to the next (PlayerController looks at it every time).
+var roams := false
+## Counts how often one came or went.
+static var changes := 0
 
 
 func _ready() -> void:
 	add_to_group("interactables")
+
+
+func _enter_tree() -> void:
+	changes += 1
+
+
+func _exit_tree() -> void:
+	changes += 1
 
 
 func get_prompt(_actor: Actor) -> String:

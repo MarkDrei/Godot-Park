@@ -78,4 +78,8 @@ code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/")
 meta="$(curl -s "$URL/download" | sed -n 's/.*class="meta">\(.*\)<\/p>.*/\1/p')"
 apk_bytes="$(curl -sI "$URL/bank-frei.apk" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}')"
 [[ "${apk_bytes:-0}" -gt 1000000 ]] || die "APK missing or too small ($apk_bytes bytes)"
+# The voices are a file of their own (a missing one would answer with the page itself), the engine comes packed.
+voice_bytes="$(curl -sI "$URL/voices.pck" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}')"
+[[ "${voice_bytes:-0}" -gt 1000000 ]] || die "voices.pck missing or too small ($voice_bytes bytes)"
+curl -sI -H "Accept-Encoding: gzip, br" "$URL/index.wasm" | grep -qi "^content-encoding: br" || die "index.wasm is not packed with brotli"
 log "Live: $URL  ·  Download: $URL/download  ·  $meta"

@@ -18,6 +18,7 @@ var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var uvs := PackedVector2Array()
 var indices := PackedInt32Array()
+var _copied := PackedVector3Array()    # more triangles (_faces)
 var _bones := PackedInt32Array()       # four per vertex
 var _weights := PackedFloat32Array()
 var _ids: Dictionary                   # bone name -> index
@@ -64,6 +65,21 @@ func hold(parts: Array) -> Array:
 	return [ids, shares]
 
 
+## The next `n` corners have one colour and hang on the same bones.
+func _alike(n: int, c: Color, held: Array) -> void:
+	var paint_ := PackedColorArray()
+	paint_.resize(n)
+	paint_.fill(c)
+	colors.append_array(paint_)
+	# (Four numbers of a corner are one Vector4, whatever they mean: that way they can be copied natively.)
+	var four := PackedVector4Array()
+	four.resize(n)
+	four.fill((held[0] as PackedInt32Array).to_byte_array().to_vector4_array()[0])
+	_bones.append_array(four.to_byte_array().to_int32_array())
+	four.fill((held[1] as PackedFloat32Array).to_byte_array().to_vector4_array()[0])
+	_weights.append_array(four.to_byte_array().to_float32_array())
+
+
 func _add(v: Vector3, n: Vector3, c: Color, uv: Vector2, held: Array) -> int:
 	verts.append(v)
 	normals.append(n)
@@ -80,7 +96,7 @@ func _add(v: Vector3, n: Vector3, c: Color, uv: Vector2, held: Array) -> int:
 ## (point) -> hold, for cloth that follows several bones (skirts); a fifth value lays it in folds.
 func tube(rings: Array, sides: int, cols: Variant, power := 2.0) -> void:
 	var n := rings.size()
-	var shape := _outline(sides, power)
+	var shape := _flat_outline(sides, power)
 	var pts: Array[PackedVector3Array] = []
 	for r: Array in rings:
 		var line := PackedVector3Array()
@@ -89,12 +105,13 @@ func tube(rings: Array, sides: int, cols: Variant, power := 2.0) -> void:
 		var rx: float = r[1]
 		var rz: float = r[2]
 		var folds: float = r[4] if r.size() > 4 else 0.0
-		for k in sides:
-			var q := shape[k]
-			if folds > 0.0:
+		if folds > 0.0:
+			for k in sides:
 				var a := TAU * k / sides
-				q *= 1.0 + folds * (cos(a * 7.0) + 0.4 * sin(a * 3.0 + 1.0))
-			line[k] = Vector3(mid.x + q.x * rx, mid.y, mid.z + q.y * rz)
+				var q := shape[k] * (1.0 + folds * (cos(a * 7.0) + 0.4 * sin(a * 3.0 + 1.0)))
+				line[k] = Vector3(mid.x + q.x * rx, mid.y, mid.z + q.z * rz)
+		else:
+			line = Transform3D(Basis.from_scale(Vector3(rx, 1.0, rz)), mid) * shape
 		pts.append(line)
 	var up := (rings[n - 1][0] as Vector3).y >= (rings[0][0] as Vector3).y
 	var turn := 1.0 if up else -1.0
@@ -121,13 +138,8 @@ func tube(rings: Array, sides: int, cols: Variant, power := 2.0) -> void:
 		else:
 			first = verts.size() - sides
 		along += maxf((rings[i + 1][0] as Vector3).distance_to(rings[i][0]), 0.001)
-		var next := _ring(rings[i + 1], pts[i + 1], nor[i + 1], col, along)
-		for k in sides:
-			var k1 := k + 1 if k + 1 < sides else 0
-			if up:
-				indices.append_array([first + k, first + k1, next + k1, first + k, next + k1, next + k])
-			else:
-				indices.append_array([first + k, next + k1, first + k1, first + k, next + k, next + k1])
+		_ring(rings[i + 1], pts[i + 1], nor[i + 1], col, along)      # (its corners follow those of the ring before)
+		_faces(_band(sides, up), first)
 
 
 ## A smooth body along any line (a horse's trunk, neck, legs): `rings` are [middle, half axis u, half
@@ -164,7 +176,58 @@ func loft(rings: Array, sides: int, cols: Variant, power := 2.0) -> void:
 
 
 static var _outlines := {}
+static var _flat := {}
 static var _spheres := {}
+static var _bands := {}
+static var _sines := {}
+
+
+## Triangles kept as MeshKit.Heap keeps them, copied natively: `list` with its corners counted from `first`.
+func _faces(list: PackedVector3Array, first: int) -> void:
+	_copied.append_array(Transform3D(Basis(), Vector3(first, first, first)) * list)
+
+
+## The faces between a ring and the next one.
+static func _band(sides: int, up: bool) -> PackedVector3Array:
+	var key := sides * 2 + int(up)
+	if not _bands.has(key):
+		var list := PackedInt32Array()
+		for k in sides:
+			var k1 := k + 1 if k + 1 < sides else 0
+			list.append_array([k, k1, sides + k1, k, sides + k1, sides + k] if up else [k, sides + k1, k1, k, sides + k, sides + k1])
+		_bands[key] = MeshKit.corners(list)
+	return _bands[key]
+
+
+## Cosine and sine of the corners of a ring.
+static func _round(sides: int) -> PackedVector2Array:
+	if not _sines.has(sides):
+		var out := PackedVector2Array()
+		for k in sides:
+			out.append(Vector2.from_angle(TAU * k / sides))
+		_sines[sides] = out
+	return _sines[sides]
+
+
+## _outline lying on the ground.
+static func _flat_outline(sides: int, power: float) -> PackedVector3Array:
+	var key := sides * 1000 + roundi(power * 100.0)
+	if not _flat.has(key):
+		var out := PackedVector3Array()
+		for q in _outline(sides, power):
+			out.append(Vector3(q.x, 0.0, q.y))
+		_flat[key] = out
+	return _flat[key]
+
+
+## How far round a ring's corners are from its seam at the back (x 0..1).
+static func _from_seam(sides: int) -> PackedVector2Array:
+	if not _bands.has(-sides):
+		var out := PackedVector2Array()
+		for k in sides:
+			out.append(Vector2(absf(2.0 * k / sides - 1.0), 0.0))
+		_bands[-sides] = out
+	return _bands[-sides]
 
 
 ## The outline of a ring: a circle, squarer with a higher power.
@@ -185,15 +248,12 @@ func _ring(r: Array, pts: PackedVector3Array, nor: PackedVector3Array, col: Colo
 	var wide := maxf(float(r[1]) + float(r[2]), 0.02) * PI
 	verts.append_array(pts)
 	normals.append_array(nor)
-	var each := r[3] is Callable
-	var held: Array = [] if each else r[3]
-	for k in sides:
-		colors.append(col)
-		uvs.append(Vector2(0.01 + wide * absf(2.0 * k / sides - 1.0), 0.01 + along))
-		if each:
-			held = (r[3] as Callable).call(pts[k])
-		_bones.append_array(held[0])
-		_weights.append_array(held[1])
+	uvs.append_array(Transform2D(Vector2(wide, 0.0), Vector2(0.0, 1.0), Vector2(0.01, 0.01 + along)) * _from_seam(sides))
+	if r[3] is Callable:
+		for p in pts:
+			_alike(1, col, (r[3] as Callable).call(p))
+	else:
+		_alike(sides, col, r[3])
 	return at
 
 
@@ -238,18 +298,15 @@ func ball(c: Vector3, radii: Vector3, col: Color, held: Array, rings := 6, sides
 					faces.append_array([i * sides + k, (i + 1) * sides + k1, i * sides + k1])
 				if i < rings - 1:
 					faces.append_array([i * sides + k, (i + 1) * sides + k, (i + 1) * sides + k1])
-		_spheres[key] = [dirs, faces]
+		_spheres[key] = [dirs, MeshKit.corners(faces)]
 	var unit: PackedVector3Array = _spheres[key][0]
 	verts.append_array(Transform3D(turn * Basis.from_scale(radii), c) * unit)
 	var flat := turn * Basis.from_scale(Vector3.ONE / radii)
 	for d in unit:
 		normals.append((flat * d).normalized())
-		colors.append(col)
-		uvs.append(Vector2.ZERO)
-		_bones.append_array(held[0])
-		_weights.append_array(held[1])
-	for f: int in _spheres[key][1]:
-		indices.append(at + f)
+	uvs.resize(verts.size())
+	_alike(unit.size(), col, held)
+	_faces(_spheres[key][1], at)
 
 
 ## A round cord through `points` with the given radii (fingers, a smile, straps, plaits).
@@ -263,15 +320,13 @@ func cord(points: Array[Vector3], radii: Array[float], col: Color, held: Array, 
 			side = d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.BACK).normalized()
 		side = (side - d * side.dot(d)).normalized()
 		var other := d.cross(side)
-		for k in sides:
-			var a := TAU * k / sides
-			var out := side * cos(a) + other * sin(a) * flat
-			_add(points[i] + out * radii[i], (side * cos(a) + other * sin(a) / flat).normalized(), col, Vector2.ZERO, held)
+		for q in _round(sides):
+			verts.append(points[i] + (side * q.x + other * (q.y * flat)) * radii[i])
+			normals.append((side * q.x + other * (q.y / flat)).normalized())
+	uvs.resize(verts.size())
+	_alike(n * sides, col, held)
 	for i in n - 1:
-		for k in sides:
-			var k1 := (k + 1) % sides
-			var q := [at + i * sides + k, at + i * sides + k1, at + (i + 1) * sides + k1, at + (i + 1) * sides + k]
-			indices.append_array([q[0], q[2], q[1], q[0], q[3], q[2]])
+		_faces(_band(sides, false), at + i * sides)
 	for e: int in [0, n - 1]:
 		var d := (points[e] - points[1 if e == 0 else n - 2]).normalized()
 		var tip := _add(points[e] + d * radii[e] * 0.7, d, col, Vector2.ZERO, held)
@@ -326,6 +381,7 @@ func commit(surface: String) -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_BONES] = _bones
 	arrays[Mesh.ARRAY_WEIGHTS] = _weights
+	indices.append_array(_copied.to_byte_array().to_int32_array())    # (the engine keeps the lower 16 bits)
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

@@ -211,7 +211,7 @@ func _springs() -> void:
 ## Moves the seats and whoever sits on them.
 func _process(delta: float) -> void:
 	t += delta
-	if not world.area_awake("park") and motions.is_empty():
+	if motions.is_empty() and (not world.area_awake("park") or not world.crowd.sees(_middle, 130.0) and not _anybody_on()):
 		return
 	for i in swing_pivots.size():
 		var pivot := swing_pivots[i]
@@ -246,6 +246,16 @@ func _process(delta: float) -> void:
 		if a and a.seat == r["seat"]:
 			_carry(a, r)
 	_run_motions(delta)
+
+
+var _middle := Vector3(ParkLayout.place("playground").x, 1.0, ParkLayout.place("playground").y)
+
+
+func _anybody_on() -> bool:
+	for r: Dictionary in riders:
+		if (r["seat"] as Seat).occupant:
+			return true
+	return false
 
 
 ## Puts a rider where its seat is now: hips on the seat, tilted with it.

@@ -139,11 +139,12 @@ func test_take_a_standing_ai_car() -> void:
 	ai.speed = 0.0
 	var spot := ai.pos2() - Car.right_of(dir) * (ai.width() * 0.5 + 0.9)
 	await put_player(Vector3(spot.x, 0, spot.y), ai.global_position)
-	ai.set_physics_process(false)    # stands for the moment (e.g. at a red light)
+	ai.max_speed_factor = 0.0        # stands for the moment (e.g. at a red light)
 	await wait(0.3)
 	check(prompt().begins_with("Einsteigen"), "prompt at the AI car (%s)" % prompt())
 	await press("interact")
 	check(player().vehicle == ai and ai.ai == null, "drives the former AI car")
+	ai.max_speed_factor = 1.0
 	await wait(5.0)
 	check(not t.agents.has(agent), "the agent is gone")
 

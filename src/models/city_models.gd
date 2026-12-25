@@ -73,7 +73,7 @@ static func wreck(col: Color, v: int) -> Mesh:
 # --- Houses -------------------------------------------------------------------------
 
 ## Appends a low house (CityLayout.houses() entry) with door, windows and roof to kit.
-static func house_into(kit: MeshKit, h: Dictionary) -> void:
+static func house_into(kit: MeshKit, h: Dictionary, simple := false) -> void:
 	var r: Rect2 = h["rect"]
 	var front: Vector2 = h["front"]
 	var c := r.get_center()
@@ -139,13 +139,13 @@ static func house_into(kit: MeshKit, h: Dictionary) -> void:
 			if f == 0 and not shop.is_empty():
 				continue
 			if f > 0 and balcony and i == cols / 2:
-				_balcony(kit, Vector3(x, f * 3.0, d * 0.5), col)
+				_balcony(kit, Vector3(x, f * 3.0, d * 0.5), col, simple)
 			else:
-				_window(kit, Vector3(x, y, d * 0.5), 0.0, rng, shutters, f > 0 and rng.randf() < 0.3)
-			_window(kit, Vector3(x, y, -d * 0.5), PI, rng, shutters)
+				_window(kit, Vector3(x, y, d * 0.5), 0.0, rng, shutters, f > 0 and rng.randf() < 0.3, simple)
+			_window(kit, Vector3(x, y, -d * 0.5), PI, rng, shutters, false, simple)
 		if f > 0 or rng.randf() < 0.5:
 			for s: float in [-1.0, 1.0]:
-				_window(kit, Vector3(s * w * 0.5, y, 0.0), s * PI / 2, rng)
+				_window(kit, Vector3(s * w * 0.5, y, 0.0), s * PI / 2, rng, Color(0, 0, 0, 0), false, simple)
 	if not shop.is_empty():
 		_shop_front(kit, w, d, door_x, shop["color"])
 	# A downpipe at a front corner.
@@ -185,7 +185,7 @@ static func _shop_front(kit: MeshKit, w: float, d: float, door_x: float, col: Co
 
 
 ## A balcony on an upper floor (p: middle of its floor on the front wall).
-static func _balcony(kit: MeshKit, p: Vector3, col: Color) -> void:
+static func _balcony(kit: MeshKit, p: Vector3, col: Color, simple := false) -> void:
 	kit.box(p + Vector3(0, 1.25, 0.02), Vector3(1.2, 2.4, 0.05), WHITE)   # balcony door
 	kit.pane(p + Vector3(0, 1.25, 0.055), Vector2(1.02, 2.2), 0.0, fposmod(p.x * 0.31 + p.y * 0.17, 1.0))
 	kit.box(p + Vector3(0, 0.08, 0.6), Vector3(2.6, 0.16, 1.2), col.lightened(0.2))
@@ -193,12 +193,26 @@ static func _balcony(kit: MeshKit, p: Vector3, col: Color) -> void:
 	for s: float in [-1.0, 1.0]:
 		kit.box(p + Vector3(s * 1.28, 0.62, 0.6), Vector3(0.05, 0.9, 1.2), Color("e8e8e4"))
 	kit.box(p + Vector3(0, 1.1, 1.18), Vector3(2.66, 0.06, 0.09), Color("8a8e94"))
+	if simple:
+		return
 	kit.box(p + Vector3(-0.9, 0.35, 0.8), Vector3(0.3, 0.3, 0.3), Color("a0603a"))
 	kit.add_mesh(NatureModels.leaf_ball("flower_bush", Vector3(0.26, 0.28, 0.26), "ovate", 0.3), Transform3D(Basis(), p + Vector3(-0.9, 0.68, 0.8)))
 
 
-static func _window(kit: MeshKit, p: Vector3, yaw: float, rng: RandomNumberGenerator, shutters := Color(0, 0, 0, 0), flowers := false) -> void:
+## `simple`: from afar, only what faces outwards.
+static func _window(kit: MeshKit, p: Vector3, yaw: float, rng: RandomNumberGenerator, shutters := Color(0, 0, 0, 0), flowers := false, simple := false) -> void:
 	kit.push(Transform3D(Basis(Vector3.UP, yaw), p))
+	if simple:
+		kit.front(Vector3(0, 0, 0.045), Vector2(1.2, 1.45), WHITE)
+		if shutters.a > 0.0:
+			for s: float in [-1.0, 1.0]:
+				kit.front(Vector3(s * 0.88, 0, 0.065), Vector2(0.5, 1.45), shutters.darkened(0.03))
+		if flowers:
+			kit.box(Vector3(0, -0.8, 0.2), Vector3(1.1, 0.34, 0.24), Color("a8483a"))
+		kit.pane(Vector3(0, 0, 0.055), Vector2(1.02, 1.27), 0.0, rng.randf())
+		kit.front(Vector3(0, -0.75, 0.1), Vector2(1.3, 0.06), WHITE)
+		kit.pop()
+		return
 	kit.box(Vector3(0, 0, 0.02), Vector3(1.2, 1.45, 0.05), WHITE)
 	if shutters.a > 0.0:
 		for s: float in [-1.0, 1.0]:

@@ -18,7 +18,19 @@ var world: World
 var rig: Rig
 var needs := Needs.new()
 var brain: Brain
-var controlled := false
+var controlled := false:         # by the player; everybody else takes turns (Crowd)
+	set(on):
+		if on == controlled:
+			return
+		controlled = on
+		set_physics_process(on)
+		set_process(on)
+		if world and world.crowd:
+			settle()
+			if on:
+				world.crowd.hide(self)
+			elif not dormant:
+				world.crowd.add(self)
 var home_region := "park"      # "park", "forest" (the Nordwald, in the park's area), "city", "fair", "burg" or "coast" (World.allowed)
 var playable := true
 var vehicle: Car = null        # the car this actor drives (the player only)
@@ -55,10 +67,21 @@ var inside := false
 var dormant := false              # its area sleeps (World.enter_area): hidden, not processed
 var speed_mult := 1.0
 var lod_distance := 0.0           # metres to the camera's focus (World.focus)
+var eye_distance := 0.0           # … to the camera itself, for a usual lens
+var seen := false                 # on the screen (Crowd)
+var due := -1                     # the physics frame of the next step (Crowd)
+var stepped_at := 0.0
+var pose_wait := 0.0
+var pose_time := 0.0              # seconds since the last pose
+var _gliding := false             # on the way from the last step's place to _glide_to
+var _glide_to := Vector3.ZERO
+var _glide_v := Vector3.ZERO
+var _glide_turn := 0.0            # radians per second
+var _glide_yaw := 0.0
+var _glide_left := 0.0
+var _placed := false              # put somewhere (teleport, a seat): this step's walking doesn't count
 var listen_to: Actor = null       # the player talking to this person: stands still, faces them
 var _listen_time := 0.0
-var _lod_slot := randi() % 8      # spreads the reduced ticks over the frames
-var _lod_delta := 0.0
 static var ticks := 0             # actor updates so far (the performance overlay counts them per frame)
 
 # Presentation state.
@@ -115,6 +138,8 @@ func setup(definition: Dictionary, w: World) -> void:
 	_fresh_needs()
 	rig = _make_rig()
 	add_child(rig)
+	set_physics_process(controlled)
+	set_process(controlled)
 	add_to_group("actors")
 	add_to_group("persistent")
 
@@ -216,6 +241,14 @@ func is_moving() -> bool:
 	return path_i < path.size()
 
 
+## Stands where it is shown right now: whoever puts it somewhere calls this first.
+func settle() -> void:
+	_gliding = false
+	_placed = true
+	_at_rest = false
+	pose_wait = 0.0
+
+
 func distance_to(p: Vector3) -> float:
 	return Vector2(global_position.x - p.x, global_position.z - p.z).length()
 
@@ -243,12 +276,14 @@ func teleport(p: Vector3) -> void:
 		seat.occupant = null
 		seat = null
 		anim = "idle"
+	settle()
 	rotation = Vector3(0, yaw, 0)
 	global_position = Vector3(p.x, world.map.walk_height(p.x, p.z), p.z)
 	_last_pos = global_position
 	velocity = Vector3.ZERO
 	stop_moving()
 	world.actors_moved()
+	world.crowd.hurry(self)
 
 
 func sit_on(s: Seat) -> void:
@@ -260,6 +295,7 @@ func sit_on(s: Seat) -> void:
 	seat = s
 	s.occupant = self
 	s.reserved_by = null
+	settle()
 	global_position = Vector3(s.position.x, s.position.y - s.height, s.position.z)
 	yaw = s.yaw
 	rotation.y = yaw
@@ -276,6 +312,7 @@ func stand_up() -> void:
 	var s := seat
 	seat.occupant = null
 	seat = null
+	settle()
 	var p := s.approach_point()
 	if world.map.is_solid(Vector2(p.x, p.z), nav_profile):
 		var c := world.nav.nearest_open(Vector2(p.x, p.z), nav_profile)
@@ -293,6 +330,7 @@ func play_anim(name: String, duration := 2.0) -> void:
 	_override = name
 	_override_time = duration
 	_anim_serial += 1
+	pose_wait = 0.0
 
 
 ## A minigame poses the body itself while this is not empty (HumanRig "puppet"): "bend" forward,
@@ -454,70 +492,123 @@ func has_item(id: String) -> bool:
 
 # --- Simulation ------------------------------------------------------------------------
 
-## Every how many physics frames this actor updates: far from the camera less often, with the
-## time of the skipped frames added up (walking, needs and plans stay the same, only coarser).
-func lod_step() -> int:
-	if controlled or lod_distance < 50.0:
-		return 1
-	if lod_distance < 100.0:
-		return 2
-	if lod_distance < 160.0:
-		return 4
-	return 8
-
-
+## The player's character moves in every physics frame, everybody else takes turns (Crowd).
 func _physics_process(delta: float) -> void:
 	if world == null:
 		return
 	lod_distance = Vector2(global_position.x - world.focus.x, global_position.z - world.focus.z).length()
-	_lod_delta += delta
-	# Never more than 0.15 s at once (fast forward): a longer step could skip over a wall.
-	var step := mini(lod_step(), maxi(1, int(0.15 / maxf(delta, 0.001))))
-	if step > 1 and (Engine.get_physics_frames() + _lod_slot) % step != 0:
-		return
-	delta = _lod_delta
-	_lod_delta = 0.0
+	step(delta)
+
+
+func _process(delta: float) -> void:
+	if world:
+		pose_time += delta
+		show_pose()
+		if not leash_dogs.is_empty():
+			draw_leashes()
+
+
+## `delta` seconds of life; `ahead`: the time until the next step, in which the actor glides to
+## where this one takes it (0: it is there at once).
+func step(delta: float, ahead := 0.0) -> void:
 	ticks += 1
 	var game_minutes := delta * Clock.MINUTES_PER_SECOND * Clock.time_scale
 	if inside:
 		needs.rest_fully()
 	else:
-		var fair := World.area_of(global_position) == "fair"
 		var state := _need_state()
-		if state in ["walk", "run"] and controlled and Potions.active("speed"):
+		if controlled and state in ["walk", "run"] and Potions.active("speed"):
 			state = "light"   # the Lauftrank: walking and running don't tire
-		needs.update(game_minutes, state, Seat.OASIS_REST if seat and seat.oasis != "" else 1.0, fair)
+		needs.update(game_minutes, state, Seat.OASIS_REST if seat and seat.oasis != "" else 1.0, World.area_of(global_position) == "fair")
 		if needs.is_sad() and lod_distance < 40.0:
 			_sad_timer -= delta
 			if _sad_timer <= 0.0:
 				_sad_timer = randf_range(6.0, 12.0)
 				emote("sad")
-	if brain and not controlled:
-		brain.update(delta)
-	elif controlled and brain is AnimalBrain:
-		(brain as AnimalBrain).player_tick(delta)
+	if brain:
+		if not controlled:
+			brain.update(delta)
+		elif brain is AnimalBrain:
+			(brain as AnimalBrain).player_tick(delta)
 	if inside:
 		return
 	if seat == null and not custom_motion:
+		_placed = false
+		var p := _glide_to if _gliding else global_position
+		_heading = yaw
 		if not controlled and _listening(delta):
 			_stand_and_listen(delta)
 		else:
-			_move(delta)
-	elif seat:
-		velocity = Vector3.ZERO
-	if not is_nan(_face_target) and velocity.length() < 0.2:
-		yaw = lerp_angle(yaw, _face_target, clampf(delta * turn_rate, 0.0, 1.0))
-		rotation.y = yaw
-		if absf(angle_difference(yaw, _face_target)) < 0.02:
-			_face_target = NAN
+			p = _move(p, delta)
+		if not is_nan(_face_target) and velocity.length_squared() < 0.04:
+			_heading = lerp_angle(_heading, _face_target, clampf(delta * turn_rate, 0.0, 1.0))
+			if absf(angle_difference(_heading, _face_target)) < 0.02:
+				_face_target = NAN
+		if not _placed:
+			_go_to(p, ahead)
+	else:
+		if seat:
+			velocity = Vector3.ZERO
+		if not is_nan(_face_target) and velocity.length_squared() < 0.04:
+			yaw = lerp_angle(yaw, _face_target, clampf(delta * turn_rate, 0.0, 1.0))
+			rotation.y = yaw
+			if absf(angle_difference(yaw, _face_target)) < 0.02:
+				_face_target = NAN
 	_override_time = maxf(0.0, _override_time - delta)
 	if _consume_time > 0.0:
 		_consume_time -= delta
 		if _consume_time <= 0.0:
 			_finish_consume()
-	_animate(delta)
-	if not leash_dogs.is_empty():
-		_update_leashes()
+	if not seen and not controlled:
+		pose_time = 0.0
+		if rig.has_overlays():
+			rig.update_overlays(delta)
+
+
+var _heading := 0.0      # where this step turns to
+
+
+## Goes to `p` and turns to _heading, at once or gliding for `ahead` seconds.
+func _go_to(p: Vector3, ahead: float) -> void:
+	yaw = _heading
+	if ahead <= 0.0 or not seen:
+		_gliding = false
+		if p != global_position:
+			global_position = p
+		if rotation.y != yaw:
+			rotation.y = yaw
+		return
+	var way := p - global_position
+	var shown_yaw := _glide_yaw if _gliding else rotation.y
+	var turn := angle_difference(shown_yaw, yaw)
+	if way.length_squared() < 1e-6 and absf(turn) < 0.002:
+		_gliding = false
+		return
+	_glide_to = p
+	_glide_v = way / ahead
+	_glide_turn = turn / ahead if absf(turn) > 0.002 else 0.0
+	_glide_yaw = shown_yaw
+	_glide_left = ahead
+	if not _gliding:
+		_gliding = true
+		pose_wait = 0.0
+		world.crowd.glide(self)
+
+
+## A frame of gliding (Crowd); false when it is over.
+func glide_on(delta: float) -> bool:
+	if not _gliding or custom_motion or seat != null:
+		_gliding = false
+		return false
+	var t := minf(delta, _glide_left)
+	_glide_left -= t
+	if _glide_turn != 0.0:
+		_glide_yaw += _glide_turn * t
+		transform = Transform3D(Basis(Vector3.UP, _glide_yaw), position + _glide_v * t)
+	else:
+		position += _glide_v * t
+	_gliding = _glide_left > 0.0
+	return _gliding
 
 
 func _need_state() -> String:
@@ -573,6 +664,7 @@ func listen(to: Actor) -> void:
 		return
 	listen_to = to
 	_listen_time = 1.5
+	world.crowd.hurry(self)
 
 
 func is_listening() -> bool:
@@ -606,44 +698,55 @@ func _speed_boost() -> float:
 	return PLAYER_SPEED * Potions.speed_factor(self) if controlled else 1.0
 
 
-func _move(delta: float) -> void:
+## A step's walk from `p`: along the way, round the others, along obstacles; returns where it ends.
+func _move(p: Vector3, delta: float) -> Vector3:
 	var desired := Vector3.ZERO
 	var speed := current_speed()
 	if controlled and move_input.length() > 0.05:
 		desired = move_input.limit_length(1.0) * speed
 		path = PackedVector3Array()
 	elif path_i < path.size():
-		var wp := path[path_i]
-		var to := Vector3(wp.x - global_position.x, 0, wp.z - global_position.z)
-		var dist := to.length()
 		var last := path_i == path.size() - 1
-		var reach := 0.25 if last else 0.7
-		if dist < reach:
+		var to := path[path_i] - p
+		to.y = 0.0
+		var dist := to.length()
+		# (A longer step may pass a corner of the way: on to the next one.)
+		while not last and dist < maxf(0.7, speed * delta):
 			path_i += 1
-			if path_i >= path.size():
-				path = PackedVector3Array()
-				path_i = 0
-				arrived.emit()
+			last = path_i == path.size() - 1
+			to = path[path_i] - p
+			to.y = 0.0
+			dist = to.length()
+		if last and dist < 0.25:
+			path = PackedVector3Array()
+			path_i = 0
+			arrived.emit()
+			if _placed or seat != null or custom_motion or inside:
+				_placed = true
+				return p
 		else:
-			var slow := clampf(dist / 1.2, 0.35, 1.0) if last else 1.0
-			desired = to / dist * speed * slow
-	if avoid and desired.length() > 0.05 and lod_distance < 45.0:
-		desired += _separation() * speed * 0.6
+			var pull := speed * (clampf(dist / 1.2, 0.35, 1.0) if last else 1.0)
+			if last:
+				pull = minf(pull, dist / delta)      # not over the goal
+			desired = to / dist * pull
+	if avoid and lod_distance < 45.0 and desired.length_squared() > 0.0025:
+		desired += _separation(p) * speed * 0.6
 	if _dodge_time > 0.0:
 		_dodge_time -= delta
 		desired = _dodge
-	var accel := 10.0 if desired.length() > velocity.length() else 12.0
+	var still := desired == Vector3.ZERO and velocity.length_squared() < 0.0001
+	if still and _at_rest:
+		return p              # stands where it stood
+	var accel := 10.0 if desired.length_squared() > velocity.length_squared() else 12.0
 	velocity = velocity.lerp(desired, clampf(delta * accel, 0.0, 1.0))
-	var step := velocity * delta
-	if step.length() > 0.0001:
-		var p := global_position
-		var nxt := Vector2(p.x + step.x, p.z + step.z)
-		# Standing inside an obstacle (arriving through a gate, teleported): walk out freely.
-		var escaping := _blocked(Vector2(p.x, p.z))
-		if not escaping and _blocked(nxt):
+	var way := velocity * delta
+	if way.length_squared() > 1e-8:
+		var nxt := Vector2(p.x + way.x, p.z + way.z)
+		# (Standing inside an obstacle, arriving through a gate, teleported: walk out freely.)
+		if _blocked(nxt) and not _blocked(Vector2(p.x, p.z)):
 			# Slide along the obstacle.
-			var nx := Vector2(p.x + step.x, p.z)
-			var nz := Vector2(p.x, p.z + step.z)
+			var nx := Vector2(p.x + way.x, p.z)
+			var nz := Vector2(p.x, p.z + way.z)
 			if not _blocked(nx):
 				nxt = nx
 			elif not _blocked(nz):
@@ -651,25 +754,25 @@ func _move(delta: float) -> void:
 			else:
 				nxt = Vector2(p.x, p.z)
 				velocity = Vector3.ZERO
-		global_position.x = nxt.x
-		global_position.z = nxt.y
-		if velocity.length() > 0.15:
-			var target_yaw := atan2(velocity.x, velocity.z)
-			yaw = lerp_angle(yaw, target_yaw, clampf(delta * turn_rate, 0.0, 1.0))
-			rotation.y = yaw
+		p.x = nxt.x
+		p.z = nxt.y
+		if velocity.length_squared() > 0.0225:
+			_heading = lerp_angle(yaw, atan2(velocity.x, velocity.z), clampf(delta * turn_rate, 0.0, 1.0))
 			_face_target = NAN
-	_update_height(delta)
+	var y := _height(p, delta)
+	_at_rest = still and absf(y - p.y) < 0.001 and not can_swim
+	p.y = y
 	# Stuck detection for path following.
 	if not controlled and path_i < path.size():
-		if global_position.distance_to(_last_pos) < speed * delta * 0.2:
+		if p.distance_to(_last_pos) < speed * delta * 0.2:
 			_stuck_time += delta
 			if _stuck_time > 2.5:
 				_stuck_time = 0.0
 				if OS.has_environment("PARK_DEBUG_STUCK"):
 					var wp := path[path_i]
-					var p2 := ground_pos()
+					var p2 := Vector2(p.x, p.z)
 					print("STUCKDBG %s pos=(%.1f,%.1f) wp=(%.1f,%.1f) i=%d/%d vel=%.2f solid_here=%s solid_wp=%s sep=%s seat=%s" % [actor_id, p2.x, p2.y, wp.x, wp.z, path_i, path.size(),
-						velocity.length(), world.map.is_solid(p2, nav_profile), world.map.is_solid(Vector2(wp.x, wp.z), nav_profile), _separation(), seat != null])
+						velocity.length(), world.map.is_solid(p2, nav_profile), world.map.is_solid(Vector2(wp.x, wp.z), nav_profile), _separation(p), seat != null])
 				# Pushed off the line (by others, around a corner) and now walking into an
 				# obstacle: plan once more from here before giving up.
 				if not _repathed and path.size() > 0:
@@ -678,13 +781,19 @@ func _move(delta: float) -> void:
 					go_to(goal, keep_run)
 					_repathed = true
 					if not path.is_empty():
-						_last_pos = global_position
-						return
+						_last_pos = p
+						return p
 				stop_moving()
 				path_failed.emit()
+				if _placed:
+					return p
 		else:
 			_stuck_time = 0.0
-	_last_pos = global_position
+	_last_pos = p
+	return p
+
+
+var _at_rest := false      # standing, and at the ground's height
 
 
 func _blocked(p: Vector2) -> bool:
@@ -702,24 +811,25 @@ func _blocked(p: Vector2) -> bool:
 	return world.map.is_solid(p, nav_profile)
 
 
-func _update_height(delta: float) -> void:
-	var p := global_position
+## The height at `p` after `delta` seconds of going up or down to it; whether it swims there.
+func _height(p: Vector3, delta: float) -> float:
 	var gy := world.map.walk_height(p.x, p.z)
 	swimming = false
-	if can_swim and world.map.is_water(Vector2(p.x, p.z)) and world.map.bridge_at(Vector2(p.x, p.z)).is_empty() \
-			and not world.map.is_on_stones(Vector2(p.x, p.z)):
-		var ice := world.ice
-		gy = ParkLayout.WATER_Y + (0.02 if ice > 0.5 else 0.0)
-		swimming = ice <= 0.5
-	global_position.y = lerpf(p.y, gy, clampf(delta * 14.0, 0.0, 1.0))
+	if can_swim:
+		var q := Vector2(p.x, p.z)
+		if world.map.is_water(q) and world.map.bridge_at(q).is_empty() and not world.map.is_on_stones(q):
+			var ice := world.ice
+			gy = ParkLayout.WATER_Y + (0.02 if ice > 0.5 else 0.0)
+			swimming = ice <= 0.5
+	return lerpf(p.y, gy, clampf(delta * 14.0, 0.0, 1.0))
 
 
-func _separation() -> Vector3:
+func _separation(p: Vector3) -> Vector3:
 	var push := Vector3.ZERO
-	for other in world.actors_near(global_position, radius + 1.5):
+	for other in world.actors_near(p, radius + 1.5):
 		if other == self or other.seat != null or other.vehicle != null:
 			continue
-		var d := Vector3(global_position.x - other.global_position.x, 0, global_position.z - other.global_position.z)
+		var d := Vector3(p.x - other.global_position.x, 0, p.z - other.global_position.z)
 		var min_d := radius + other.radius + 0.25
 		var l := d.length()
 		if l < min_d and l > 0.001:
@@ -727,19 +837,14 @@ func _separation() -> Vector3:
 	return push
 
 
-func _animate(delta: float) -> void:
+## Moves the body on by the time since the last pose (pose_time).
+func show_pose() -> void:
+	var delta := pose_time
+	pose_time = 0.0
 	if rig == null:
 		return
-	# Nobody sees the pose of someone off screen (the smoothing catches up when they show);
-	# speech bubbles and emotes still run out.
-	if not controlled and lod_distance > 10.0:
-		var cam := get_viewport().get_camera_3d()
-		if cam and not cam.is_position_in_frustum(global_position + Vector3(0, 0.9, 0)):
-			rig.update_overlays(delta)
-			return
-	var a := current_anim()
 	var st := {
-		"anim": a,
+		"anim": pose_anim(),
 		"speed": Vector2(velocity.x, velocity.z).length(),
 		"sad": needs.is_sad(),
 		"tired": needs.fatigue > 75.0,
@@ -747,7 +852,6 @@ func _animate(delta: float) -> void:
 		"swimming": swimming,
 		"seat_height": seat.height if seat else 0.47,
 	}
-	st["anim"] = pose_anim()
 	if vehicle and st["anim"] == "sit":
 		st["hands"] = vehicle.hand_places().map(func(p: Vector3) -> Vector3: return rig.to_local(p))
 		st["leg_room"] = vehicle.leg_room()
@@ -770,6 +874,11 @@ func _animate(delta: float) -> void:
 	rig.animate(delta, st)
 
 
+## How long the one-shot animation still goes on (play_anim).
+func pose_time_left() -> float:
+	return _override_time
+
+
 ## The animation the rig shows: the current one, or how this seat is sat on.
 func pose_anim() -> String:
 	var a := current_anim()
@@ -790,6 +899,7 @@ func dodge(car_dir: Vector3, side: float) -> void:
 	var lateral := Vector3(-car_dir.z, 0, car_dir.x) * side
 	_dodge = lateral.normalized() * 4.5
 	_dodge_time = 0.45
+	world.crowd.hurry(self)
 	if is_human() and randf() < 0.5:
 		say(VoiceLines.pick(self, VoiceLines.DODGE), 1.6)
 	elif not is_human():
@@ -814,9 +924,14 @@ func set_dormant(on: bool) -> void:
 		borrowed = false
 	stop_moving()
 	velocity = Vector3.ZERO
+	settle()
 	inside = on
 	visible = not on
 	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	if on:
+		world.crowd.hide(self)
+	elif not controlled:
+		world.crowd.add(self)
 
 
 func attach_leash(dog: Actor) -> void:
@@ -837,7 +952,8 @@ func detach_leash(dog: Actor) -> void:
 		_leash_mesh = null
 
 
-func _update_leashes() -> void:
+## The leashes hang from the hand to the dogs (Crowd, for whoever is seen).
+func draw_leashes() -> void:
 	if _leash_mesh == null:
 		_leash_mesh = MeshInstance3D.new()
 		_leash_mesh.mesh = ImmediateMesh.new()

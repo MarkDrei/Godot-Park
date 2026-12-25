@@ -5,7 +5,7 @@
 # ///
 """Draws the game's textures (assets/textures) from code; nothing in them is downloaded.
 
-  uv run tools/textures/make_textures.py [name ...]      # all, or some of: noise detail water litter plants flowers
+  uv run tools/textures/make_textures.py [name ...]      # all, or some of: noise detail water litter plants flowers stones
 
 Most of them hold data, not colours: the shaders tint them with the season's palette.
   noise    256²  tiling  R soft clouds of noise, G billows (clouds in the sky), B cells, A white noise
@@ -14,6 +14,8 @@ Most of them hold data, not colours: the shaders tint them with the season's pal
   litter   512²  tiling  fallen leaves: R brightness, G hue, B order (a leaf shows while order < amount), A cover
   plants  1024²  4 x 4 cells of twigs with leaves: R brightness, G hue, B blossom or wood, A cover (CELLS)
   flowers  512 x 128  4 x 1 ... colours of meadow flowers from the side (FLOWERS)
+  stones   512²  tiling  16 x 16 stones in running bond (paving, walls): R tone, G hue and height of each stone, how far
+           it is to its edges: B along the row, A across (0 at the joint, 1 in the middle)
 """
 import math
 import sys
@@ -708,7 +710,25 @@ def make_flowers() -> None:
     import_settings("flowers")
 
 
-ALL = {"noise": make_noise, "detail": make_detail, "water": make_water, "litter": make_litter, "plants": make_plants, "flowers": make_flowers}
+# --- Stones -----------------------------------------------------------------------------------
+
+STONES = 16
+
+
+def make_stones() -> None:
+    rng = np.random.default_rng(91)
+    n, k = 512, 512 // STONES
+    t = (np.arange(n) + 0.5) / k
+    x, y = np.meshgrid(t, t)
+    row = np.floor(y).astype(int)
+    x = (x + 0.5 * (row % 2)) % STONES           # every other row half a stone further
+    col = np.floor(x).astype(int)
+    tone, hue = rng.random((STONES, STONES)), rng.random((STONES, STONES))
+    fx, fy = x - col, y - row
+    save("stones", tone[row, col], hue[row, col], np.minimum(fx, 1 - fx) * 2, np.minimum(fy, 1 - fy) * 2)
+
+
+ALL = {"stones": make_stones, "noise": make_noise, "detail": make_detail, "water": make_water, "litter": make_litter, "plants": make_plants, "flowers": make_flowers}
 
 if __name__ == "__main__":
     for key in sys.argv[1:] or ALL:

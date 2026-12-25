@@ -60,16 +60,16 @@ func test_better_axe_is_faster() -> void:
 	a.add_item("stone_axe")
 	var s1 := _spot("tree", 50)
 	await _go(s1)
-	var t0 := Time.get_ticks_msec()
+	var t0 := Engine.get_physics_frames()   # the game's time: on the clock nearly nothing is left
 	await _work()
-	var slow := Time.get_ticks_msec() - t0
+	var slow := Engine.get_physics_frames() - t0
 	a.add_item("dwarf_axe")
 	var s2 := _spot("tree", 60)
 	await _go(s2)
-	t0 = Time.get_ticks_msec()
+	t0 = Engine.get_physics_frames()
 	await _work()
-	var fast := Time.get_ticks_msec() - t0
-	check(fast < slow * 0.5, "the dwarf axe fells much faster (%d ms vs %d ms)" % [fast, slow])
+	var fast := Engine.get_physics_frames() - t0
+	check(fast < slow * 0.5, "the dwarf axe fells much faster (%d ticks vs %d)" % [fast, slow])
 	check_eq(int(a.inventory.get("log", 0)), 3 + 4, "the dwarf axe gets one log more")
 
 

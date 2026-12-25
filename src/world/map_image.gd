@@ -1,9 +1,8 @@
 class_name MapImage
 extends RefCounted
-## Renders the park as a stylised map texture (used by the map screen and info boards).
-## The Oststadt, the Westpark, the Ritterburg and the Möwenbucht come from the baked image (BAKED,
-## scripts/bake_map.sh) until they are loaded, so their maps and the whole map work without
-## building them.
+## The world as a stylised map texture (used by the map screen and info boards). The game shows the
+## baked image (BAKED, scripts/bake_map.sh): drawing it takes a moment of the loading time, and the
+## areas that are not built yet are on it. What bakes and checks it draws it from the map (`live`).
 
 const COLORS := {
 	ParkMap.Ground.GRASS: Color("9cc77a"),
@@ -41,20 +40,23 @@ const SEA_COLOR := Color("5d9fc4")
 ## The whole map with every area built, made by scripts/bake_map.sh (dev option bake_map=).
 const BAKED := "res://assets/map/world.png"
 
-static var _texture: ImageTexture
-static var _image: Image
+## Draw the map instead of showing the baked image.
+static var live := false
+static var _texture: Texture2D
+static var _image: Image         # what is drawn into, null with the baked image
 
 
 ## Texture with 2 px per metre. Trees are drawn as darker dots.
-static func texture(map: ParkMap, trees: Array = []) -> ImageTexture:
+static func texture(map: ParkMap, trees: Array = []) -> Texture2D:
 	if _texture:
 		return _texture
+	if not live and has_baked():
+		_texture = load(BAKED)
+		return _texture
 	var scale := SCALE
-	var img := baked()
-	if img == null:
-		img = Image.create(ParkMap.W * scale, ParkMap.H * scale, false, Image.FORMAT_RGB8)
-		img.fill(Color("8d8a82"))
-		img.fill_rect(Rect2i(0, ParkMap.COAST_Z0 * scale, ParkMap.W * scale, (ParkMap.H - ParkMap.COAST_Z0) * scale), SEA_COLOR)
+	var img := Image.create(ParkMap.W * scale, ParkMap.H * scale, false, Image.FORMAT_RGB8)
+	img.fill(Color("8d8a82"))
+	img.fill_rect(Rect2i(0, ParkMap.COAST_Z0 * scale, ParkMap.W * scale, (ParkMap.H - ParkMap.COAST_Z0) * scale), SEA_COLOR)
 	for z in ParkMap.COAST_Z0:
 		for x in range(ParkMap.PARK_X0, ParkMap.CITY_X0):
 			var kind: int = map.ground[z * ParkMap.W + x]
@@ -139,7 +141,7 @@ static func add_burg(map: ParkMap, trees: Array) -> void:
 		_fill_world_rect(Rect2(Vector2(BurgLayout.LISTS.x - 20, z - 1.5), Vector2(40, 3)), Color("b8322a") if side > 0 else Color("2f5fa8"))
 	for st: Array in BurgBuilder.STALLS:
 		_fill_world_rect(Rect2((st[1] as Vector2) - Vector2(2, 1.3), Vector2(4, 2.6)), (st[3] as Color).darkened(0.1))
-	_texture.update(_image)
+	(_texture as ImageTexture).update(_image)
 
 
 ## Draws the Möwenbucht into the map (once it is loaded): ground (the sea deeper blue further
@@ -178,7 +180,7 @@ static func add_coast(map: ParkMap) -> void:
 	while x <= CoastLayout.BUOY_X:
 		_dot(Vector2(x, CoastLayout.BUOY_Z + 1.0), 1, Color("c8352e"))
 		x += 13.0
-	_texture.update(_image)
+	(_texture as ImageTexture).update(_image)
 
 
 ## Draws the Westpark into the map (once it is loaded): ground, rides and halls, trees.
@@ -213,7 +215,7 @@ static func add_fair(map: ParkMap, trees: Array) -> void:
 	var coaster: Vector2 = FairLayout.place("coaster")
 	_fill_world_rect(Rect2(coaster - Vector2(25, 13), Vector2(50, 26)), Color("c8b8a0"))
 	_fill_world_rect(Rect2(coaster - Vector2(21, 9), Vector2(42, 18)), Color("9cc77a"))
-	_texture.update(_image)
+	(_texture as ImageTexture).update(_image)
 
 
 static func _dot(p: Vector2, r: int, col: Color) -> void:
@@ -245,7 +247,7 @@ static func add_city(map: ParkMap) -> void:
 		_fill_world_rect(h["rect"], ROOF_COLOR if h["roof"] == "gable" else Color("b0a8a0"))
 	for b: Dictionary in CityLayout.BUILDINGS:
 		_fill_world_rect(b["rect"], (b["color"] as Color).darkened(0.15))
-	_texture.update(_image)
+	(_texture as ImageTexture).update(_image)
 
 
 static func _fill_world_rect(r: Rect2, col: Color) -> void:
@@ -263,11 +265,9 @@ static func view_texture(map: ParkMap, view: Rect2, trees: Array = []) -> AtlasT
 
 ## The baked image (a copy), or null when it is missing or has the wrong size.
 static func baked() -> Image:
-	if not ResourceLoader.exists(BAKED):
+	if not has_baked():
 		return null
 	var img := (load(BAKED) as Texture2D).get_image()
-	if img == null or img.get_size() != Vector2i(ParkMap.W, ParkMap.H) * SCALE:
-		return null
 	img.decompress()
 	img.convert(Image.FORMAT_RGB8)
 	return img
@@ -278,7 +278,7 @@ static var _has_baked := -1
 
 static func has_baked() -> bool:
 	if _has_baked < 0:
-		_has_baked = 1 if baked() != null else 0
+		_has_baked = int(ResourceLoader.exists(BAKED) and Vector2i((load(BAKED) as Texture2D).get_size()) == Vector2i(ParkMap.W, ParkMap.H) * SCALE)
 	return _has_baked == 1
 
 
@@ -289,16 +289,16 @@ static func save_png(path: String) -> Error:
 	return _image.save_png(ProjectSettings.globalize_path(path) if path.begins_with("res://") else path)
 
 
-## The parts of the map that come from the baked image (Westpark, Oststadt, Ritterburg,
-## Möwenbucht) and
-## differ from the current drawing: empty when the baked image is up to date (needs those areas
-## loaded).
-static func stale_parts() -> Array[String]:
+## The parts of the baked image that differ from the current drawing: none when it is up to date
+## (needs every area loaded).
+static func stale_parts(world: World) -> Array[String]:
 	var out: Array[String] = []
 	var b := baked()
 	if b == null:
 		return ["no baked image"]
-	var parts := {"Westpark": Rect2i(0, ParkMap.FAIR_Z0, ParkMap.PARK_X0, ParkMap.COAST_Z0 - ParkMap.FAIR_Z0),
+	draw_live(world)
+	var parts := {"Stadtpark": Rect2i(ParkMap.PARK_X0, 0, ParkMap.CITY_X0 - ParkMap.PARK_X0, ParkMap.COAST_Z0),
+		"Westpark": Rect2i(0, ParkMap.FAIR_Z0, ParkMap.PARK_X0, ParkMap.COAST_Z0 - ParkMap.FAIR_Z0),
 		"Ritterburg": Rect2i(0, 0, ParkMap.PARK_X0, ParkMap.FAIR_Z0),
 		"Oststadt": Rect2i(ParkMap.CITY_X0, 0, ParkMap.W - ParkMap.CITY_X0, ParkMap.COAST_Z0),
 		"Möwenbucht": Rect2i(ParkMap.PARK_X0, ParkMap.COAST_Z0, ParkMap.CITY_X0 - ParkMap.PARK_X0, ParkMap.H - ParkMap.COAST_Z0)}
@@ -307,7 +307,16 @@ static func stale_parts() -> Array[String]:
 		r = Rect2i(r.position * SCALE, r.size * SCALE)
 		if b.get_region(r).get_data() != _image.get_region(r).get_data():
 			out.append(n)
+	live = false
+	reset()
 	return out
+
+
+## Draws the map as the world is now.
+static func draw_live(world: World) -> void:
+	live = true
+	reset()
+	texture(world.map, world.trees)
 
 
 static func reset() -> void:

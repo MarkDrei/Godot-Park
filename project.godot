@@ -49,6 +49,8 @@ lights_and_shadows/directional_shadow/size=2048
 limits/opengl/max_lights_per_object=4
 limits/opengl/max_renderable_lights=16
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+driver/depth_prepass/enable=true
+driver/depth_prepass/enable.web=false
 environment/defaults/default_clear_color=Color(0.55, 0.72, 0.85, 1)
 
 [shader_globals]
@@ -101,6 +103,18 @@ sun_dir={
 "type": "vec4",
 "value": Vector4(0.3, 0.8, 0.5, 1)
 }
+now={
+"type": "vec4",
+"value": Vector4(1, 0.3, 55, 0)
+}
+main_dir={
+"type": "vec4",
+"value": Vector4(0.3, 0.8, 0.5, 1)
+}
+main_light={
+"type": "vec4",
+"value": Vector4(1, 0.95, 0.85, 0)
+}
 noise_tex={
 "type": "sampler2D",
 "value": "res://assets/textures/noise.png"
@@ -132,6 +146,10 @@ plants_tex={
 water_tex={
 "type": "sampler2D",
 "value": "res://assets/textures/water.png"
+}
+stones_tex={
+"type": "sampler2D",
+"value": "res://assets/textures/stones.png"
 }
 walker={
 "type": "vec4",

@@ -43,7 +43,7 @@ func test_plant_meshes_know_their_kind() -> void:
 ## Far away textures without mipmaps flicker and are slow; the channels hold data, so nothing may
 ## touch the colours where the alpha is low.
 func test_textures_are_imported_as_data() -> void:
-	for id: String in ["noise", "detail", "water", "litter", "plants", "flowers"]:
+	for id: String in ["noise", "detail", "water", "litter", "plants", "flowers", "stones"]:
 		var tex := load("res://assets/textures/%s.png" % id) as Texture2D
 		check(tex != null and tex.get_image().has_mipmaps(), "%s.png has mipmaps" % id)
 		var settings := ConfigFile.new()

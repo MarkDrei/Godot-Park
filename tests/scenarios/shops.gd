@@ -208,7 +208,7 @@ func test_snack_machine_at_night() -> void:
 	await reset("jens", 2.0)
 	var shop: Shop = world.shops["vending_west"]
 	check(shop.is_open(), "machine open at 2:00")
-	check(not world.shops["hotdog_stand"].is_open(), "stands closed at night")
+	check(await wait_until(func() -> bool: return not world.shops["hotdog_stand"].is_open(), 3.0), "stands closed at night")
 	await put_player(shop.customer_spot() + Vector3(6, 0, -4))
 	check(await walk_to(shop.customer_spot(), 60.0), "walked to the machine")
 	player().face(shop.counter, true)

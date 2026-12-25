@@ -95,7 +95,7 @@ func nearest_open(p: Vector2, nav := ParkMap.Nav.HUMAN, max_radius := 8) -> Vect
 ## straight line reaches without costing more than walking along the cells (_shortcut_ok).
 ## This was the cost of a path (~95 %, A* itself is native): long paths in the town took
 ## 25 ms and more natively, several times that in the browser. The samples therefore read the
-## map's arrays directly (_open_at, _cost) instead of calling is_solid and cell_cost.
+## map's arrays directly (_open_at, walk_cost) instead of calling is_solid.
 func _smooth(pts: PackedVector2Array, nav: int) -> PackedVector2Array:
 	if pts.size() <= 2:
 		return pts
@@ -104,7 +104,7 @@ func _smooth(pts: PackedVector2Array, nav: int) -> PackedVector2Array:
 	# difference of two of these.
 	var along := PackedFloat64Array([0.0])
 	for k in pts.size() - 1:
-		along.append(along[k] + _cost(_cell_index(pts[k + 1])) * pts[k].distance_to(pts[k + 1]))
+		along.append(along[k] + (_walk_cost[_cell_index(pts[k + 1])] if _human else 1.0) * pts[k].distance_to(pts[k + 1]))
 	var out := PackedVector2Array([pts[0]])
 	var i := 0
 	while i < pts.size() - 1:
@@ -128,75 +128,84 @@ func _smooth(pts: PackedVector2Array, nav: int) -> PackedVector2Array:
 
 
 ## A straight line from a to b is clear (with room on both sides) and costs at most `limit`.
-## Hot loop (~20 samples per path cell): the map lookups are written out here.
+## Hot loop: where there is room all round a cell (_look_round, once per cell) one look at it is
+## enough, only beside obstacles the line is followed closely.
 func _shortcut_ok(a: Vector2, b: Vector2, limit: float, nav: int) -> bool:
 	var length := a.distance_to(b)
-	var steps := int(length / 0.3) + 1
+	var steps := int(length / 0.5) + 1
 	var step_len := length / steps
-	# Walkers switch to the next waypoint before reaching the corner and cut it by up to
-	# ~0.6 m: a shortcut needs that much room on both sides (Sabine at the playground).
-	var side := (b - a).normalized().orthogonal() * 0.65
-	var ground := _ground
-	var areas := _areas
-	var costs := _costs
+	var way := (b - a) / steps
+	var p := a + way * 0.5 - ParkMap.ORIGIN
 	var direct := 0.0
 	for s in steps:
-		var p := a.lerp(b, (s + 0.5) / steps)
-		var idx := clampi(int(floor(p.y - ParkMap.ORIGIN.y)), 0, ParkMap.H - 1) * ParkMap.W \
-			+ clampi(int(floor(p.x - ParkMap.ORIGIN.x)), 0, ParkMap.W - 1)
-		if _human:
-			var c := costs[ground[idx]]
-			direct += (c if c >= 0.0 else map.cell_cost(ground[idx], nav, _path_dist[idx])) * step_len
-		else:
-			direct += step_len
+		var idx := int(p.y) * ParkMap.W + int(p.x)
 		# The cost only grows: stop as soon as walking along the cells is cheaper.
+		direct += step_len * _walk_cost[idx] if _human else step_len
 		if direct > limit:
 			return false
-		var area := areas[idx]
-		if area >= Area.PARK and _area_open[area] and nav != ParkMap.Nav.WATER:
-			if ground[idx] == ParkMap.Ground.WATER or (_solid[idx] & _block) != 0:
+		var room := _room_people[idx] if _human else (_room_animals[idx] if nav == ParkMap.Nav.ANIMAL else TIGHT)
+		if room != ROOMY and (room == TIGHT or not _look_round(idx)):
+			if not _passes(p + ParkMap.ORIGIN - way * 0.25, way, nav) or not _passes(p + ParkMap.ORIGIN + way * 0.25, way, nav):
 				return false
-		elif not _open_at(p, idx, nav):
-			return false
-		var q := p + side
-		if not _open_at(q, _cell_index(q), nav):
-			return false
-		q = p - side
-		if not _open_at(q, _cell_index(q), nav):
-			return false
+		p += way
 	return true
 
 
-# --- Fast map lookups for _smooth (same answers as ParkMap.is_solid and cell_cost) ---------
+## Walkers switch to the next waypoint before reaching the corner and cut it by up to ~0.6 m: a
+## shortcut needs that much room on both sides (Sabine at the playground).
+func _passes(p: Vector2, way: Vector2, nav: int) -> bool:
+	var side := way.normalized().orthogonal() * 0.65
+	return _open_at(p, _cell_index(p), nav) and _open_at(p + side, _cell_index(p + side), nav) and _open_at(p - side, _cell_index(p - side), nav)
 
-enum Area { UNKNOWN, EDGE, PARK, CITY, FAIR, BURG, COAST }
 
-## Per cell, lazily: the area its every point belongs to for is_solid, or EDGE where a cell
-## lies near a world edge (in_bounds' margin) or on an area border; those ask is_solid.
-var _areas := PackedByteArray()
-var _area_open := [false, false, false, false, false, false, false]   # by Area, set by _begin
+const ROOMY := 1       # the cell and all round it is free
+const TIGHT := 2
+var _room_people := PackedByteArray()     # per cell, 0: not looked at yet
+var _room_animals := PackedByteArray()
+var _solid_version := -1
+
+
+func _look_round(idx: int) -> bool:
+	var zone := _zones[idx]
+	var free := zone != ParkMap.Zone.EDGE and _zone_open[zone] == 1
+	var i := idx - ParkMap.W - 1
+	for dz in 3:
+		if not free:
+			break
+		for dx in 3:
+			if _zones[i + dx] != zone or _ground[i + dx] == ParkMap.Ground.WATER or (_solid[i + dx] & _block) != 0:
+				free = false
+				break
+		i += ParkMap.W
+	if _human:
+		_room_people[idx] = ROOMY if free else TIGHT
+	else:
+		_room_animals[idx] = ROOMY if free else TIGHT
+	return free
+
+
+# --- Fast map lookups for _smooth (same answers as ParkMap.is_solid) ---------
+
+var _zones: PackedByteArray          # ParkMap.Zone per cell
+var _zone_open: PackedByteArray
 var _ground: PackedByteArray
 var _solid: PackedByteArray
-var _path_dist: PackedFloat32Array
+var _walk_cost: PackedFloat32Array
 var _block := 0
 var _human := true
-var _costs := PackedFloat32Array()   # HUMAN cost by ground kind (-1: depends on path_dist)
 
 
 func _begin(nav: int) -> void:
-	if _areas.is_empty():
-		_areas.resize(ParkMap.W * ParkMap.H)
-		for kind in ParkMap.Ground.size():
-			var near := map.cell_cost(kind, ParkMap.Nav.HUMAN, 0.0)
-			_costs.append(near if near == map.cell_cost(kind, ParkMap.Nav.HUMAN, 99.0) else -1.0)
-	_area_open[Area.PARK] = map.park_open
-	_area_open[Area.CITY] = map.city_ready and map.city_open
-	_area_open[Area.FAIR] = map.fair_ready and map.fair_open
-	_area_open[Area.BURG] = map.burg_ready and map.burg_open
-	_area_open[Area.COAST] = map.coast_ready and map.coast_open
+	if map.solid_version != _solid_version:
+		_solid_version = map.solid_version
+		for a: PackedByteArray in [_room_people, _room_animals]:
+			a.resize(ParkMap.W * ParkMap.H)
+			a.fill(0)
+		_zones = map._zones
+	_zone_open = map._zone_open
 	_ground = map.ground
 	_solid = map.solid
-	_path_dist = map.path_dist
+	_walk_cost = map.walk_cost
 	_human = nav == ParkMap.Nav.HUMAN
 	_block = ParkMap.BLOCK_ANIMALS if nav == ParkMap.Nav.ANIMAL else ParkMap.BLOCK_PEOPLE
 
@@ -206,48 +215,17 @@ static func _cell_index(p: Vector2) -> int:
 		+ clampi(int(floor(p.x - ParkMap.ORIGIN.x)), 0, ParkMap.W - 1)
 
 
-func _cost(idx: int) -> float:
-	if not _human:
-		return 1.0
-	var c := _costs[_ground[idx]]
-	return c if c >= 0.0 else map.cell_cost(_ground[idx], ParkMap.Nav.HUMAN, _path_dist[idx])
-
-
 ## not map.is_solid(p, nav), p in cell idx.
 func _open_at(p: Vector2, idx: int, nav: int) -> bool:
-	var area := _areas[idx]
-	if area == Area.UNKNOWN:
-		area = _area_of(idx)
-		_areas[idx] = area
-	if area == Area.EDGE:
+	var zone := _zones[idx]
+	if zone == ParkMap.Zone.EDGE:
 		return not map.is_solid(p, nav)
-	if not _area_open[area]:
+	if _zone_open[zone] == 0:
 		return false
 	var kind := _ground[idx]
 	if nav == ParkMap.Nav.WATER:
 		return kind == ParkMap.Ground.WATER
 	return kind != ParkMap.Ground.WATER and (_solid[idx] & _block) == 0
-
-
-## Every point of a 1 m cell lies within 0.71 m of its centre: the centre 0.6 + 0.71 m inside
-## the world means each point passes in_bounds; 0.51 m off the area borders keeps the cell in one area.
-func _area_of(idx: int) -> int:
-	var c := ParkMap.cell_center(Vector2i(idx % ParkMap.W, idx / ParkMap.W))
-	if absf(c.x - ParkLayout.CITY_EDGE) < 0.51 or absf(c.x - ParkLayout.FAIR_EDGE) < 0.51 \
-			or (c.x < ParkLayout.FAIR_EDGE + 0.51 and absf(c.y - ParkLayout.FOREST_EDGE) < 0.51) \
-			or absf(c.y - ParkLayout.COAST_EDGE) < 0.51 \
-			or not ParkMap.in_bounds(c, 0.6 + 0.71):
-		return Area.EDGE
-	match ParkLayout.area_at(c):
-		"city":
-			return Area.CITY
-		"fair":
-			return Area.FAIR
-		"burg":
-			return Area.BURG
-		"coast":
-			return Area.COAST
-	return Area.PARK
 
 
 ## Straight line free of obstacles?

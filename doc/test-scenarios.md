@@ -606,10 +606,15 @@ The forest north of the park (plan and phases: `doc/nordwald.md`).
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Actors far from the camera update less often (every 8th physics frame beyond 160 m) and still arrive where they walk | ✅ | `test_far_actors_update_less_often` |
+| People far from the camera take a step a few times a second and still arrive where they walk; only the player's character moves in every physics frame | ✅ | `test_far_actors_update_less_often` |
+| Whoever walks close by glides from step to step: a little in every frame, no jumps, and arrives | ✅ | `test_walkers_glide` |
+| Parked cars are melted into one mesh per square; one that is moved takes its own meshes again and is gone from the row | ✅ | `test_parked_cars_are_melted`; getting into one: `driving::test_get_into_a_parked_car` |
 | The town's traffic rests while the player is in the park and drives on in town | ✅ | `test_traffic_rests_in_the_park` |
 | Bucket grids for cars and people find the same as a full search; a car put somewhere is found there at once | ✅ | `test_grids_find_the_same_as_a_full_search` |
-| Path searches keep to a budget per physics tick (`Navigator.busy`): when it is spent, people decide in a later tick | ✅ | `test_path_budget_per_tick` |
+| Path searches keep to a budget per physics tick (`Navigator.busy`): when it is spent, people decide in a later tick, and that is the very next one (nobody waits forever beside somebody who searches in every turn) | ✅ | `test_path_budget_per_tick` |
+| Scenery melted into large meshes loses, moves and turns nothing; patterns keep their place, lighter versions their shape; no mesh over 65 536 corners | ✅ | unit `tests/unit/test_melting.gd` |
+| The web page draws straight onto the canvas and leaves out shader variants the game never uses | 🔶 | unit `test_melting::test_web_exports_draw_straight_onto_the_canvas` (the script is there); that it works: every browser preset |
+| The voices come after the start on the web (`voices.pck`) | 🔶 | `scripts/web_test.sh title` prints `BANKFREI voices in …`; the lines themselves: `voices.gd` |
 | Rain: people notice it one by one (0–12 s), not all in the same quarter second | ✅ | `test_rain_reaction_spread` |
 | Frame time on a real phone (Pixel 7) after visiting the town | ⬜ | Settings → "Leistung anzeigen", walk Park → Oststadt → Park, read the overlay |
 
@@ -622,7 +627,7 @@ and ice cream are held upright (`tests/unit/test_people.gd`).
 
 | Feature | Status | Test / how to test |
 |---|---|---|
-| Decorations of the season only: egg trees, sunflowers, pumpkins and leaf piles, lit firs, icicles and snowmen | ✅ | `test_seasonal_decorations` |
+| Decorations of the season only: egg trees, sunflowers, pumpkins and leaf piles, lit firs, icicles and snowmen; made when their season comes, in steps while the one before runs out | ✅ | `test_seasonal_decorations`, `test_next_season_is_prepared` |
 | What falls and flies by season, hour and weather: petals, leaves, snow, rain with splashes, butterflies, fireflies; ice on the pond | ✅ | `test_what_falls_and_flies` |
 | Balloons on fine days, kites over the meadow in autumn | ✅ | `test_balloons_and_kites` |
 | Lamps and fires light the ground at night and have halos, also an area's lamps once it is loaded; the world is drawn again after loading | ✅ | `test_lamps_light_the_ground` |

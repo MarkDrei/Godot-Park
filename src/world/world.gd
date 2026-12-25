@@ -15,6 +15,7 @@ var nav: Navigator
 var env: EnvironmentController
 var static_root: Node3D
 var actors_root: Node3D
+var crowd: Crowd                       # whose turn it is to live and move (everybody but the player)
 var rng := RandomNumberGenerator.new()
 
 # Registries filled while building.
@@ -81,9 +82,11 @@ const HORIZON := ["Surroundings", "City", "Mountain", "EastSurroundings", "EastB
 
 # Runtime.
 var actors: Array[Actor] = []
+var _actor_ids := {}                  # actor_id -> Actor
 const ACTOR_GRID := 8.0               # metres per bucket of actors_near
+const GRID_SLACK := 1.0               # … and how far somebody may have gone since they were sorted
 var _actor_grid := {}                 # Vector2i -> Array of Actor
-var _actor_grid_frame := -1
+var _grid_until := -1                 # the physics frame in which everybody is sorted again
 ## Where the camera looks (CameraRig): far from here actors think and move less often
 ## (Actor.lod_distance) and the town's traffic rests while the player is in the park.
 var focus := Vector3.ZERO
@@ -91,6 +94,7 @@ var shops := {}                       # id -> Shop
 var foods: Array[Dictionary] = []     # bread on the water / ground
 var bottles: Array[Node3D] = []
 var ice := 0.0
+var seasons: SeasonalDecor            # the decorations of the four seasons in the park
 var stash_count := 0
 var _stash_tree := {}
 var _stash_mesh: MeshInstance3D
@@ -106,12 +110,15 @@ func _ready() -> void:
 
 ## Builds everything, yielding between steps so a loading screen can update.
 func build() -> void:
+	MeshKit.melting = true
 	static_root = Node3D.new()
 	static_root.name = "Static"
 	add_child(static_root)
 	actors_root = Node3D.new()
 	actors_root.name = "Actors"
 	add_child(actors_root)
+	crowd = Crowd.new(self)
+	add_child(crowd)
 	await _step(0.05, "Vermesse den Park …")
 	map = ParkMap.new()
 	land = LandMaps.new()
@@ -130,13 +137,14 @@ func build() -> void:
 	Vegetation.new(self).build()
 	ForestDecorator.new(self).gather_spots()
 	HerbSpots.place_park(self)
-	SeasonalDecor.new(self).build(static_root)
+	seasons = SeasonalDecor.new(self)
+	seasons.build(static_root)
+	seasons.make(Clock.season)
 	land.refresh(map, ParkMap.PARK_X0, ParkMap.CITY_X0, 0, ParkMap.COAST_Z0)
 	await _step(0.75, "Plane die Wege …")
 	map.build_navigation()
 	nav = Navigator.new(map)
 	MapImage.reset()
-	MapImage.texture(map, trees)
 	await _step(0.85, "Hole das Wetter …")
 	env = EnvironmentController.new()
 	add_child(env)
@@ -191,6 +199,8 @@ func area_awake(id: String) -> bool:
 ## Puts the park's scenery under one node (after Gameplay added its props), so the park can
 ## sleep with one switch. The horizon (skyline, mountain, backdrops) stays outside.
 func seal_park() -> void:
+	StaticBatch.finish(static_root)
+	StaticBatch.forget()
 	park_root = Node3D.new()
 	park_root.name = "Park"
 	static_root.add_child(park_root)
@@ -283,12 +293,36 @@ func _process(delta: float) -> void:
 	if _litter_timer <= 0.0:
 		_litter_timer = rng.randf_range(40.0, 90.0)
 		_spawn_litter()
-	for n in get_tree().get_nodes_in_group("spinning"):
-		(n as Node3D).rotate_y(delta * 0.6)
-	for n in get_tree().get_nodes_in_group("bobbing"):
-		var node := n as Node3D
-		node.position.y = ParkLayout.WATER_Y - 0.08 + sin(_bob_time * 1.3 + node.position.x) * 0.03
-		node.rotation.z = sin(_bob_time * 0.9 + node.position.z) * 0.03
+	_stir_wait -= delta
+	if _stir_wait <= 0.0:
+		_stir_wait = 1.0
+		_find_stirring()
+	for node in _spinning:
+		if is_instance_valid(node):
+			node.rotate_y(delta * 0.6)
+	for node in _bobbing:
+		if is_instance_valid(node):
+			var p := node.position
+			p.y = ParkLayout.WATER_Y - 0.08 + sin(_bob_time * 1.3 + p.x) * 0.03
+			node.position = p
+			node.rotation.z = sin(_bob_time * 0.9 + p.z) * 0.03
+
+
+var _stir_wait := 0.0
+var _spinning: Array[Node3D] = []
+var _bobbing: Array[Node3D] = []
+
+
+## What turns or bobs near the camera (looked up once a second).
+func _find_stirring() -> void:
+	_spinning.clear()
+	_bobbing.clear()
+	for group: String in ["spinning", "bobbing"]:
+		var list := _spinning if group == "spinning" else _bobbing
+		for n in get_tree().get_nodes_in_group(group):
+			var node := n as Node3D
+			if node.is_visible_in_tree() and Vector2(node.global_position.x - focus.x, node.global_position.z - focus.z).length() < 110.0:
+				list.append(node)
 
 
 # --- Queries ------------------------------------------------------------------------
@@ -490,47 +524,57 @@ func landmark(id: String) -> Dictionary:
 
 func register_actor(a: Actor) -> void:
 	actors.append(a)
+	_actor_ids[a.actor_id] = a
+	if not a.controlled:
+		crowd.add(a)
 
 
 func actors_near(p: Vector3, radius: float, filter := Callable()) -> Array[Actor]:
-	var f := Engine.get_physics_frames()
-	if f != _actor_grid_frame:
-		_actor_grid_frame = f
-		_actor_grid.clear()
-		for a in actors:
-			if not a.visible or a.inside:
-				continue
-			var k := Vector2i(floori(a.global_position.x / ACTOR_GRID), floori(a.global_position.z / ACTOR_GRID))
-			if _actor_grid.has(k):
-				(_actor_grid[k] as Array).append(a)
-			else:
-				_actor_grid[k] = [a]
+	if Engine.get_physics_frames() >= _grid_until:
+		_sort_actors()
 	var out: Array[Actor] = []
 	var r2 := radius * radius
-	for gx in range(floori((p.x - radius) / ACTOR_GRID), floori((p.x + radius) / ACTOR_GRID) + 1):
-		for gz in range(floori((p.z - radius) / ACTOR_GRID), floori((p.z + radius) / ACTOR_GRID) + 1):
+	var reach := radius + GRID_SLACK
+	for gx in range(floori((p.x - reach) / ACTOR_GRID), floori((p.x + reach) / ACTOR_GRID) + 1):
+		for gz in range(floori((p.z - reach) / ACTOR_GRID), floori((p.z + reach) / ACTOR_GRID) + 1):
 			var bucket: Variant = _actor_grid.get(Vector2i(gx, gz))
 			if bucket == null:
 				continue
 			for a: Actor in bucket:
-				if not is_instance_valid(a) or not a.visible or a.inside:
+				if not is_instance_valid(a) or a.inside or not a.visible:
 					continue
-				var d := Vector2(a.global_position.x - p.x, a.global_position.z - p.z)
-				if d.length_squared() <= r2 and (not filter.is_valid() or filter.call(a)):
+				var q := a.global_position
+				var dx := q.x - p.x
+				var dz := q.z - p.z
+				if dx * dx + dz * dz <= r2 and (not filter.is_valid() or filter.call(a)):
 					out.append(a)
 	return out
 
 
+## Sorts everybody into buckets for actors_near; good for as long as nobody can have left theirs
+## by more than GRID_SLACK (people run up to 6 m/s; fast forward: the frames are longer).
+func _sort_actors() -> void:
+	var frame := GRID_SLACK / 6.0 / maxf(get_physics_process_delta_time(), 0.001)
+	_grid_until = Engine.get_physics_frames() + maxi(1, int(frame))
+	_actor_grid.clear()
+	for a in actors:
+		if a.inside or not a.visible:
+			continue
+		var q := a.global_position
+		var k := Vector2i(floori(q.x / ACTOR_GRID), floori(q.z / ACTOR_GRID))
+		if _actor_grid.has(k):
+			(_actor_grid[k] as Array).append(a)
+		else:
+			_actor_grid[k] = [a]
+
+
 ## Someone was teleported or came out of a house: sort everybody again before the next query.
 func actors_moved() -> void:
-	_actor_grid_frame = -1
+	_grid_until = -1
 
 
 func find_actor(id: String) -> Actor:
-	for a in actors:
-		if a.actor_id == id:
-			return a
-	return null
+	return _actor_ids.get(id)
 
 
 # --- Food for birds ---------------------------------------------------------------

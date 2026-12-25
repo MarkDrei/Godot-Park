@@ -152,6 +152,7 @@ scripts/web_test.sh scenario:layout   # phone-sized screenshots at every shot() 
 scripts/web_test.sh perf     # draw calls at fixed spots against their budgets
 scripts/gallery.py seasons pond   # native screenshots in seconds, no export (doc/graphics.md)
 scripts/gallery.py film boule     # a minigame played by a bot, as a sheet of pictures (doc/minigames.md)
+scripts/bench.py web park,city    # what a frame costs the browser at fixed spots (doc/performance.md)
 scripts/android_test.sh      # boots an Android emulator (via Docker if needed), runs the APK
 scripts/check.sh             # re-import and list GDScript errors
 scripts/bake_map.sh          # bake the whole map (assets/map/world.png; release.sh does it when needed)
@@ -170,8 +171,9 @@ Open in the editor (desktop): `~/.local/opt/godot-park/godot-4.7.2/godot --path 
 
 Live: https://godot-park.ironstrike.de – pushing `main` deploys via the VPS webhook.
 The `Dockerfile` installs Godot headless with only the web export templates, exports the
-project and serves `build/web` with nginx on port 3000 (gzip: the 40 MB engine ships as ~10 MB).
-Other branches get preview deploys.
+project and serves it with nginx on port 3000. A first visit loads about 12.5 MB before the game
+starts (engine and data, packed with brotli); the recorded voices (70 MB, `voices.pck`) follow while
+it runs. Other branches get preview deploys.
 The image also contains the Android app: **https://godot-park.ironstrike.de/download** (page) and
 `/bank-frei.apk`. It is signed with `deploy/bank-frei.keystore` (committed on purpose, so every build
 has the same signature and updates install over older versions; versionCode = build time in minutes).
@@ -200,5 +202,5 @@ src/minigames  the minigames, rides and jobs, and what they share (doc/minigames
 src/ui         HUD, touch controls, map, notebook, menus
 tests          unit tests, scenario tests, web screenshot script, gallery (native screenshots)
 tools          voice generation, texture generation
-doc            arc42 architecture, graphics, areas, tests
+doc            arc42 architecture, graphics, performance, areas, tests
 ```

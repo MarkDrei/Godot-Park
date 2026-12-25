@@ -35,7 +35,30 @@ func test_seasonal_decorations() -> void:
 		for k in 4:
 			var root := world.static_root.find_child(names[k], true, false) as Node3D
 			check_eq(root.visible, k == s, "%s's decorations in %s" % [names[k], names[s]])
-			check(root.get_child_count() >= 2, "%s has decorations (%d)" % [names[k], root.get_child_count()])
+		var pieces := world.static_root.find_child(names[s], true, false).find_children("*", "MeshInstance3D", true, false).size()
+		check(pieces >= 2, "%s has decorations (%d)" % [names[s], pieces])
+
+
+## The next season's things are made step by step while the current one runs out: its first day
+## does not have to wait for them.
+func test_next_season_is_prepared() -> void:
+	var before := world.seasons
+	var holder := Node3D.new()
+	world.add_child(holder)
+	world.seasons = SeasonalDecor.new(world)
+	world.seasons.build(holder)
+	var autumn := holder.get_node("Autumn") as Node3D
+	await _day(Clock.Season.SUMMER, 0.3)
+	check(holder.get_node("Summer").has_node("Melted"), "summer's things are there")
+	check(not autumn.has_node("Melted"), "nothing for autumn yet")
+	await _day(Clock.Season.SUMMER, 0.9)
+	check(await wait_until(func() -> bool: return autumn.has_node("Melted"), 200.0), "autumn's things are made before it comes")
+	check(not autumn.visible, "… and wait out of sight")
+	await _day(Clock.Season.WINTER, 0.1)
+	check(holder.get_node("Winter").has_node("Melted"), "a season that comes all of a sudden gets them at once")
+	world.seasons = before
+	holder.queue_free()
+	await frames(1)
 
 
 func test_what_falls_and_flies() -> void:
@@ -122,35 +145,52 @@ func test_trees_near_and_far() -> void:
 	await wait(1.5)
 	var cam := get_viewport().get_camera_3d().global_position
 	var near := 0
+	var made := 0
 	for f in _fields():
+		made += f._near.size()
 		for i in f.size():
 			var t := f._trees[i]
-			var d := (t["pos"] as Vector2).distance_to(Vector2(cam.x, cam.z))
-			if t["near"] >= 0:
+			var p: Vector2 = t["pos"]
+			if p.distance_to(Vector2(cam.x, cam.z)) < TreeField.near_radius:
 				near += 1
-				check(d < TreeField.near_radius + TreeField.KEEP + 4.0, "a tree in full %.0f m away" % d)
-			elif not t["hidden"]:
-				check(d > TreeField.near_radius - 4.0, "a tree %.0f m away in its light version" % d)
+				check(f._near.has(Vector2i(floori(p.x / TreeField.SQUARE), floori(p.y / TreeField.SQUARE))), "the full version of a near tree is there")
 	check(near > 10, "trees round the camera in full (%d)" % near)
+	check(made < 40, "only the squares round the camera are made (%d)" % made)
+	var here := _corners_near(cam)
+	check(here > 0, "trees right beside the camera")
 	GameState.settings["quality"] = "low"
 	game.apply_quality()
 	await wait(1.0)
-	for f in _fields():
-		check(f._near_now.is_empty(), "low: only light trees")
+	check(_corners_near(cam) > 0 and _corners_near(cam) < here * 0.5, "low: near trees keep the light shape (%d of %d corners)" % [_corners_near(cam), here])
 
 
 func test_felled_tree_is_gone_near_and_far() -> void:
 	var f := _fields()[0]
 	var c := f._trees[0]["pos"] as Vector2
 	f.update_near(c)
-	check(f._trees[0]["near"] >= 0, "the tree beside the camera is drawn in full")
+	var near := func() -> int: return _corners(f._near[Vector2i(floori(c.x / TreeField.SQUARE), floori(c.y / TreeField.SQUARE))])
+	var far := func() -> int: return _corners(f._tiles[Vector2i(floori(c.x / TreeField.TILE), floori(c.y / TreeField.TILE))]["far"])
+	var full: int = near.call()
+	var light: int = far.call()
+	check(full > 0 and light > 0, "the tree beside the camera is drawn in both versions")
 	f.set_tree_visible(0, false)
-	check(f._trees[0]["near"] < 0 and f._trees[0]["hidden"], "felled: gone")   # headless keeps no transforms to look at
-	f.update_near(c)
-	check(f._trees[0]["near"] < 0, "it stays away")
+	check(near.call() < full and far.call() < light, "felled: gone from both")
 	f.set_tree_visible(0, true)
-	f.update_near(c)
-	check(f._trees[0]["near"] >= 0, "… and is drawn in full again")
+	check(near.call() == full and far.call() == light, "… and there again")
+
+
+## Corners of the near trees in the squares within 20 m of p.
+func _corners_near(p: Vector3) -> int:
+	var n := 0
+	for f in _fields():
+		for k: Vector2i in f._near:
+			if TreeField._distance(k, Vector2(p.x, p.z)) < 20.0:
+				n += _corners(f._near[k])
+	return n
+
+
+func _corners(mi: MeshInstance3D) -> int:
+	return (mi.mesh as ArrayMesh).surface_get_array_len(0) if mi and mi.mesh else 0
 
 
 # --- Quality -------------------------------------------------------------------------------
@@ -231,15 +271,17 @@ func test_backdrops_reach_the_neighbours() -> void:
 
 ## The sea is closed from the bay to the horizon (its rings of squares left a strip open).
 func test_sea_has_no_gaps() -> void:
-	var v: PackedVector3Array = CoastBackdrop.sea_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var arrays := CoastBackdrop.sea_mesh().surface_get_arrays(0)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	for z: float in [251.3, 333.3, 777.7]:
 		var spans: Array[Vector2] = []
-		for i in range(0, v.size(), 6):   # a square is two triangles
-			var lo := v[i]
-			var hi := v[i]
+		for i in range(0, corners.size(), 6):   # a square is two triangles
+			var lo := v[corners[i]]
+			var hi := lo
 			for k in 6:
-				lo = lo.min(v[i + k])
-				hi = hi.max(v[i + k])
+				lo = lo.min(v[corners[i + k]])
+				hi = hi.max(v[corners[i + k]])
 			if lo.z <= z and z <= hi.z:
 				spans.append(Vector2(lo.x, hi.x))
 		spans.sort()

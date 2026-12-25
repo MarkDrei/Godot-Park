@@ -28,40 +28,49 @@ func setup(g: Game) -> void:
 	_material.shader = load("res://src/shaders/quest_ring.gdshader")
 
 
-## Everything worth a ring for `player` (any distance): {"pos", "color", "radius", "what", "node"}
-## (the ring follows `node`, a person or a vehicle).
-func targets(player: Actor) -> Array[Dictionary]:
+## Everything worth a ring for `player`, `within` so many metres: {"pos", "color", "radius",
+## "what", "node"} (the ring follows `node`, a person or a vehicle). Where they are is asked
+## first: whether there is a quest or a game left to win takes longer.
+func targets(player: Actor, within := INF) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if player == null or Gameplay.any_active():
 		return out
+	var here := player.global_position
 	var ringed := {}   # one ring per person, also when two modules have a quest for them
 	for m in Gameplay.modules:
 		for id: String in m.quest_givers():
 			var npc := world.find_actor(id)
-			if not ringed.has(id) and _present(npc, player) and m.has_quest(player, npc):
+			if not ringed.has(id) and _present(npc, player) and here.distance_to(npc.global_position) < within and m.has_quest(player, npc):
 				ringed[id] = true
 				out.append(_ring(npc.global_position, QUEST, 0.75, id, npc))
 	for id: String in Gameplay.eggs.gnome_spots:
-		if not GameState.has_in_set("gnomes", id):
-			out.append(_ring(Gameplay.eggs.gnome_spots[id], QUEST, 0.55, id))
+		var spot: Vector3 = Gameplay.eggs.gnome_spots[id]
+		if here.distance_to(spot) < within and not GameState.has_in_set("gnomes", id):
+			out.append(_ring(spot, QUEST, 0.55, id))
 	if player.is_human():
 		for id: String in Gameplay.minigames:
 			var m: Minigame = Gameplay.minigames[id]
-			if m.goal_done() or not m.host_available():
-				continue
 			var job := m as DriveJob
 			if job and job.vehicle_kind != "":
 				# The job goes with its vehicle (once the order is taken, where there is one).
 				if not job.needs_order or job.order_for == player:
 					for c in _job_cars(job, player):
-						out.append(_ring(c.global_position, GAME, c.length() * 0.5 + 0.6, id, c))
+						if here.distance_to(c.global_position) < within and _to_win(m):
+							out.append(_ring(c.global_position, GAME, c.length() * 0.5 + 0.6, id, c))
 					continue
 			elif Gameplay.game_spots.has(id):
-				out.append(_ring(Gameplay.game_spots[id], GAME, 0.9, id))
+				var spot: Vector3 = Gameplay.game_spots[id]
+				if here.distance_to(spot) < within and _to_win(m):
+					out.append(_ring(spot, GAME, 0.9, id))
 				continue
-			if _present(m.host(), player):
-				out.append(_ring(m.host().global_position, GAME, 0.75, id, m.host()))
+			var h := m.host()
+			if _present(h, player) and here.distance_to(h.global_position) < within and _to_win(m):
+				out.append(_ring(h.global_position, GAME, 0.75, id, h))
 	return out
+
+
+func _to_win(m: Minigame) -> bool:
+	return not m.goal_done() and m.host_available()
 
 
 func _present(a: Actor, player: Actor) -> bool:
@@ -88,11 +97,7 @@ func _process(delta: float) -> void:
 	_refresh -= delta
 	if _refresh <= 0.0:
 		_refresh = 0.25
-		_targets = []
-		if player:
-			for t: Dictionary in targets(player):
-				if player.global_position.distance_to(t["pos"]) < FADE_FAR:
-					_targets.append(t)
+		_targets = targets(player, FADE_FAR)
 	# Rings follow walking NPCs and moving vehicles between refreshes.
 	for t: Dictionary in _targets:
 		if t["node"] and is_instance_valid(t["node"]):
@@ -120,5 +125,7 @@ func _process(delta: float) -> void:
 		var d := player.global_position.distance_to(p) if player else FADE_FAR
 		var fade := clampf((FADE_FAR - d) / (FADE_FAR - FADE_NEAR), 0.0, 1.0)
 		var mat := r.material_override as ShaderMaterial
-		mat.set_shader_parameter("color", t["color"])
+		if mat.get_meta("color", Color()) != t["color"]:
+			mat.set_meta("color", t["color"])
+			mat.set_shader_parameter("color", t["color"])
 		mat.set_shader_parameter("strength", fade * (0.75 + 0.25 * sin(_t * 2.4)))

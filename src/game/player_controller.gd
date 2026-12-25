@@ -324,6 +324,28 @@ func _update_name_tags() -> void:
 			_tagged.append(a)
 
 
+var _around: Array[Interactable] = []      # what lies round _around_at
+var _around_at := Vector3.INF
+var _around_times := 0                     # it is good for so many more looks
+var _around_changes := -1
+
+
+## What could come within reach in the next second (hundreds of things wait in the world).
+func _in_reach(pos: Vector3) -> Array[Interactable]:
+	_around_times -= 1
+	if _around_times > 0 and pos.distance_squared_to(_around_at) < 9.0 and _around_changes == Interactable.changes:
+		return _around
+	_around_times = 6
+	_around_at = pos
+	_around_changes = Interactable.changes
+	_around.clear()
+	for n in get_tree().get_nodes_in_group("interactables"):
+		var it := n as Interactable
+		if it.roams or it.global_position.distance_to(pos) < it.radius + 12.0:
+			_around.append(it)
+	return _around
+
+
 ## Things and people apart: "Aktion" uses the best thing in reach (shop, bench, car …),
 ## "Ansprechen" talks to the person in front. Both can be near at once (a vendor at a stand).
 func _update_focus() -> void:
@@ -331,9 +353,8 @@ func _update_focus() -> void:
 	var best_score := INF
 	var pos := actor.global_position
 	var driving := actor.vehicle != null
-	for n in get_tree().get_nodes_in_group("interactables"):
-		var it := n as Interactable
-		if not it.is_visible_in_tree() or it.from_car != driving:
+	for it in _in_reach(pos):
+		if not is_instance_valid(it) or it.from_car != driving or not it.is_inside_tree() or not it.is_visible_in_tree():
 			continue
 		var d := it.anchor().distance_to(pos)
 		if d > it.radius:

@@ -52,7 +52,9 @@ func load() -> void:
 	loading = true
 	var t0 := Time.get_ticks_msec()
 	UI.show_loading(loading_text)
+	MeshKit.melting = true
 	await _build()
+	StaticBatch.forget()
 	world.area_loaded.emit(id)
 	await ShaderWarmup.run(UI.game, ShaderWarmup.AREAS.get(id, []))
 	await step(1.0, "Fertig!")

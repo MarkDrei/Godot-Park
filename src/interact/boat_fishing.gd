@@ -11,6 +11,7 @@ var world: World
 func setup(w: World) -> void:
 	world = w
 	name = "BoatFishing"
+	roams = true
 	from_car = true
 	radius = 1.5
 

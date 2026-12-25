@@ -153,7 +153,7 @@ static func ferris_wheel() -> Mesh:
 				var a := TAU * (i + 0.5) / 48
 				kit.box(Vector3(cos(a), sin(a), 0) * (WHEEL_R + 0.18) + Vector3(0, 0, s * 1.0), Vector3(0.16, 0.16, 0.16),
 					BULB if i % 3 else Color("ff8fb0"))
-		return kit.commit())
+		return kit.commit(true))
 
 
 ## A gondola hanging from its pivot (origin), open at the front and back so you see who rides.
@@ -215,7 +215,7 @@ static func gondola(col: Color) -> Mesh:
 		for z: float in [-0.5, 0.5]:
 			kit.rod(Vector3(0, 0, z * 0.5), Vector3(0, -0.56, z), 0.03, 0.03, 8, STEEL)
 		kit.rod(Vector3(0, 0, -0.34), Vector3(0, 0, 0.34), 0.045, 0.045, 10, STEEL)
-		return kit.commit())
+		return kit.commit(true))
 
 
 # --- Carousel ------------------------------------------------------------------------
@@ -294,7 +294,7 @@ static func carousel_top() -> Mesh:
 			var a := TAU * (i + 0.5) / 16
 			var c := Vector3(cos(a), 0, sin(a))
 			kit.sphere(c.lerp(Vector3.ZERO, 0.5) * 6.3 + Vector3(0, 4.65, 0) + Vector3(0, 0.03, 0), Vector3(0.06, 0.06, 0.06), BULB, 2, 5)
-		return kit.commit())
+		return kit.commit(true))
 
 
 ## A carousel horse on its brass pole (origin on the floor; the horse bobs along the pole).
@@ -367,7 +367,7 @@ static func carousel_horse(col: Color) -> Mesh:
 			var a0 := k * 0.62
 			var a1 := (k + 1) * 0.62
 			kit.rod(Vector3(cos(a0) * 0.03, 1.22 + k * 0.045, 0.2 + sin(a0) * 0.03), Vector3(cos(a1) * 0.03, 1.22 + (k + 1) * 0.045, 0.2 + sin(a1) * 0.03), 0.009, 0.009, 5, GOLD.lightened(0.25), false)
-		return kit.commit())
+		return kit.commit(true))
 
 
 # --- Chain swing ----------------------------------------------------------------------
@@ -425,7 +425,7 @@ static func chain_crown() -> Mesh:
 			var a := TAU * (i + 0.5) / 32
 			kit.sphere(Vector3(cos(a), 0, sin(a)) * (CHAIN_R + 0.66) + Vector3(0, 0.33, 0), Vector3(0.06, 0.06, 0.06),
 				BULB if i % 2 else Color("ff9ab0"), 2, 5)
-		return kit.commit())
+		return kit.commit(true))
 
 
 ## A seat on its chains (origin at the hook; the seat hangs CHAIN_LEN below).
@@ -438,7 +438,7 @@ static func chain_seat(col: Color) -> Mesh:
 		kit.box(Vector3(0, -CHAIN_LEN - 0.05, 0.05), Vector3(0.5, 0.08, 0.45), col)
 		kit.box(Vector3(0, -CHAIN_LEN + 0.25, -0.17), Vector3(0.5, 0.55, 0.06), col)
 		kit.beam(Vector3(-0.25, -CHAIN_LEN + 0.25, 0.25), Vector3(0.25, -CHAIN_LEN + 0.25, 0.25), Vector2(0.03, 0.03), STEEL)
-		return kit.commit())
+		return kit.commit(true))
 
 
 # --- Swing boat -------------------------------------------------------------------------
@@ -533,7 +533,7 @@ static func swing_boat(col: Color) -> Mesh:
 			kit.rod(Vector3(-0.88, -arm + 0.2, 0.52 * s), Vector3(0.88, -arm + 0.2, 0.52 * s), 0.03, 0.03, 10, GOLD)
 		kit.smooth = false
 		kit.box(Vector3(0, -arm - 0.5, 0), Vector3(1.1, 0.06, 2.3), Color("8a5a34"))
-		return kit.commit())
+		return kit.commit(true))
 
 
 # --- Roller coaster -----------------------------------------------------------------------
@@ -648,7 +648,7 @@ static func coaster_car(col: Color, front := false) -> Mesh:
 				kit.rod(Vector3(-0.27 + k * 0.09, 0.5, 1.5 - absf(k - 3) * 0.035), Vector3(-0.27 + k * 0.09, 0.42, 1.51 - absf(k - 3) * 0.035), 0.03, 0.004, 7, WHITE)
 			for k in 3:
 				kit.sphere(Vector3(0, 0.86 - k * 0.0, 0.86 - k * 0.17), Vector3(0.03, 0.09, 0.07), GOLD, 7, 10)
-		return kit.commit())
+		return kit.commit(true))
 
 
 # --- Halls -----------------------------------------------------------------------------
@@ -885,7 +885,7 @@ static func scooter(col: Color) -> Mesh:
 				kit.sphere(Vector3(0.76 * s, 0.52, -0.3 + k * 0.3), Vector3(0.03, 0.05, 0.05), GOLD, 5, 8)
 		kit.rod(Vector3(-0.42, 0.6, -0.8), Vector3(-0.42, 4.25, -0.8), 0.024, 0.02, 7, STEEL)
 		kit.sphere(Vector3(-0.42, 4.26, -0.8), Vector3(0.05, 0.04, 0.12), GOLD, 5, 8)
-		return kit.commit())
+		return kit.commit(true))
 
 
 ## The arcade hall: three walls and a roof, open to the front (+Z) with a neon sign, rows of

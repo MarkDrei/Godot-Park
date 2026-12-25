@@ -37,15 +37,12 @@ func attach_world(w: Node3D) -> void:
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		w.add_child(p)
 		_pool.append(p)
+	# (Synthesised once they are to be heard, _process: that need not hold up the loading.)
 	for id: String in ["birds", "crickets", "rain", "wind"]:
 		var a := AudioStreamPlayer.new()
-		a.stream = _stream(id)
 		a.volume_db = -80.0
-		a.autoplay = false
 		add_child(a)
-		a.play()
 		_ambient[id] = a
-	_stream("thunder")   # synthesised now: at the first flash it stalled the storm for a moment
 
 
 ## Adds an ambient loop that starts silent (the Kirmes music, once the Westpark is built).
@@ -150,8 +147,18 @@ func _process(delta: float) -> void:
 		"fair": fair_music_level(),
 		"surf": surf_level(),
 	}
+	var made := UI.is_loading()        # one new sound at a time
+	if Clock.weather == Clock.Weather.STORM and not made and not _cache.has("thunder"):
+		_stream("thunder")             # before the first flash: there it stalled the storm for a moment
+		made = true
 	for id: String in _ambient:
 		var a: AudioStreamPlayer = _ambient[id]
+		if a.stream == null:
+			if made or targets[id] <= 0.0:
+				continue
+			made = true
+			a.stream = _stream(id)
+			a.play()
 		var lin := db_to_linear(a.volume_db)
 		var tgt: float = targets[id] * _ambient_volume * 0.6
 		lin = move_toward(lin, tgt, 0.05)

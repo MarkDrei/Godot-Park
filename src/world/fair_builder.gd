@@ -265,10 +265,7 @@ func _coaster() -> void:
 		var seg := maxi(1, int(ceil(p1.distance_to(p2))))
 		for k in seg:
 			track.append(p1.cubic_interpolate(p2, p0, p3, float(k) / seg))
-	var mi := MeshInstance3D.new()
-	mi.name = "CoasterTrack"
-	mi.mesh = FairModels.coaster_track(track)
-	root.add_child(mi)
+	set_down(FairModels.coaster_track(track), Transform3D())
 	fair.coaster_track = track
 	var station := c + Vector2(0, 13)
 	add(FairModels.coaster_station(), station)
@@ -288,7 +285,7 @@ func _coaster() -> void:
 
 func _ghost_train() -> void:
 	var p := FairLayout.place("ghost_train")
-	add(FairModels.ghost_train(), p)
+	add_own(FairModels.ghost_train(), p)
 	root.get_child(root.get_child_count() - 1).add_to_group("ghost_house")
 	map.add_obstacle_rect(p, Vector2(26.4, 14.4), 0.0)
 	map.add_obstacle_rect(p + Vector2(0, 10.0), Vector2(15.0, 5.6), 0.0)
@@ -352,7 +349,7 @@ func _booths() -> void:
 		var p: Vector2 = b[1]
 		var yaw: float = b[2]
 		add(FairModels.booth(b[0], b[3]), p, yaw)
-		fair.booth_deco[b[0]] = add(FairModels.booth_deco(b[0]), p, yaw)
+		fair.booth_deco[b[0]] = add_own(FairModels.booth_deco(b[0]), p, yaw)
 		map.add_obstacle_rect(p, Vector2(5.0, 3.0), -yaw)
 		var f := fwd(yaw)
 		var sign_pos := p + f * (1.5 + FairModels.SIGN_FACE + 0.01)
@@ -444,10 +441,7 @@ func _oases() -> void:
 	for k in 6:
 		spans.append([poles[k], poles[(k + 1) % 6]])
 		spans.append([poles[k], Vector3(lg.x, gy(lg) + 4.0, lg.y)])
-	var lights := MeshInstance3D.new()
-	lights.mesh = FairModels.light_strings(spans)
-	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(lights)
+	set_down(FairModels.light_strings(spans), Transform3D(), false)
 	world.lamps.append(Vector3(lg.x, gy(lg) + 3.8, lg.y))
 	# Teichufer: benches looking over the pond.
 	var tu := FairLayout.place("oasis_pond")
@@ -539,11 +533,7 @@ func _fence_and_gates() -> void:
 	for gp: Vector2 in gates.slice(0, 2):   # the Burg's gate is the BurgBuilder's
 		var west := gp.x < lo.x + 1.0
 		var yaw := PI / 2 if west else 0.0
-		var mi := MeshInstance3D.new()
-		mi.mesh = PropModels.gate(5.0)
-		mi.position = Vector3(gp.x, 0.0, gp.y)
-		mi.rotation.y = yaw
-		root.add_child(mi)
+		set_down(PropModels.gate(5.0), Transform3D(Basis(Vector3.UP, yaw), Vector3(gp.x, 0.0, gp.y)))
 		var inward := Vector2(1, 0) if west else Vector2(0, -1)
 		for s: float in [-1.0, 1.0]:
 			var n := Vector3(sin(yaw), 0, cos(yaw)) * 0.05 * s
@@ -654,11 +644,7 @@ func _string_lights() -> void:
 		ring.append(Vector3(p.x, gy(p) + 4.5, p.y))
 	for k in ring.size():
 		spans.append([ring[k], ring[(k + 1) % ring.size()]])
-	var mi := MeshInstance3D.new()
-	mi.name = "StringLights"
-	mi.mesh = FairModels.light_strings(spans)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
+	set_down(FairModels.light_strings(spans), Transform3D(), false)
 	for p: Vector3 in [Vector3(-226, 0, 3), Vector3(-202, 0, 3), Vector3(c.x, 0, c.y + 14)]:
 		world.lamps.append(Vector3(p.x, gy(Vector2(p.x, p.z)) + 3.8, p.z))
 

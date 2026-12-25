@@ -52,6 +52,7 @@ var rng := RandomNumberGenerator.new()
 
 
 func setup(g: Game) -> void:
+	roams = true
 	game = g
 	world = g.world
 	name = "Gathering"
@@ -145,11 +146,36 @@ func _player() -> Actor:
 	return pc.actor if pc else null
 
 
+const SQUARE := 12.0
+var _squares := {}           # square -> the spots in it or within 3 m of it
+var _sorted := -1
+
+
+static func _square(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / SQUARE), floori(p.z / SQUARE))
+
+
+func _sort_spots() -> void:
+	_sorted = spots.size()
+	_squares.clear()
+	for s: Dictionary in spots:
+		var p: Vector3 = s["pos"]
+		var there := {}
+		for d: Vector3 in [Vector3(-3, 0, -3), Vector3(3, 0, -3), Vector3(-3, 0, 3), Vector3(3, 0, 3)]:
+			there[_square(p + d)] = true
+		for k: Vector2i in there:
+			if not _squares.has(k):
+				_squares[k] = []
+			_squares[k].append(s)
+
+
 func _nearest(a: Actor) -> Dictionary:
 	var p := a.global_position
 	var best := {}
 	var best_d := 3.0
-	for s: Dictionary in spots:
+	if _sorted != spots.size():
+		_sort_spots()
+	for s: Dictionary in _squares.get(_square(p), []):
 		var q: Vector3 = s["pos"]
 		if absf(q.x - p.x) > 3.0 or absf(q.z - p.z) > 3.0:
 			continue

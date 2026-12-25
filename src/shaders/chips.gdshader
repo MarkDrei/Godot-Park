@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, fog_disabled, cull_disabled;
 #include "res://src/shaders/common.gdshaderinc"
+#define THIN
 #include "res://src/shaders/light.gdshaderinc"
 
 uniform float spin = 9.0;
@@ -29,6 +30,7 @@ void vertex() {
 	NORMAL = m * NORMAL;
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	AIR(v_world)
 }
 
 void fragment() {

@@ -51,9 +51,16 @@ func test_ride_the_seats() -> void:
 	# Held for the whole test: a child sent away reserves a seat from afar when it thinks again.
 	clear_around(place("playground"), 25.0, [], 60.0)
 	var seen := {}
+	var taken: Array[String] = []
 	for r: Dictionary in _pg().riders:
 		var seat: Seat = r["seat"]
-		if seen.has(seat.kind) or not seat.is_free_for(player()):
+		if seen.has(seat.kind):
+			continue
+		if not seat.is_free_for(player()):
+			clear_around(place("playground"), 25.0, [], 60.0)   # somebody else reserved it meanwhile
+		if not seat.is_free_for(player()):
+			var who: Actor = seat.occupant if seat.occupant else seat.reserved_by
+			taken.append("%s: %s" % [seat.kind, who.actor_id if who else "?"])
 			continue
 		seen[seat.kind] = true
 		await put_player(seat.approach_point(), seat.position)
@@ -73,7 +80,7 @@ func test_ride_the_seats() -> void:
 		await press("interact")
 		check(player().seat == null, "%s: off again" % seat.kind)
 		check(absf(player().rotation.x) < 0.01 and absf(player().rotation.z) < 0.01, "%s: upright again" % seat.kind)
-	check_eq(seen.size(), Playground.SEATS.size(), "tried every seat kind")
+	check_eq(seen.size(), Playground.SEATS.size(), "tried every seat kind (taken: %s)" % ", ".join(taken))
 
 
 ## Slide, climbing net, trampoline and balance beam: up and back down again.

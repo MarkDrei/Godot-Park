@@ -40,6 +40,7 @@ void vertex() {
 #else
 	VERTEX.y += sin(v_world.x * 0.8 + TIME * 1.1) * sin(v_world.z * 0.7 - TIME * 0.9) * 0.008 * (1.0 - ICE);
 #endif
+	AIR(v_world)
 }
 
 // Rings of raindrops: slope of the surface (xz) at p.

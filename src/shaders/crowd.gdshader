@@ -31,6 +31,7 @@ void vertex() {
 	VERTEX.x += sin(TIME * 0.8 + seed * 50.0) * 0.02 * VERTEX.y;
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	AIR(v_world)
 }
 
 void fragment() {

@@ -108,10 +108,13 @@ func ground_rects() -> Array:
 	for cz in range(z0, z1 + 2):
 		var runs := {}
 		if cz <= z1:
+			var row := cz * ParkMap.W
 			var start := cx0
 			var key := _key(cx0, cz)
 			for cx in range(cx0 + 1, cx1 + 1):
-				var k := _key(cx, cz) if cx < cx1 else -1
+				var k: int = map.ground[row + cx] if cx < cx1 else -1
+				if k == G.LOT:
+					k = _key(cx, cz)
 				if k != key:
 					runs["%d_%d_%d" % [start, cx, key]] = [start, cx, key]
 					start = cx
@@ -143,30 +146,25 @@ func _key(cx: int, cz: int) -> int:
 	return kind
 
 
-static func _raised(kind: int) -> bool:
-	return kind == G.SIDEWALK or kind == G.PLAZA or kind == G.GRASS
-
-
 ## Curb faces where a sidewalk, plaza or lawn meets the road or a lot.
 func _curbs() -> void:
 	var kit := MeshKit.new()
 	kit.use("curb")
 	var col := Color("9a958c")
+	var ground := map.ground
+	var raised := PackedInt32Array()      # by kind of ground
+	for kind in G.size():
+		raised.append(int(kind in [G.SIDEWALK, G.PLAZA, G.GRASS]))
 	var cz0 := ParkMap.to_cell(CityLayout.MIN + Vector2(0.5, 0.5)).y
 	var cz1 := ParkMap.to_cell(CityLayout.MAX - Vector2(0.5, 0.5)).y
 	# Faces between columns (running along z) ...
 	for cx in range(ParkMap.CITY_X0, ParkMap.W - 1):
 		var start := -1
 		var dir := 0
+		var i := (cz0 - 1) * ParkMap.W + cx
 		for cz in range(cz0, cz1 + 2):
-			var d := 0
-			if cz <= cz1:
-				var a: int = map.ground[cz * ParkMap.W + cx]
-				var b: int = map.ground[cz * ParkMap.W + cx + 1]
-				if _raised(a) and not _raised(b):
-					d = 1
-				elif _raised(b) and not _raised(a):
-					d = -1
+			i += ParkMap.W
+			var d := raised[ground[i]] - raised[ground[i + 1]] if cz <= cz1 else 0      # 1: the first one is higher
 			if d != dir:
 				if dir != 0:
 					_curb_face(kit, Vector2(ParkMap.ORIGIN.x + cx + 1, ParkMap.ORIGIN.y + start), Vector2(ParkMap.ORIGIN.x + cx + 1, ParkMap.ORIGIN.y + cz), dir > 0, col, false)
@@ -176,15 +174,10 @@ func _curbs() -> void:
 	for cz in range(cz0, cz1):
 		var start := -1
 		var dir := 0
+		var i := cz * ParkMap.W + ParkMap.CITY_X0 - 1
 		for cx in range(ParkMap.CITY_X0, ParkMap.W + 1):
-			var d := 0
-			if cx < ParkMap.W:
-				var a: int = map.ground[cz * ParkMap.W + cx]
-				var b: int = map.ground[(cz + 1) * ParkMap.W + cx]
-				if _raised(a) and not _raised(b):
-					d = 1
-				elif _raised(b) and not _raised(a):
-					d = -1
+			i += 1
+			var d := raised[ground[i]] - raised[ground[i + ParkMap.W]] if cx < ParkMap.W else 0
 			if d != dir:
 				if dir != 0:
 					_curb_face(kit, Vector2(ParkMap.ORIGIN.x + start, ParkMap.ORIGIN.y + cz + 1), Vector2(ParkMap.ORIGIN.x + cx, ParkMap.ORIGIN.y + cz + 1), dir > 0, col, true)
@@ -233,16 +226,16 @@ func _markings() -> void:
 		while z < CityLayout.Z_STREETS[-1]["z"]:
 			var p := Vector2(x, z + 1.5)
 			if not near_crossing.call(p) and median <= 0.0:
-				kit.box(Vector3(x, y, z + 1.5), Vector3(0.15, 0.01, 3.0), MARK)
+				kit.paint(Vector3(x, y, z + 1.5), Vector3(0.15, 0.01, 3.0), MARK)
 			for side: float in [-1.0, 1.0]:
 				var q := Vector2(x + side * CityLayout.lane_edge(s), z + 1.5)
 				if not near_crossing.call(q) and not (x == CityLayout.X_STREETS[0]["x"] and side < 0):
-					kit.box(Vector3(q.x, y, q.y), Vector3(0.12, 0.01, 3.0), MARK)
+					kit.paint(Vector3(q.x, y, q.y), Vector3(0.12, 0.01, 3.0), MARK)
 				# Between the lanes of a wide street.
 				for i in range(1, CityLayout.lanes(s)):
 					var l := Vector2(x + side * (median + i * CityLayout.LANE_W), z + 1.5)
 					if not near_crossing.call(l):
-						kit.box(Vector3(l.x, y, l.y), Vector3(0.12, 0.01, 3.0), MARK)
+						kit.paint(Vector3(l.x, y, l.y), Vector3(0.12, 0.01, 3.0), MARK)
 			z += 6.0
 	for s: Dictionary in CityLayout.Z_STREETS:
 		var z: float = s["z"]
@@ -250,11 +243,11 @@ func _markings() -> void:
 		while x < CityLayout.X_STREETS[-1]["x"]:
 			var p := Vector2(x + 1.5, z)
 			if not near_crossing.call(p):
-				kit.box(Vector3(x + 1.5, y, z), Vector3(3.0, 0.01, 0.15), MARK)
+				kit.paint(Vector3(x + 1.5, y, z), Vector3(3.0, 0.01, 0.15), MARK)
 			for side: float in [-1.0, 1.0]:
 				var q := Vector2(x + 1.5, z + side * CityLayout.LANE_EDGE)
 				if not near_crossing.call(q):
-					kit.box(Vector3(q.x, y, q.y), Vector3(3.0, 0.01, 0.12), MARK)
+					kit.paint(Vector3(q.x, y, q.y), Vector3(3.0, 0.01, 0.12), MARK)
 			x += 6.0
 	# Bay separators on the parking strips.
 	for bay: Dictionary in CityLayout.parking_bays():
@@ -263,7 +256,7 @@ func _markings() -> void:
 		var f := Vector2(sin(yaw), cos(yaw))
 		var e := p - f * CityLayout.BAY * 0.5
 		kit.push(Transform3D(Basis(Vector3.UP, yaw), Vector3(e.x, y, e.y)))
-		kit.box(Vector3.ZERO, Vector3(2.4, 0.01, 0.12), MARK)
+		kit.paint(Vector3.ZERO, Vector3(2.4, 0.01, 0.12), MARK)
 		kit.pop()
 	# Zebra crossings: stripes along the walking direction.
 	for r: Rect2 in CityLayout.crosswalks():
@@ -271,9 +264,9 @@ func _markings() -> void:
 		var n := int((r.size.x if across_x else r.size.y) / 1.0)
 		for i in n:
 			if across_x:
-				kit.box(Vector3(r.position.x + 0.5 + i, y, r.get_center().y), Vector3(0.55, 0.01, r.size.y - 0.4), Color("f4f4f0"))
+				kit.paint(Vector3(r.position.x + 0.5 + i, y, r.get_center().y), Vector3(0.55, 0.01, r.size.y - 0.4), Color("f4f4f0"))
 			else:
-				kit.box(Vector3(r.get_center().x, y, r.position.y + 0.5 + i), Vector3(r.size.x - 0.4, 0.01, 0.55), Color("f4f4f0"))
+				kit.paint(Vector3(r.get_center().x, y, r.position.y + 0.5 + i), Vector3(r.size.x - 0.4, 0.01, 0.55), Color("f4f4f0"))
 	# Kart track: red-white kerbs and the start line.
 	var pts: Array = CityLayout.TRACK
 	for i in pts.size():
@@ -289,13 +282,13 @@ func _markings() -> void:
 				if CityMap.track_distance(e) < CityLayout.TRACK_WIDTH * 0.5 - 0.6:
 					continue   # on another part of the track (hairpin, joints)
 				kit.push(Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(e.x, 0.025, e.y)))
-				kit.box(Vector3.ZERO, Vector3(0.5, 0.02, 1.0), Color("d0352b") if k % 2 == 0 else Color("f4f4f0"))
+				kit.paint(Vector3.ZERO, Vector3(0.5, 0.02, 1.0), Color("d0352b") if k % 2 == 0 else Color("f4f4f0"))
 				kit.pop()
 	var start := kart_start()
 	kit.push(Transform3D(Basis(Vector3.UP, start[1]), Vector3(start[0].x, 0.026, start[0].y)))
 	for i in 7:
 		for j in 2:
-			kit.box(Vector3(-3.0 + i * 1.0, 0.0, -0.25 + j * 0.5), Vector3(0.5, 0.02, 0.5),
+			kit.paint(Vector3(-3.0 + i * 1.0, 0.0, -0.25 + j * 0.5), Vector3(0.5, 0.02, 0.5),
 				Color("f4f4f0") if (i + j) % 2 == 0 else Color("1a1a1a"))
 	kit.pop()
 	var mi := MeshInstance3D.new()
@@ -320,9 +313,9 @@ func _outskirts() -> void:
 	TerrainBuilder.ground_rect(kit, x0 + 5.0, s + 5.0, far, s + 19.0, 0.0, Color("4a4a4e"))
 	TerrainBuilder.ground_rect(kit, e + 5.0, n - 30.0, e + 19.0, s + 5.0, 0.0, Color("4a4a4e"))
 	kit.use("solid")
-	TerrainBuilder.ground_rect(kit, x0, s + 19.0, far, far, 0.02, Color("8d8a82"))
-	TerrainBuilder.ground_rect(kit, e + 19.0, -far, far, s + 19.0, 0.02, Color("8d8a82"))
-	TerrainBuilder.ground_rect(kit, x0, -far, e + 19.0, n, 0.02, TerrainBuilder.FOREST_GRASS.darkened(0.1))
+	TerrainBuilder.ground_rect(kit, x0, s + 19.0, far, far, 0.02, Color("8d8a82"), 60.0)
+	TerrainBuilder.ground_rect(kit, e + 19.0, -far, far, s + 19.0, 0.02, Color("8d8a82"), 60.0)
+	TerrainBuilder.ground_rect(kit, x0, -far, e + 19.0, n, 0.02, TerrainBuilder.FOREST_GRASS.darkened(0.1), 60.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "CityOutskirts"
 	mi.mesh = kit.commit()
@@ -339,7 +332,7 @@ func _outskirts() -> void:
 			"roof_color": CityLayout.ROOF_COLORS[rng.randi() % CityLayout.ROOF_COLORS.size()]}
 		if h["floors"] == 3:
 			h["roof"] = "flat"
-		CityModels.house_into(hk, h)
+		CityModels.house_into(hk, h, true)      # nobody comes closer than 40 m
 		z += w + rng.randf_range(0.5, 3.0)
 	var x := x0 + 45.0
 	while x < e + 40.0:
@@ -350,7 +343,7 @@ func _outskirts() -> void:
 			"roof_color": CityLayout.ROOF_COLORS[rng.randi() % CityLayout.ROOF_COLORS.size()]}
 		if h["floors"] == 3:
 			h["roof"] = "flat"
-		CityModels.house_into(hk, h)
+		CityModels.house_into(hk, h, true)      # nobody comes closer than 40 m
 		x += w + rng.randf_range(0.5, 3.0)
 	var hm := MeshInstance3D.new()
 	hm.name = "CityOutskirtHouses"
@@ -382,19 +375,29 @@ func _outskirts() -> void:
 
 # --- Buildings --------------------------------------------------------------------------
 
-## Houses, one mesh per block (culled by distance).
+const FAR_HOUSES := 100.0
+
+
+## Houses, one mesh per block (culled by distance), and a simpler one for afar.
 func _houses() -> void:
-	var by_block := {}
-	for h: Dictionary in CityLayout.houses():
-		if not by_block.has(h["block"]):
-			by_block[h["block"]] = MeshKit.new()
-		CityModels.house_into(by_block[h["block"]], h)
-	for id: String in by_block:
-		var mi := MeshInstance3D.new()
-		mi.name = "Houses_" + id
-		mi.mesh = (by_block[id] as MeshKit).commit()
-		mi.visibility_range_end = 320.0
-		root.add_child(mi)
+	for simple: bool in [false, true]:
+		var by_block := {}
+		for h: Dictionary in CityLayout.houses():
+			if not by_block.has(h["block"]):
+				by_block[h["block"]] = MeshKit.new()
+			CityModels.house_into(by_block[h["block"]], h, simple)
+		for id: String in by_block:
+			var mi := MeshInstance3D.new()
+			mi.name = "%s_%s" % ["FarHouses" if simple else "Houses", id]
+			mi.mesh = (by_block[id] as MeshKit).commit()
+			# (Measured to the middle of the block: its nearest house is 60 m away then.)
+			if simple:
+				mi.visibility_range_begin = FAR_HOUSES
+				mi.visibility_range_end = 320.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			else:
+				mi.visibility_range_end = FAR_HOUSES
+			root.add_child(mi)
 	# Shop names on the fascias.
 	for h: Dictionary in CityLayout.houses():
 		if not h.has("shop"):
@@ -501,7 +504,7 @@ func _karting() -> void:
 
 func _scrapyard() -> void:
 	var lot: Rect2 = CityLayout.LOTS["scrapyard"]["rect"]
-	add(CityModels.crane(), Vector2(328.0, -200.0), PI)
+	add_own(CityModels.crane(), Vector2(328.0, -200.0), PI)
 	root.get_child(root.get_child_count() - 1).add_to_group("scrap_crane")
 	map.add_obstacle_rect(Vector2(328.0, -200.0), Vector2(3.0, 3.0), 0.0, ParkMap.BLOCK_ALL)
 	# Stacks of wrecks along the north and east fence.
@@ -559,7 +562,7 @@ func _petrol() -> void:
 			map.add_obstacle_circle(Vector2(x, z), 0.2, ParkMap.BLOCK_ALL)
 	add(CityModels.pylon(), Vector2(197.5, -104.0), PI)
 	map.add_obstacle_rect(Vector2(197.5, -104.0), Vector2(1.6, 0.4), 0.0, ParkMap.BLOCK_ALL)
-	add(CityModels.wash_brushes(), Vector2(195.0, -127.0), 0.0)
+	add_own(CityModels.wash_brushes(), Vector2(195.0, -127.0), 0.0)
 	root.get_child(root.get_child_count() - 1).add_to_group("wash_brushes")
 
 
@@ -721,7 +724,7 @@ func _food() -> void:
 		var p: Vector2 = e[1]
 		var d: Vector2 = (e[2] - p).normalized()
 		var yaw := atan2(d.x, d.y)
-		add(PropModels.snack_machine(), p, yaw, ParkMap.CURB_Y if map.ground_at(p) in [G.SIDEWALK, G.PLAZA] else 0.0, true, e[0])
+		add(PropModels.snack_machine(), p, yaw, ParkMap.CURB_Y if map.ground_at(p) in [G.SIDEWALK, G.PLAZA] else 0.0)
 		map.add_obstacle_rect(p, Vector2(1.1, 0.9), -yaw, ParkMap.BLOCK_ALL)
 		var front := p + d * 1.3
 		world.shop_spots[e[0]] = {"pos": Vector3(front.x, map.walk_height(front.x, front.y), front.y), "yaw": yaw + PI,
@@ -730,7 +733,7 @@ func _food() -> void:
 		var p: Vector2 = e[1]
 		var yaw: float = e[2]
 		var f := Vector2(sin(yaw), cos(yaw))
-		add(PropModels.food_cart(e[0]), p, yaw, ParkMap.CURB_Y, true, e[0])
+		add(PropModels.food_cart(e[0]), p, yaw, ParkMap.CURB_Y)
 		map.add_obstacle_rect(p, Vector2(2.4, 1.3), -yaw, ParkMap.BLOCK_ALL)
 		var counter := p + f * 1.55
 		var vendor := p - f * 1.05

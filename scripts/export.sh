@@ -38,7 +38,9 @@ for t in "${TARGETS[@]}"; do
     web)
       rm -rf "$ROOT/build/web"
       export_preset "Web" "build/web/index.html"
-      for f in index.html index.js index.wasm index.pck; do
+      # The recorded voices come in a file of their own (Voice.PACK).
+      "$ROOT/scripts/godot.sh" --headless --path "$ROOT" -s tools/pack_voices.gd -- "$ROOT/build/web/voices.pck" | grep "^VOICES"
+      for f in index.html index.js index.wasm index.pck voices.pck; do
         [[ -s "$ROOT/build/web/$f" ]] || { echo "missing build/web/$f"; exit 1; }
       done
       log "Web OK: build/web ($(du -sh "$ROOT/build/web" | cut -f1)) — test: python3 -m http.server -d build/web 8000"

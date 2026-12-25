@@ -127,6 +127,14 @@ func pose(delta: float, st: Dictionary) -> void:
 		_idle(delta)
 	var seated := anim in ["sit", "sleep", "swing", "blanket", "chess", "read", "slide", "ride"]
 	set_bone_scale("skirt", Vector3(1.0, 0.1, 0.6) if seated else Vector3.ONE)
+	if anim != "idle" and anim != "walk" and anim != "run":
+		_act(anim, st, moving)
+	_fingers(anim)
+	_overlays(st, sad, tired, asleep)
+
+
+## What somebody does besides standing and walking.
+func _act(anim: String, st: Dictionary, moving: bool) -> void:
 	match anim:
 		"sit", "sleep", "swing", "blanket", "chess", "read", "slide", "ride":
 			_sit(st, anim)
@@ -329,7 +337,10 @@ func pose(delta: float, st: Dictionary) -> void:
 			rot("forearm_r", Vector3(-0.3, 0, 0))
 		"puppet":
 			_puppet(st["puppet"])
-	_fingers(anim)
+
+
+## Hands on a wheel, the mood, the look.
+func _overlays(st: Dictionary, sad: bool, tired: bool, asleep: bool) -> void:
 	var hands: Array = st.get("hands", [])   # a steering wheel, oars (Car.hand_places)
 	if hands.size() == 2:
 		var ahead := ((hands[0] as Vector3).z + (hands[1] as Vector3).z) * 0.5
@@ -546,15 +557,20 @@ func _reach(side: String, at: Vector3, elbow := Vector3(0.7, -1.0, -0.25)) -> vo
 func _fingers(anim: String) -> void:
 	if anim == "puppet":
 		return
-	var grip := {"l": 0.3, "r": 0.3}   # hanging loosely
-	if item_id != "":
-		grip["r"] = 1.25
-	if anim in ["carry", "read", "look_map", "sweep", "fish", "tug", "climb", "chop", "guitar", "trumpet", "photo", "ride", "swing"]:
-		grip = {"l": 1.1, "r": 1.1}
-	elif anim in ["wave", "clap", "cheer", "mime", "stuck", "balance"]:
-		grip = {"l": 0.05, "r": 0.05}
-	rot("fingers_l", Vector3(0, 0, -grip["l"]))
-	rot("fingers_r", Vector3(0, 0, grip["r"]))
+	var left := 0.3                    # hanging loosely
+	var right := 0.3 if item_id == "" else 1.25
+	if anim in GRIPPING:
+		left = 1.1
+		right = 1.1
+	elif anim in OPEN_HANDS:
+		left = 0.05
+		right = 0.05
+	rot("fingers_l", Vector3(0, 0, -left))
+	rot("fingers_r", Vector3(0, 0, right))
+
+
+const GRIPPING := ["carry", "read", "look_map", "sweep", "fish", "tug", "climb", "chop", "guitar", "trumpet", "photo", "ride", "swing"]
+const OPEN_HANDS := ["wave", "clap", "cheer", "mime", "stuck", "balance"]
 
 
 ## The broom's place while sweeping: standing on the ground before the feet, swinging.

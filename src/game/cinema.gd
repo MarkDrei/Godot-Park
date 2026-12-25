@@ -43,6 +43,7 @@ var _answers: Array[Array] = []     # [seconds to go, pitch, which car]
 
 func _init() -> void:
 	title = "Autokino"
+	never_rests = true
 
 
 func describe() -> String:

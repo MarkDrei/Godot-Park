@@ -4,7 +4,7 @@
 // Usage: node shots.cjs <playwright-module-dir> <base-url> <out-dir> [preset | perf | scenario:<file>[:<test>] ...]
 // Presets with a `budget` are draw-call checks: the game prints its draw calls (autotest=1) and
 // the preset fails above the budget. `perf` runs all of them (scripts/web_test.sh perf). Budgets
-// are the measured values (Dec 2026, quality=medium, seed=1; runs differ by up to ±4) plus ~4 %: lower them when
+// are the measured values (25 Dec 2026, quality=medium, seed=1; runs differ by up to ±4) plus ~6 %: lower them when
 // a change saves draw calls, raise them only on purpose.
 // scenario:<file> runs a scenario file (tests/scenarios, needs the WebTests export) in a
 // phone-sized window with touch and saves a screenshot whenever the test calls shot().
@@ -175,17 +175,17 @@ const PRESETS = {
   ride_bumper: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-322,4&minigame=bumper', wait: 24000 },
   ride_coaster: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-344,-47&minigame=ride_coaster', wait: 30000 },
   ride_chain: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-310,-18&minigame=ride_chain', wait: 34000 },
-  perf_park: { q: 'time=14&season=1&weather=0&control=jens&autotest=1&seed=1', wait: 16000, budget: 365 },
-  perf_fair_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 295 },
-  perf_fair_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 295 },
-  perf_burg_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 392 },
-  perf_burg_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 332 },
-  perf_coast_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 325 },
-  perf_coast_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 330 },
-  perf_city: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=212,-40&autotest=1&seed=1', wait: 32000, budget: 318 },
-  perf_city_south: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=283,30&autotest=1&seed=1', wait: 32000, budget: 206 },
-  // On the Kastanienallee the view runs down the whole town both ways (308 when it was added).
-  perf_city_allee: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=432,-40&autotest=1&seed=1', wait: 32000, budget: 322 },
+  perf_park: { q: 'time=14&season=1&weather=0&control=jens&autotest=1&seed=1', wait: 16000, budget: 214 },
+  perf_fair_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 190 },
+  perf_fair_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-230,3&autotest=1&seed=1', wait: 24000, budget: 186 },
+  perf_burg_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 240 },
+  perf_burg_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=-265,-160&autotest=1&seed=1', wait: 26000, budget: 180 },
+  perf_coast_all: { q: 'time=14&season=1&weather=0&areas=all&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 152 },
+  perf_coast_split: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=0,140&autotest=1&seed=1', wait: 26000, budget: 150 },
+  perf_city: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=212,-40&autotest=1&seed=1', wait: 32000, budget: 250 },
+  perf_city_south: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=283,30&autotest=1&seed=1', wait: 32000, budget: 174 },
+  // On the Kastanienallee the view runs down the whole town both ways.
+  perf_city_allee: { q: 'time=14&season=1&weather=0&areas=split&control=jens&at=432,-40&autotest=1&seed=1', wait: 32000, budget: 247 },
   booth_cans: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-210,3&minigame=booth_cans', wait: 24000 },
   booth_ducks: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-210,3&minigame=booth_ducks', wait: 24000 },
   booth_rings: { q: 'time=14&season=1&weather=0&fair=1&control=jens&at=-210,3&minigame=booth_rings', wait: 24000 },
@@ -232,7 +232,7 @@ const PRESETS = {
   pg_top: { q: 'time=12&season=1&weather=0&freeze=1&cam=-37,48,104,-37,0,70', wait: 9000 },
   pg_overview: { q: 'time=12&season=1&weather=0&freeze=1&cam=-38,11,98,-38,0,68', wait: 9000 },
   pg_entrance: { q: 'time=11&season=1&weather=0&freeze=1&cam=-40.5,2.3,43.2,-41.5,1.5,50', wait: 9000 },
-  perf_playground: { q: 'time=14&season=1&weather=0&control=jens&at=-38,55&autotest=1&seed=1', wait: 16000, budget: 200 },
+  perf_playground: { q: 'time=14&season=1&weather=0&control=jens&at=-38,55&autotest=1&seed=1', wait: 16000, budget: 142 },
   pg_swings: { q: 'time=11&season=1&weather=0&freeze=1&cam=-42,2.8,63.5,-50,1.2,63.5', wait: 9000 },
   pg_nest: { q: 'time=11&season=1&weather=0&freeze=1&cam=-42.5,2.4,86,-47,1.3,82.8', wait: 9000 },
   pg_seesaw_carousel: { q: 'time=11&season=1&weather=0&freeze=1&cam=-38.5,2.6,74,-38.5,0.6,68.5', wait: 9000 },

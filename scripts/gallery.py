@@ -111,7 +111,7 @@ def start(extra: list) -> None:
     for f in (REQUEST, Path(str(REQUEST) + ".done")):
         f.unlink(missing_ok=True)
     log = RUN / "game.log"
-    cmd = [str(ROOT / "scripts/godot.sh"), "--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method", "gl_compatibility",
+    cmd = [str(ROOT / "scripts/godot.sh"), "--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-driver", "opengl3_es",
            "--fixed-fps", "30", "--", f"--gallery={REQUEST}", "--save=gallery", "--seed=1", "--time=11", "--season=1", "--weather=0", "--areas=all", *extra]
     t0 = time.time()
     p = subprocess.Popen(cmd, env=env(), stdout=log.open("w"), stderr=subprocess.STDOUT, start_new_session=True)

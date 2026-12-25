@@ -7,6 +7,7 @@ var world: World
 
 
 func setup(w: World) -> void:
+	roams = true
 	world = w
 	name = "BoatPhoto"
 	from_car = true

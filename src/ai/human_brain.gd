@@ -71,7 +71,7 @@ func update(delta: float) -> void:
 		return  # stays put while the player plays this host's game (no new activity, no lines)
 	if actor.inside:
 		think -= delta
-		if think <= 0.0 and not Navigator.busy():
+		if think <= 0.0 and _may_plan():
 			think = rng.randf_range(4.0, 12.0)
 			if in_hours():
 				_arrive()
@@ -91,9 +91,18 @@ func update(delta: float) -> void:
 		think -= delta
 		# A new activity mostly means a new path: when this physics tick already spent its
 		# path budget, decide in a later one (spreads a crowd's decisions over the ticks).
-		if think <= 0.0 and not Navigator.busy():
+		if think <= 0.0 and _may_plan():
 			think = rng.randf_range(0.5, 2.0)
 			_choose()
+
+
+## Not when the searches of this physics tick are spent already: then in the next one. (People
+## take turns in fixed ticks: beside somebody who searches in every turn one would never get to it.)
+func _may_plan() -> bool:
+	if not Navigator.busy():
+		return true
+	world.crowd.hurry(actor)
+	return false
 
 
 const ENJOY := {"wander": "wander", "sit": "sit", "eat": "eat", "jog": "jog", "feed": "feed_ducks", "photo": "photo",
@@ -292,10 +301,8 @@ func _performer_nearby() -> Actor:
 
 ## Host of a running minigame that takes over the camera, or in which the host has a part.
 func _hosting() -> bool:
-	if not Gameplay.any_active():
-		return false
-	for m: Minigame in Gameplay.minigames.values():
-		if m.active and (m.host_stays or not m.free_roam) and m.host_id == actor.actor_id:
+	for m in Minigame.running:
+		if m.host_id == actor.actor_id and (m.host_stays or not m.free_roam):
 			return true
 	return false
 

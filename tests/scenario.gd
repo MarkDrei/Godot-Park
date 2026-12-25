@@ -139,6 +139,7 @@ func reset(who := "jens", hour := 11.0) -> void:
 		UI._achievement.queue_free()
 	UI._achievement = null
 	Voice.stop()      # nobody of the last test is still talking
+	Voice._stop_bubbles()
 	game.title_mode = false
 	Controls.set_touch_mode(false)
 	_release_all()

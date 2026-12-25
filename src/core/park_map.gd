@@ -45,17 +45,46 @@ var ground := PackedByteArray()          # W * H cell kinds
 var path_dist := PackedFloat32Array()    # W * H distance to nearest path edge (<= 0 on a path)
 var path_kind := PackedByteArray()       # W * H kind of the nearest path (0 main, 1 side, 2 trail)
 var solid := PackedByteArray()           # W * H obstacle flags (BLOCK_*)
+var walk_cost := PackedFloat32Array()    # W * H what a metre costs people there (COST; _fill_grid)
+var solid_version := 0                   # counts the changes of `solid` (Navigator)
 var roof := PackedByteArray()            # W * H roof height of a building (decimetres, 0 = none)
-var city_ready := false                  # Oststadt cells filled (CityMap.build)
-var fair_ready := false                  # Westpark cells filled (FairMap.build)
-var burg_ready := false                  # Ritterburg cells filled (BurgMap.build)
-var coast_ready := false                 # Möwenbucht cells filled (CoastMap.build)
+var city_ready := false:                 # Oststadt cells filled (CityMap.build)
+	set(on):
+		city_ready = on
+		_open_zones()
+var fair_ready := false:                 # Westpark cells filled (FairMap.build)
+	set(on):
+		fair_ready = on
+		_open_zones()
+var burg_ready := false:                 # Ritterburg cells filled (BurgMap.build)
+	set(on):
+		burg_ready = on
+		_open_zones()
+var coast_ready := false:                # Möwenbucht cells filled (CoastMap.build)
+	set(on):
+		coast_ready = on
+		_open_zones()
 ## Areas that are awake (World.enter_area): a sleeping area is solid, so nobody walks into it.
-var park_open := true
-var city_open := true
-var fair_open := true
-var burg_open := true
-var coast_open := true
+var park_open := true:
+	set(on):
+		park_open = on
+		_open_zones()
+var city_open := true:
+	set(on):
+		city_open = on
+		_open_zones()
+var fair_open := true:
+	set(on):
+		fair_open = on
+		_open_zones()
+var burg_open := true:
+	set(on):
+		burg_open = on
+		_open_zones()
+var coast_open := true:
+	set(on):
+		coast_open = on
+		_open_zones()
 var bridges: Array[Dictionary] = []
 var platforms: Array[Dictionary] = []    # raised walkable discs: {center, radius, height}
 ## Walkable decks over water and sand (the Möwenbucht's pier, its head, the jetty): strips from
@@ -69,8 +98,19 @@ var brook: PackedVector2Array            # Nordwald brook into the forest pond
 var _grids := {}                          # Nav -> AStarGrid2D
 
 
+## Which part of the world a cell lies in (EDGE: within a metre of its edges, there it depends on
+## the point itself), and which parts can be walked in now: is_solid asks all the time.
+enum Zone { EDGE, PARK, CITY, FAIR, BURG, COAST }
+var _zones := PackedByteArray()           # W * H
+var _zone_open := PackedByteArray([0, 1, 0, 0, 0, 0])
+## 1: a bridge, a deck, the pier, stepping stones or a platform may lie over the cell (walk_height).
+var _built_over := PackedByteArray()      # W * H
+var _built_count := -1
+
+
 func _init() -> void:
 	current = self
+	_find_zones()
 	paths = ParkLayout.path_polylines()
 	creek = ParkLayout.creek_polyline()
 	creek_out = ParkLayout.creek_out_polyline()
@@ -84,6 +124,8 @@ func _init() -> void:
 	solid.fill(0)
 	roof.resize(W * H)
 	roof.fill(0)
+	walk_cost.resize(W * H)
+	walk_cost.fill(1.0)
 
 
 # --- Height and water -------------------------------------------------------
@@ -183,9 +225,7 @@ func _compute_heights() -> void:
 ## Heights of the vertices in columns x0..x1 and rows z0..z1 (both inclusive): hills, levelled
 ## plazas and play areas (`flats`: [centre, radius, blend, height]), shores.
 func compute_heights(x0: int, x1: int, z0: int, z1: int, flats: Array) -> void:
-	for vz in range(z0, z1 + 1):
-		for vx in range(x0, x1 + 1):
-			heights[vz * (W + 1) + vx] = base_height(ORIGIN + Vector2(vx, vz))
+	_fill_base_heights(x0, x1, z0, z1)
 	# Level plazas and play areas, each only within its own bounding box.
 	for f: Array in flats:
 		var c: Vector2 = f[0]
@@ -196,22 +236,75 @@ func compute_heights(x0: int, x1: int, z0: int, z1: int, flats: Array) -> void:
 				if d < reach:
 					var idx := vz * (W + 1) + vx
 					heights[idx] = lerpf(f[3], heights[idx], smoothstep(f[1], reach, d))
+	var shore := ParkLayout.WATER_Y - 0.12
+	var bank := ParkLayout.BANK_WIDTH
 	for vz in range(z0, z1 + 1):
-		for vx in range(x0, x1 + 1):
-			var p := ORIGIN + Vector2(vx, vz)
-			var idx := vz * (W + 1) + vx
-			var base := heights[idx]
+		for idx in range(vz * (W + 1) + x0, vz * (W + 1) + x1 + 1):
 			var d := water_dist[idx]
-			var shore := ParkLayout.WATER_Y - 0.12
-			var h := base
-			if d < 0.0:
-				h = lerpf(shore, BED_Y, smoothstep(0.0, 2.2, -d))
-			elif d < ParkLayout.BANK_WIDTH:
-				h = lerpf(shore, base, smoothstep(0.0, ParkLayout.BANK_WIDTH, d))
-			var island := ParkLayout.ISLAND_RADIUS - p.distance_to(ParkLayout.ISLAND_CENTER)
-			if island > 0.0:
-				h += 0.35 * smoothstep(0.0, 3.0, island)
-			heights[idx] = h
+			if d < bank:       # (hardly anywhere)
+				heights[idx] = lerpf(shore, BED_Y, smoothstep(0.0, 2.2, -d)) if d < 0.0 else lerpf(shore, heights[idx], smoothstep(0.0, bank, d))
+	var isle := Rect2i(Vector2i(ParkLayout.ISLAND_CENTER - ORIGIN), Vector2i.ZERO).grow(ceili(ParkLayout.ISLAND_RADIUS) + 1).intersection(Rect2i(x0, z0, x1 - x0 + 1, z1 - z0 + 1))
+	for vz in range(isle.position.y, isle.end.y):
+		for vx in range(isle.position.x, isle.end.x):
+			var inside := ParkLayout.ISLAND_RADIUS - (ORIGIN + Vector2(vx, vz)).distance_to(ParkLayout.ISLAND_CENTER)
+			if inside > 0.0:
+				heights[vz * (W + 1) + vx] += 0.35 * smoothstep(0.0, 3.0, inside)
+
+
+## base_height of a whole grid of vertices. In the park and the Westpark the waves come row by row
+## out of the columns' sines, each hill is added round itself and only the rim fades: a tenth of the
+## time it takes to ask for every point.
+func _fill_base_heights(x0: int, x1: int, z0: int, z1: int) -> void:
+	var a := ORIGIN + Vector2(x0, z0)
+	var b := ORIGIN + Vector2(x1, z1)
+	var fair := b.x < ParkLayout.FAIR_EDGE and a.y >= ParkLayout.FOREST_EDGE
+	if not fair and a.x < ParkLayout.FAIR_EDGE or b.y > ParkLayout.COAST_EDGE:
+		for vz in range(z0, z1 + 1):
+			for vx in range(x0, x1 + 1):
+				heights[vz * (W + 1) + vx] = base_height(ORIGIN + Vector2(vx, vz))
+		return
+	var n := x1 - x0 + 1
+	var wave := PackedFloat64Array()
+	var sines := PackedFloat64Array()
+	var cosines := PackedFloat64Array()
+	var lo := ParkLayout.FAIR_MIN if fair else ParkLayout.WORLD_MIN
+	var hi := ParkLayout.FAIR_MAX if fair else ParkLayout.NATURE_MAX
+	var rim := {}       # column -> how much of its height is left near the area's edge
+	for k in n:
+		var x := a.x + k
+		wave.append(0.22 * sin(x * 0.047 + 1.3))
+		sines.append(0.14 * sin(x * 0.13))
+		cosines.append(0.14 * cos(x * 0.13))
+		var left := clampf(minf(x - lo.x, hi.x - x) / 6.0, 0.0, 1.0)
+		if left < 1.0:
+			rim[k] = left
+	for vz in range(z0, z1 + 1):
+		var z := ORIGIN.y + vz
+		var c := cos(z * 0.066)
+		var s1 := sin(z * 0.11)
+		var c1 := cos(z * 0.11)
+		var row := vz * (W + 1) + x0
+		for k in n:
+			heights[row + k] = wave[k] * c + sines[k] * c1 + cosines[k] * s1 + 0.3
+	for hill: Dictionary in FairLayout.HILLS if fair else ParkLayout.HILLS:
+		var at: Vector2 = hill["pos"]
+		var s: float = hill["s"]
+		var reach := sqrt(18.0) * s
+		for vz in range(maxi(z0, int(at.y - reach - ORIGIN.y)), mini(z1, int(at.y + reach - ORIGIN.y) + 1) + 1):
+			for vx in range(maxi(x0, int(at.x - reach - ORIGIN.x)), mini(x1, int(at.x + reach - ORIGIN.x) + 1) + 1):
+				var d2 := (ORIGIN + Vector2(vx, vz)).distance_squared_to(at)
+				if d2 < 18.0 * s * s:
+					heights[vz * (W + 1) + vx] += hill["h"] * exp(-d2 / (2.0 * s * s))
+	for vz in range(z0, z1 + 1):
+		var z := ORIGIN.y + vz
+		var row := vz * (W + 1) + x0
+		var left := clampf(minf(z - lo.y, hi.y - z) / 6.0, 0.0, 1.0)
+		if left < 1.0:
+			for k in n:
+				heights[row + k] *= minf(left, rim.get(k, 1.0))
+		else:
+			for k: int in rim:
+				heights[row + k] *= rim[k]
 
 
 ## Terrain height (bilinear).
@@ -245,6 +338,8 @@ func water_dist_at(x: float, z: float) -> float:
 func walk_height(x: float, z: float) -> float:
 	if x > ParkLayout.CITY_EDGE:
 		return city_height(x, z)
+	if not _may_be_built_over(x, z):
+		return height_at(x, z)
 	var p := Vector2(x, z)
 	if z > ParkLayout.COAST_EDGE:
 		var deck := deck_height(p)
@@ -353,6 +448,15 @@ func raster_paths(list: Array, x0: int, x1: int) -> void:
 
 
 func _find_bridges() -> void:
+	# The water in pieces of eight segments, each with the box round it: most paths are far from all.
+	var pieces := []       # [box, line, first segment, the one after the last]
+	for line: PackedVector2Array in water_lines():
+		for from in range(0, line.size() - 1, 8):
+			var to := mini(from + 8, line.size() - 1)
+			var box := Rect2(line[from], Vector2.ZERO)
+			for j in range(from + 1, to + 1):
+				box = box.expand(line[j])
+			pieces.append([box.grow(0.01), line, from, to])
 	for path: Dictionary in paths:
 		var pts: PackedVector2Array = path["points"]
 		var n := pts.size()
@@ -360,8 +464,12 @@ func _find_bridges() -> void:
 		for i in segs:
 			var a := pts[i]
 			var b := pts[(i + 1) % n]
-			for line: PackedVector2Array in water_lines():
-				for j in line.size() - 1:
+			var here := Rect2(a, Vector2.ZERO).expand(b)
+			for piece: Array in pieces:
+				if not (piece[0] as Rect2).intersects(here, true):
+					continue
+				var line: PackedVector2Array = piece[1]
+				for j in range(piece[2], piece[3]):
 					var hit = Geometry2D.segment_intersects_segment(a, b, line[j], line[j + 1])
 					if hit == null:
 						continue
@@ -426,6 +534,8 @@ static func _bridge_name(center: Vector2) -> String:
 
 
 func bridge_at(p: Vector2) -> Dictionary:
+	if not _may_be_built_over(p.x, p.y):
+		return {}
 	for b: Dictionary in bridges:
 		if not is_nan(bridge_deck(b, p)):
 			return b
@@ -456,18 +566,18 @@ func _compute_ground() -> void:
 func compute_ground(x0: int, x1: int, z0: int, z1: int, areas: Dictionary, plazas: Dictionary) -> void:
 	# Water, paths, banks and grass for every cell ...
 	for cz in range(z0, z1):
-		for cx in range(x0, x1):
-			var p := ORIGIN + Vector2(cx + 0.5, cz + 0.5)
-			var idx := cz * W + cx
-			var wd := water_dist_at(p.x, p.y)
+		var corner := cz * (W + 1) + x0 - 1
+		for idx in range(cz * W + x0, cz * W + x1):
+			corner += 1
+			var wd := water_dist[corner]
+			if wd < 90.0:      # water within reach: in the middle of the cell (water_dist_at)
+				wd = (wd + water_dist[corner + 1] + water_dist[corner + W + 1] + water_dist[corner + W + 2]) * 0.25
 			if wd < 0.0:
 				ground[idx] = Ground.WATER
 			elif path_dist[idx] <= 0.0:
 				ground[idx] = path_ground(idx)
-			elif wd < 1.0:
-				ground[idx] = Ground.BANK
 			else:
-				ground[idx] = Ground.GRASS
+				ground[idx] = Ground.BANK if wd < 1.0 else Ground.GRASS
 	# ... then areas and plazas, each within its bounding box. Later passes win: plazas over
 	# areas, the first area over later ones (walk structures over all: _compute_ground).
 	var keys := areas.keys()
@@ -590,6 +700,23 @@ func is_water(p: Vector2) -> bool:
 
 
 func is_solid(p: Vector2, nav := Nav.HUMAN) -> bool:
+	var fx := p.x - ORIGIN.x
+	var fz := p.y - ORIGIN.y
+	if fx < 0.0 or fz < 0.0 or fx >= W or fz >= H:
+		return true
+	var i := int(fz) * W + int(fx)
+	var zone := _zones[i]
+	if zone == Zone.EDGE:
+		return _edge_solid(p, nav)
+	if _zone_open[zone] == 0:
+		return true
+	if nav == Nav.WATER:
+		return ground[i] != Ground.WATER
+	return ground[i] == Ground.WATER or (solid[i] & (BLOCK_ANIMALS if nav == Nav.ANIMAL else BLOCK_PEOPLE)) != 0
+
+
+## is_solid close to the edges of the world and between its parts.
+func _edge_solid(p: Vector2, nav: Nav) -> bool:
 	if not in_bounds(p):
 		return true
 	if p.x > ParkLayout.CITY_EDGE:
@@ -631,10 +758,87 @@ func roof_at(p: Vector2) -> float:
 	return roof[c.y * W + c.x] * 0.1
 
 
+func _find_zones() -> void:
+	var rows := {}      # rows of cells look alike in a few bands
+	var ends := [ParkLayout.FAIR_MIN.y, ParkLayout.FAIR_MAX.y, ParkLayout.BURG_MIN.y, ParkLayout.BURG_MAX.y, ParkLayout.WORLD_MIN.y,
+		ParkLayout.WORLD_MAX.y, ParkLayout.COAST_MIN.y, ParkLayout.COAST_MAX.y, ParkLayout.FOREST_EDGE, ParkLayout.COAST_EDGE]
+	for cz in H:
+		var z := ORIGIN.y + cz
+		var band := 0
+		for e: float in ends:
+			band = band * 3 + (0 if z + 1.0 < e - 1.0 else (2 if z > e + 1.0 else 1))
+		var key := band if band >= 0 and not ends.any(func(e: float) -> bool: return z + 1.0 >= e - 1.0 and z <= e + 1.0) else -cz - 1
+		if not rows.has(key):
+			var row := PackedByteArray()
+			row.resize(W)
+			for cx in W:
+				row[cx] = _zone_of(Vector2(ORIGIN.x + cx, z))
+			rows[key] = row
+		_zones.append_array(rows[key])
+
+
+## The part of the world the whole cell with the corner `a` lies in, a metre from every edge.
+static func _zone_of(a: Vector2) -> Zone:
+	var b := a + Vector2.ONE
+	if not in_world(a, 1.0) or not in_world(b, 1.0):
+		return Zone.EDGE
+	var zone := _side_of(a)
+	return zone if zone == _side_of(b) else Zone.EDGE
+
+
+static func _side_of(p: Vector2) -> Zone:
+	if p.x > ParkLayout.CITY_EDGE:
+		return Zone.CITY
+	if p.x < ParkLayout.FAIR_EDGE:
+		return Zone.BURG if p.y < ParkLayout.FOREST_EDGE else Zone.FAIR
+	return Zone.COAST if p.y > ParkLayout.COAST_EDGE else Zone.PARK
+
+
+func _open_zones() -> void:
+	solid_version += 1
+	_zone_open = PackedByteArray([0, int(park_open), int(city_ready and city_open), int(fair_ready and fair_open),
+		int(burg_ready and burg_open), int(coast_ready and coast_open)])
+
+
+## Something may lie over the ground at this place (walk_height, bridge_at).
+func _may_be_built_over(x: float, z: float) -> bool:
+	if bridges.size() + platforms.size() + decks.size() != _built_count:
+		_find_built()
+	return _built_over[clampi(int(z - ORIGIN.y), 0, H - 1) * W + clampi(int(x - ORIGIN.x), 0, W - 1)] != 0
+
+
+## Marks the cells under everything walk_height has to look for.
+func _find_built() -> void:
+	_built_count = bridges.size() + platforms.size() + decks.size()
+	_built_over.resize(W * H)
+	_built_over.fill(0)
+	for b: Dictionary in bridges:
+		_mark_built(b["a"], b["a"] + b["dir"] * b["length"], b["width"] * 0.5 + 0.1)
+	for d: Dictionary in decks:
+		_mark_built(d["a"], d["b"], d["half"] + 0.05)
+	_mark_built(ParkLayout.PIER["from"], ParkLayout.PIER["to"], ParkLayout.PIER["width"] * 0.5 + 0.05)
+	for i in ParkLayout.STEPPING_STONES.size() - 1:
+		_mark_built(ParkLayout.STEPPING_STONES[i], ParkLayout.STEPPING_STONES[i + 1], 0.6)
+	for pl: Dictionary in platforms:
+		_mark_built(pl["center"], pl["center"], pl["radius"])
+
+
+## Marks the cells that come within `half` metres of the line from a to b.
+func _mark_built(a: Vector2, b: Vector2, half: float) -> void:
+	var lo := to_cell(a.min(b) - Vector2(half, half))
+	var hi := to_cell(a.max(b) + Vector2(half, half))
+	for cz in range(lo.y, hi.y + 1):
+		for cx in range(lo.x, hi.x + 1):
+			var p := cell_center(Vector2i(cx, cz))
+			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) <= half + 0.75:
+				_built_over[cz * W + cx] = 1
+
+
 # --- Obstacles --------------------------------------------------------------
 
 ## Marks a circular obstacle (flags: BLOCK_*).
 func add_obstacle_circle(center: Vector2, radius: float, flags := BLOCK_WALKERS) -> void:
+	solid_version += 1
 	var lo := to_cell(center - Vector2(radius, radius))
 	var hi := to_cell(center + Vector2(radius, radius))
 	for cz in range(lo.y, hi.y + 1):
@@ -645,6 +849,7 @@ func add_obstacle_circle(center: Vector2, radius: float, flags := BLOCK_WALKERS)
 
 
 func add_obstacle_rect(center: Vector2, size: Vector2, rot: float, flags := BLOCK_WALKERS) -> void:
+	solid_version += 1
 	var r := size.length() * 0.5
 	var lo := to_cell(center - Vector2(r, r))
 	var hi := to_cell(center + Vector2(r, r))
@@ -667,6 +872,7 @@ func add_roof(center: Vector2, size: Vector2, rot: float, top: float) -> void:
 
 
 func add_obstacle_ellipse(center: Vector2, radii: Vector2, flags := BLOCK_WALKERS) -> void:
+	solid_version += 1
 	var lo := to_cell(center - radii)
 	var hi := to_cell(center + radii)
 	for cz in range(lo.y, hi.y + 1):
@@ -683,6 +889,12 @@ func add_obstacle_segment(a: Vector2, b: Vector2, thickness: float, flags := BLO
 
 
 # --- Navigation -------------------------------------------------------------
+
+## The search believes the cells cost this much of what they do, so it heads for the goal instead
+## of looking at everything around: a path through the town took 9.4 ms, now 0.9, and costs its
+## walker 2 % more.
+const EAGER := 0.7
+
 
 func build_navigation() -> void:
 	for nav: int in [Nav.HUMAN, Nav.ANIMAL, Nav.WATER]:
@@ -727,60 +939,55 @@ func build_burg_navigation() -> void:
 		_fill_grid(nav, 0, PARK_X0, 0, FAIR_Z0)
 
 
-## Solid cells and weights of columns x0..x1 and rows z0..z1 (exclusive) of one grid.
+## Solid cells and weights of columns x0..x1 and rows z0..z1 (exclusive) of one grid, a run of cells
+## alike at a time.
 func _fill_grid(nav: int, x0: int, x1: int, z0: int, z1: int) -> void:
-	# Cells inside the 0.6 m margin of is_solid(): only the rings along the edges of the
-	# areas are affected.
-	var edge := func(cx: int, cz: int) -> bool: return not in_bounds(cell_center(Vector2i(cx, cz)))
+	solid_version += 1
 	var g: AStarGrid2D = _grids[nav]
 	var bit := 2 if nav == Nav.ANIMAL else 1
 	for cz in range(z0, z1):
-		var border_row := cz == 0 or cz == H - 1 or cz == FAIR_Z0 or cz == FAIR_Z0 - 1 or cz == COAST_Z0 or cz == COAST_Z0 - 1
-		for cx in range(x0, x1):
-			var idx := cz * W + cx
-			var c := Vector2i(cx, cz)
-			var kind := ground[idx]
-			var blocked: bool
-			if (border_row or cx == 0 or cx == W - 1 or cx == PARK_X0 or cx == PARK_X0 - 1) and edge.call(cx, cz):
-				blocked = true
-			elif nav == Nav.WATER:
-				blocked = kind != Ground.WATER
-			else:
-				blocked = kind == Ground.WATER or (solid[idx] & bit) != 0
-			if blocked or x0 != PARK_X0 or z0 != 0:
-				g.set_point_solid(c, blocked)  # Oststadt, Westpark, Burg and Möwenbucht cells start solid
-			if blocked:
+		var row := cz * W
+		if nav == Nav.WATER:
+			var first := ground.find(Ground.WATER, row + x0)
+			if first < 0 or first >= row + x1:
+				g.fill_solid_region(Rect2i(x0, cz, x1 - x0, 1), true)
 				continue
-			if nav == Nav.HUMAN:
-				g.set_point_weight_scale(c, cell_cost(kind, nav, path_dist[idx]))
-			elif nav == Nav.ANIMAL and kind == Ground.BANK:
-				g.set_point_weight_scale(c, 1.3)
+		# Cells inside the 0.6 m margin of is_solid(): only the rings along the edges of the
+		# areas are affected.
+		var border_row := cz == 0 or cz == H - 1 or cz == FAIR_Z0 or cz == FAIR_Z0 - 1 or cz == COAST_Z0 or cz == COAST_Z0 - 1
+		var from := x0
+		var run := -2.0              # what the cells since `from` are: -1 solid, or their weight
+		for cx in range(x0, x1 + 1):
+			var what := -3.0         # the row is over
+			if cx < x1:
+				var kind := ground[row + cx]
+				if kind == Ground.WATER if nav != Nav.WATER else kind != Ground.WATER:
+					what = -1.0
+				elif nav != Nav.WATER and (solid[row + cx] & bit) != 0:
+					what = -1.0
+				elif nav == Nav.HUMAN:
+					what = GRASS_BY_A_PATH if kind == Ground.GRASS and path_dist[row + cx] < 1.5 else COST[kind]
+				else:
+					what = 1.3 if nav == Nav.ANIMAL and kind == Ground.BANK else 1.0
+				if what >= 0.0 and (border_row or cx == 0 or cx == W - 1 or cx == PARK_X0 or cx == PARK_X0 - 1) \
+						and not in_bounds(cell_center(Vector2i(cx, cz))):
+					what = -1.0
+				if what >= 0.0 and nav == Nav.HUMAN:
+					walk_cost[row + cx] = what
+			if what != run:
+				if cx > from:
+					var cells := Rect2i(from, cz, cx - from, 1)
+					g.fill_solid_region(cells, run < 0.0)
+					if run >= 0.0:
+						g.fill_weight_scale_region(cells, run * EAGER if nav == Nav.HUMAN else run)
+				from = cx
+				run = what
 
 
-func cell_cost(kind: int, nav: int, pdist := 99.0) -> float:
-	if nav != Nav.HUMAN:
-		return 1.0
-	match kind:
-		Ground.PATH, Ground.PLAZA, Ground.BRIDGE:
-			return 1.0
-		Ground.GRAVEL, Ground.ROCK:
-			return 1.05
-		Ground.TRAIL, Ground.STONES:
-			return 1.4
-		Ground.SAND:
-			return 1.6
-		Ground.BANK:
-			return 3.0
-		Ground.SIDEWALK:
-			return 1.0
-		Ground.CROSSING:
-			return 1.15
-		Ground.LOT:
-			return 1.4
-		Ground.STREET:
-			return 9.0     # people cross at the crosswalks
-	# Grass right next to a path is a little cheaper (corner cutting is human).
-	return 1.9 if pdist < 1.5 else 2.4
+## What a metre costs people by the ground's kind (Ground): they cross streets at the crosswalks,
+## and grass right next to a path is a little cheaper (corner cutting is human).
+const COST := [2.4, 1.0, 1.05, 1.6, 1.0, 3.0, 1.0, 1.4, 1.0, 1.4, 1.05, 9.0, 1.0, 1.15, 1.4]
+const GRASS_BY_A_PATH := 1.9
 
 
 func grid(nav: int) -> AStarGrid2D:

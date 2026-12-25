@@ -21,7 +21,10 @@ func _reach_spot(id: String, money_needed := 0) -> void:
 
 func _reach_talk(id: String, option: String) -> void:
 	var m: Minigame = Gameplay.minigames[id]
-	present(m.host_id).brain.suspend()
+	# On the meadow: beside a bench or a herb "Aktion" would take that instead of the talk.
+	var at := place("great_meadow") + Vector3(5, 0, 2)
+	hold_npc(m.host_id, at)
+	clear_around(at, 8.0, [m.host_id])
 	await next_to(m.host_id)
 	await press("interact")
 	await wait(0.3)

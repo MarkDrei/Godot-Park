@@ -23,6 +23,14 @@ How to make and remake clips (API, voices, prompts, costs, pitfalls): the skill
 | Playback | `src/autoload/voice.gd` (autoload `Voice`) |
 | API key | `~/.config/elevenlabs/api_key` (chmod 600, never in the repo) |
 
+## On the web
+
+The clips are 70 of the game's 76 MB, so the web page does not wait for them: the web export leaves them
+out, `tools/pack_voices.gd` packs them into `voices.pck` beside it (`scripts/export.sh web`, `Dockerfile`), and
+`Voice` fetches that file while the world is built (console: `BANKFREI voices in … ms`). Until it is there,
+`Voice.has_clip` finds nothing and lines are only read. The Android app and the test export
+(`WebTests`) contain the clips.
+
 ## In the game
 
 - `UI.dialog(title, text)` calls `Voice.dialog`: the speaker is the Cast person whose display

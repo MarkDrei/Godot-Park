@@ -20,6 +20,8 @@ static var current: LandMaps
 
 var _land := PackedByteArray()
 var _mown := {}                      # cell index -> true: grass kept short (mow)
+const PATCH := 16                    # metres
+var _lawns := {}                     # patch of land -> whether grass grows somewhere in it (lawn_near)
 var _lamps := PackedByteArray()
 var _height_tex: ImageTexture
 var _lamp_tex: ImageTexture
@@ -94,6 +96,28 @@ func grass_at(p: Vector2) -> float:
 	return _land[_index(p) * 4] / 255.0
 
 
+## Whether any grass grows within about `reach` metres of p.
+func lawn_near(p: Vector2, reach: float) -> bool:
+	var lo := (p - Vector2(reach, reach) - ParkMap.ORIGIN) / PATCH
+	var hi := (p + Vector2(reach, reach) - ParkMap.ORIGIN) / PATCH
+	for z in range(maxi(floori(lo.y), 0), mini(floori(hi.y), (ParkMap.H - 1) / PATCH) + 1):
+		for x in range(maxi(floori(lo.x), 0), mini(floori(hi.x), (ParkMap.W - 1) / PATCH) + 1):
+			var k := Vector2i(x, z)
+			if not _lawns.has(k):
+				_lawns[k] = _has_lawn(k)
+			if _lawns[k]:
+				return true
+	return false
+
+
+func _has_lawn(patch: Vector2i) -> bool:
+	for z in range(patch.y * PATCH, mini((patch.y + 1) * PATCH, ParkMap.H)):
+		for x in range(patch.x * PATCH, mini((patch.x + 1) * PATCH, ParkMap.W)):
+			if _land[(z * ParkMap.W + x) * 4] > 20:       # (the shader draws none below)
+				return true
+	return false
+
+
 func light_at(p: Vector2) -> float:
 	return _lamps[_index(p) * 2] / 255.0
 
@@ -124,6 +148,7 @@ func refresh(map: ParkMap, x0: int, x1: int, z0: int, z1: int) -> void:
 	grows[ParkMap.Ground.GRASS] = 255
 	grows[ParkMap.Ground.BANK] = 150
 	var cw := x1 - x0
+	_lawns.clear()
 	var near := PackedByteArray()
 	near.resize(cw * (z1 - z0))
 	for z in range(z0, z1):

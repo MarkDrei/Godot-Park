@@ -9,9 +9,10 @@ var drive_in: DriveIn
 var cinema: Cinema
 var traffic: Traffic
 var rng := RandomNumberGenerator.new()
-const GRID := 10.0                 # metres per bucket of cars_near
-var _grid := {}                    # Vector2i -> Array of Car
-var _grid_frame := -1
+const GRID := 20.0                 # metres per bucket of cars_near
+var _grid := {}                    # Vector2i -> Array of the parked cars
+var _sorted := false
+var _moving: Array[Car] = []       # everything that drives (Car._wake)
 
 
 func setup(w: World) -> void:
@@ -34,6 +35,13 @@ func spawn_cars() -> void:
 		c.job = v[4]
 
 
+
+
+## Once everything stands in its place: the parked cars are drawn together.
+func melt_parked() -> void:
+	var rows := ParkedCars.new()
+	add_child(rows)
+	rows.melt(cars.filter(func(c: Car) -> bool: return c.is_parked() and c.kind != "scooter" and not c.on_water()))
 
 
 ## Counters of the town's traders: [id, counter (customer side), vendor spot, yaw facing the customer].
@@ -79,20 +87,23 @@ func setup_gameplay() -> void:
 	traffic.setup(world)
 	traffic.build_lights(self)
 	traffic.spawn_all()
+	melt_parked()
 
 
 func spawn_car(kind: String, col: Color, pos: Vector2, yaw: float) -> Car:
 	var c := Car.new()
 	add_child(c)
-	c.setup(world, kind, col, pos, yaw)
 	cars.append(c)
-	_grid_frame = -1
+	_sorted = false
+	c.setup(world, kind, col, pos, yaw)
 	return c
 
 
 func remove_car(c: Car) -> void:
+	c.leave_row()
 	cars.erase(c)
-	_grid_frame = -1
+	_moving.erase(c)
+	_sorted = false
 	if is_instance_valid(c):
 		c.queue_free()
 
@@ -107,33 +118,53 @@ func car_at(p: Vector2, margin := 0.0) -> Car:
 
 ## A car was put somewhere (Car.place): sort the cars again before the next query.
 func moved_by_hand() -> void:
-	_grid_frame = -1
+	_sorted = false
 
 
-## Cars whose centre lies within `radius` of p. A bucket grid (rebuilt once per physics frame)
-## keeps this cheap with ~170 cars: walkers and drivers only look at the cars around them.
+## `c` drives from now on, or stands parked (Car._wake).
+func car_moves(c: Car, on: bool) -> void:
+	_moving.erase(c)
+	if on:
+		_moving.append(c)
+	_sorted = false
+
+
+## Cars whose centre lies within `radius` of p. The parked ones (~150) wait in a bucket grid until
+## one of them is moved, only those that drive are looked at one by one.
 func cars_near(p: Vector2, radius: float) -> Array[Car]:
-	var f := Engine.get_physics_frames()
-	if f != _grid_frame:
-		_grid_frame = f
-		_grid.clear()
-		for c in cars:
-			var k := Vector2i(floori(c.position.x / GRID), floori(c.position.z / GRID))
-			if _grid.has(k):
-				(_grid[k] as Array).append(c)
-			else:
-				_grid[k] = [c]
+	if not _sorted:
+		_sort_parked()
 	var out: Array[Car] = []
 	var r2 := radius * radius
+	for c in _moving:
+		var dx := c.position.x - p.x
+		var dz := c.position.z - p.y
+		if dx * dx + dz * dz <= r2:
+			out.append(c)
 	for gx in range(floori((p.x - radius) / GRID), floori((p.x + radius) / GRID) + 1):
 		for gz in range(floori((p.y - radius) / GRID), floori((p.y + radius) / GRID) + 1):
 			var bucket: Variant = _grid.get(Vector2i(gx, gz))
 			if bucket == null:
 				continue
 			for c: Car in bucket:
-				if is_instance_valid(c) and Vector2(c.position.x, c.position.z).distance_squared_to(p) <= r2:
+				var dx := c.position.x - p.x
+				var dz := c.position.z - p.y
+				if dx * dx + dz * dz <= r2:
 					out.append(c)
 	return out
+
+
+func _sort_parked() -> void:
+	_sorted = true
+	_grid.clear()
+	for c in cars:
+		if _moving.has(c):
+			continue
+		var k := Vector2i(floori(c.position.x / GRID), floori(c.position.z / GRID))
+		if _grid.has(k):
+			(_grid[k] as Array).append(c)
+		else:
+			_grid[k] = [c]
 
 
 func find_car(id: String) -> Car:

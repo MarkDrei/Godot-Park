@@ -23,6 +23,7 @@ var _v := PackedVector3Array()
 var _n := PackedVector3Array()
 var _c := PackedColorArray()
 var _uv := PackedVector2Array()
+var _face := PackedVector3Array()   # which way a card itself looks (CUSTOM1; 0: not a card)
 var _i := PackedInt32Array()
 
 
@@ -54,6 +55,7 @@ func tube(points: Array[Vector3], radii: Array[float], sides := 6, sway := 0.0) 
 			_n.append(d)
 			_c.append(Color(1.0, 0.5, _kind, sway * t))
 			_uv.append(Vector2(2.0 + float(s) / sides, along))
+			_face.append(Vector3.ZERO)
 	for k in points.size() - 1:
 		for s in sides:
 			var a := first + k * (sides + 1) + s
@@ -99,7 +101,9 @@ func card(p: Vector3, up: Vector3, face: Vector3, w: float, h: float, cell: Stri
 	var u := Vector2(c % 4, c / 4) * 0.25
 	var r := rng.randf() if pick < 0.0 else pick
 	var first := _v.size()
+	var plane := side.cross(up).normalized()
 	for k: Array in [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]]:
+		_face.append(plane)
 		_v.append(p + side * (w * 0.5 * float(k[0])) + up * (h * 0.5 * float(k[1])))
 		_n.append(normal)
 		var tip := float(k[1]) > 0.0
@@ -178,6 +182,7 @@ func blade(foot: Vector3, height: float, width: float, lean: Vector3, sway := 1.
 			_n.append((Vector3.UP + lean.normalized() * 0.3).normalized())
 			_c.append(Color(lerpf(0.4, 1.0, t), pick, _kind, sway * t * t))
 			_uv.append(u)
+			_face.append(Vector3.ZERO)
 	_i.append_array([first, first + 1, first + 3, first, first + 3, first + 2, first + 2, first + 3, first + 4])
 
 
@@ -192,6 +197,7 @@ func core(profile: Array[Vector2], segments := 7, light := 0.22) -> void:
 			_n.append(Vector3(cos(a), 0.35, sin(a)).normalized())
 			_c.append(Color(light, 0.0, _kind, 0.1))
 			_uv.append(u)
+			_face.append(Vector3.ZERO)
 	for k in profile.size() - 1:
 		for s in segments:
 			var a := first + k * (segments + 1) + s
@@ -207,8 +213,9 @@ func commit() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _c
 	arrays[Mesh.ARRAY_TEX_UV] = _uv
 	arrays[Mesh.ARRAY_INDEX] = _i
+	arrays[Mesh.ARRAY_CUSTOM1] = _face.to_byte_array().to_float32_array()
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	mesh.surface_set_material(0, Materials.get_material("plant"))
 	mesh.surface_set_name(0, "plant")
 	return mesh

@@ -1,6 +1,6 @@
 // Plants of the GrassField: every tuft of the repeating square finds its place next to the camera.
 // Include after land.gdshaderinc.
-global uniform float wind_strength;
+global uniform vec4 now;         // x the time of the year, y wind, w snow (all in one: every global value a corner asks for costs)
 global uniform vec4 walker;      // xyz where the player walks, w their height
 
 uniform float square = 30.0;     // side of the repeating square of tufts
@@ -30,9 +30,9 @@ float clearing(vec2 p, vec3 cam) {
 
 // How far the wind and passing feet push a plant at p sideways, per metre of height.
 vec3 bend(vec3 p, float phase) {
-	float gust = textureLod(noise_tex, p.xz * 0.022 - vec2(TIME * 0.07, TIME * 0.03) * (0.6 + wind_strength), 0.0).r;
-	vec2 b = vec2(0.85, 0.5) * (gust * gust * 1.7 - 0.1) * (0.35 + wind_strength * 0.9);
-	b += vec2(sin(TIME * 3.1 + phase * 6.3), cos(TIME * 2.7 + phase * 9.1)) * 0.05 * (0.5 + wind_strength);
+	float gust = textureLod(noise_tex, p.xz * 0.022 - vec2(TIME * 0.07, TIME * 0.03) * (0.6 + now.y), 0.0).r;
+	vec2 b = vec2(0.85, 0.5) * (gust * gust * 1.7 - 0.1) * (0.35 + now.y * 0.9);
+	b += vec2(sin(TIME * 3.1 + phase * 6.3), cos(TIME * 2.7 + phase * 9.1)) * 0.05 * (0.5 + now.y);
 	vec2 away = p.xz - walker.xz;
 	float d = length(away);
 	b += away / max(d, 0.05) * (1.0 - smoothstep(0.12, 0.3 + 0.28 * min(walker.w, 1.8), d)) * 1.5 * step(abs(p.y - walker.y), 1.0);

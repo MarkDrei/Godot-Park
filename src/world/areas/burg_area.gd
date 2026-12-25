@@ -50,6 +50,7 @@ func _build() -> void:
 	world.burg = burg
 	runtime = burg
 	burg.setup_gameplay()
+	StaticBatch.finish(root)
 	_show_backdrop(false)
 
 

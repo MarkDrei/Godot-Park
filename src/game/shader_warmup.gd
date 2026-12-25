@@ -3,11 +3,11 @@ extends RefCounted
 ## Compiles shaders behind the loading screen: a browser or phone compiles a shader when it is first
 ## drawn, which would make the game stutter at the first rain, window or lamp. Each material is
 ## drawn as a speck in front of the camera, once lit by the sun and once by a lamp, a few per frame
-## so the loading bar keeps moving. The camera sees nothing but the specks meanwhile (LAYER), so
-## a slow device is not held up by the whole world.
+## so the loading bar keeps moving. The camera sees nothing but the specks (and the sun) meanwhile
+## (LAYER), so a slow device is not held up by the whole world. At last one real picture is drawn:
+## what stands in view at the start (people, grass, shadows) compiles there, not on the title screen.
 
-## MeshKit surfaces the park needs at some time or other, and those that come with an area. What
-## stands in view at the start compiles on its own.
+## MeshKit surfaces the park needs at some time or other, and those that come with an area.
 const PARK := ["solid", "plant", "wildflower", "ground", "glow", "water", "facade", "roof", "rock", "flame", "paved", "character", "unshaded", "boards",
 	"chips", "puff", "ripple", "trail"]
 const AREAS := {"city": ["car"], "fair": ["bulbs", "haunted"], "burg": ["crowd"], "coast": ["surf", "sea"]}
@@ -24,6 +24,9 @@ static func run(game: Game, surfaces: Array) -> void:
 	var seen := game.camera.cull_mask
 	view.disable_3d = false
 	game.camera.cull_mask = LAYER
+	var lights: Array[Light3D] = [game.world.env.sun, game.world.env.moon]
+	for l in lights:
+		l.layers |= LAYER         # else it is dark for the specks, and their versions in the sun are missing
 	var root := Node3D.new()
 	game.camera.add_child(root)
 	root.position = Vector3(0, 0, -1.5)
@@ -59,6 +62,9 @@ static func run(game: Game, surfaces: Array) -> void:
 		halo.rebuild([root.global_position] as Array[Vector3], [] as Array[Vector3])
 		await RenderingServer.frame_post_draw
 	root.queue_free()
+	for l in lights:
+		l.layers &= ~LAYER
 	game.camera.cull_mask = seen
+	await RenderingServer.frame_post_draw
 	view.disable_3d = off
 	print("BANKFREI shaders in %d ms" % (Time.get_ticks_msec() - t0))

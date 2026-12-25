@@ -33,10 +33,17 @@ var arena_cars: Array[Node3D] = []   # the other cars in the rink (same size as 
 var exit_hint := ""              # set: the driver can't get out (a ride), the toast says why
 var mesh: MeshInstance3D
 var far_mesh: MeshInstance3D     # the car without small details, beyond NEAR metres
+var row: ParkedCars = null       # parked: drawn together with its neighbours, not by its own meshes
 var door: CarDoor
 var _bump_cooldown := 0.0
 var _stopped_time := 0.0
 var held_time := 0.0             # seconds the driver has held the car still
+var gliding := false             # an AI car between two of its steps (cruise)
+var _to := Vector2.ZERO          # … where the last one ends
+var _glide_v := Vector2.ZERO
+var _glide_turn := 0.0
+var _glide_yaw := 0.0
+var _glide_left := 0.0
 var oars: Array[Node3D] = []     # a rowing boat's oars, a pedal boat's paddle wheel (they move with the speed)
 var _stroke := 0.0
 
@@ -80,7 +87,10 @@ func setup(w: World, car_kind: String, col: Color, pos: Vector2, heading: float)
 	door.radius = length() * 0.5 + 1.4
 	add_child(door)
 	_set_pose(pos, heading)
-	set_physics_process(false)
+	_wake(false)
+	visibility_changed.connect(func() -> void:
+		if not visible:
+			leave_row())
 
 
 func length() -> float:
@@ -117,11 +127,27 @@ func place(p: Vector2, heading: float) -> void:
 		world.city.moved_by_hand()
 
 
-## Driving moves within a metre per frame: the town's car grid of this frame stays good enough.
 func _set_pose(p: Vector2, heading: float) -> void:
 	yaw = heading
-	global_position = Vector3(p.x, base_y, p.y)
-	rotation.y = yaw
+	gliding = false
+	leave_row()
+	global_transform = Transform3D(Basis(Vector3.UP, heading), Vector3(p.x, base_y, p.y))
+
+
+## Shows its own meshes again: it is about to move or to vanish.
+func leave_row() -> void:
+	if row:
+		row.let_go(self)
+
+
+## Moves by itself from now on, or stands parked (the town keeps the two apart: City.cars_near).
+## The traffic drives its cars (Traffic), the others have their own steps.
+func _wake(on: bool) -> void:
+	set_physics_process(on and (ai == null or driver != null))
+	if on:
+		leave_row()
+	if world and world.city:
+		world.city.car_moves(self, on)
 
 
 func is_standing() -> bool:
@@ -150,13 +176,15 @@ func max_turn() -> float:
 func set_input(throttle: float, steering: float) -> void:
 	throttle_input = clampf(throttle, -1.0, 1.0)
 	steer_input = clampf(steering, -1.0, 1.0)
-	if absf(throttle_input) > 0.01 or not is_standing():
-		set_physics_process(true)
+	if ai == null and not is_physics_processing() and (absf(throttle_input) > 0.01 or not is_standing()):
+		_wake(true)
 
 
 ## Wakes the car up (driver or AI took over).
 func activate() -> void:
-	set_physics_process(true)
+	if gliding:
+		_set_pose(pos2(), rotation.y)
+	_wake(true)
 
 
 # --- Geometry ------------------------------------------------------------------------
@@ -236,15 +264,16 @@ func _in_arena(a: Actor) -> bool:
 
 ## Free distance in front of the car (behind it when reversing) up to the nearest person
 ## in its way, or INF. People within `dodge` metres in front of a fast player car jump aside.
-func gap_to_people(reverse: bool) -> float:
+func gap_to_people(reverse: bool, p := pos2()) -> float:
 	var f := forward2()
 	var r := right_of(f)
-	var p := pos2()
 	var hl := length() * 0.5
 	var corridor := width() * 0.5 + 0.55
 	var best := INF
 	var dodge := driver != null and absf(speed) > 2.5
-	for a in world.actors_near(global_position, 30.0):
+	# As far as it takes to stop, and then some.
+	var reach := minf(30.0, hl + speed * speed / (1.6 * float(spec["brake"])) + 5.0 + (DODGE_RANGE if dodge else 0.0))
+	for a in world.actors_near(Vector3(p.x, 0.0, p.y), reach):
 		if a.vehicle != null or a == driver or not _in_arena(a):
 			continue
 		var d := Vector2(a.global_position.x, a.global_position.z) - p
@@ -264,8 +293,6 @@ func gap_to_people(reverse: bool) -> float:
 func _physics_process(delta: float) -> void:
 	if world == null:
 		return
-	if ai and driver == null:
-		ai.call("drive", self, delta)
 	_drive(delta)
 	if driver:
 		carry_driver()
@@ -277,14 +304,20 @@ func _physics_process(delta: float) -> void:
 		_stopped_time += delta
 		if _stopped_time > 0.5:
 			speed = 0.0
-			set_physics_process(false)
+			_wake(false)
 	else:
 		_stopped_time = 0.0
 
 
-func _drive(delta: float) -> void:
+## The top speed now (0 while a race counts down).
+func _top() -> float:
+	return maxf(float(spec["max"]) * max_speed_factor, 0.01)
+
+
+## Steering and speed after `delta` seconds of the inputs.
+func _pedals(delta: float) -> void:
 	var sp := spec
-	var top := maxf(float(sp["max"]) * max_speed_factor, 0.01)   # 0 while a race counts down
+	var top := _top()
 	# Wheels turn in at 3.2 rad/s and come back more than twice as fast (letting go of the
 	# stick straightens the car without counter-steering).
 	var want := steer_input * float(sp["steer"])
@@ -305,27 +338,37 @@ func _drive(delta: float) -> void:
 		speed = move_toward(speed, 0.0, float(sp.get("drag", 1.8)) * delta)
 	if speed > top:
 		speed = move_toward(speed, top, float(sp["brake"]) * delta)
+
+## Slows down so that it stops SAFETY_MARGIN before somebody `gap` metres ahead.
+func _brake_for(gap: float, delta: float) -> void:
+	if gap == INF:
+		return
+	var brake: float = spec["brake"]
+	var allowed := sqrt(2.0 * brake * maxf(0.0, gap - SAFETY_MARGIN))
+	if absf(speed) > allowed:
+		auto_braked = true
+		speed = signf(speed) * maxf(allowed, absf(speed) - brake * 1.5 * delta)
+
+
+func _drive(delta: float) -> void:
+	_pedals(delta)
 	# Safety brake: stop in time before anybody in the way.
 	auto_braked = false
 	if absf(speed) > 0.05:
-		var gap := gap_to_people(speed < 0.0)
-		if gap < INF:
-			var allowed := sqrt(2.0 * float(sp["brake"]) * maxf(0.0, gap - SAFETY_MARGIN))
-			if absf(speed) > allowed:
-				auto_braked = true
-				speed = signf(speed) * maxf(allowed, absf(speed) - float(sp["brake"]) * 1.5 * delta)
+		_brake_for(gap_to_people(speed < 0.0), delta)
 	if on_water():
 		_row(delta)
 	if absf(speed) < 0.01:
 		if on_water() and absf(steer_input) > 0.05:
 			_turn_on_the_spot(delta)
 		return
+	var top := _top()
 	var eff := steer / (1.0 + absf(speed) / STEER_FADE)
 	# Positive steer turns right: yaw grows to the left (yaw 0 faces +z, PI/2 faces +x).
-	var new_yaw := yaw - speed * tan(eff) / float(sp["wheelbase"]) * delta
+	var new_yaw := yaw - speed * tan(eff) / float(spec["wheelbase"]) * delta
 	if on_water():
 		# Paddling turns a slow boat round, too.
-		new_yaw -= steer_input * float(sp["turn"]) * delta * (1.0 - clampf(absf(speed) / top, 0.0, 1.0))
+		new_yaw -= steer_input * float(spec["turn"]) * delta * (1.0 - clampf(absf(speed) / top, 0.0, 1.0))
 	var p := pos2()
 	var step := speed * delta
 	var np := p + forward2(new_yaw) * step
@@ -349,6 +392,57 @@ func _drive(delta: float) -> void:
 		speed = 0.0
 		return
 	_bump(hit)
+
+
+## Where the last step took it (a gliding car is shown on the way there).
+func here() -> Vector2:
+	return _to if gliding else pos2()
+
+
+## A step of the traffic's cars (Traffic): `delta` seconds along the lane; the car glides there
+## during the next `ahead` seconds (0: it is there at once). `near`: the cars close by.
+func cruise(delta: float, ahead: float, near: Array[Car]) -> void:
+	horn_time = maxf(0.0, horn_time - delta)
+	var p := here()
+	_pedals(delta)
+	auto_braked = false
+	if speed > 0.05:
+		_brake_for(gap_to_people(false, p) - speed * ahead * 0.5, delta)
+	if speed < 0.01:
+		if gliding and p.distance_squared_to(pos2()) < 0.0001:
+			_set_pose(p, yaw)
+		return
+	var turn := -speed * tan(steer / (1.0 + speed / STEER_FADE)) / float(spec["wheelbase"]) * delta
+	var np := p + forward2(yaw + turn) * speed * delta
+	for other in near:
+		if other != ignore and other.ignore != self and other.here().distance_to(np) < 7.0 \
+				and overlap(np, yaw + turn, size2(), other.here(), other.yaw, other.size2()):
+			if not overlap(p, yaw, size2(), other.here(), other.yaw, other.size2()):
+				speed = 0.0
+				return
+	if ahead <= 0.0:
+		_set_pose(np, yaw + turn)
+		return
+	var from := pos2()
+	var shown_yaw := _glide_yaw if gliding else yaw
+	yaw += turn
+	_to = np
+	_glide_v = (np - from) / ahead
+	_glide_yaw = shown_yaw
+	_glide_turn = angle_difference(shown_yaw, yaw) / ahead
+	_glide_left = ahead
+	gliding = true
+
+
+## A frame on the way to the end of the last step; false when it is there.
+func glide_on(delta: float) -> bool:
+	if not gliding or _glide_left <= 0.0:
+		return false
+	var t := minf(delta, _glide_left)
+	_glide_left -= t
+	_glide_yaw += _glide_turn * t
+	transform = Transform3D(Basis(Vector3.UP, _glide_yaw), position + Vector3(_glide_v.x * t, 0.0, _glide_v.y * t))
+	return _glide_left > 0.0
 
 
 ## A standing boat turns on the spot while the driver steers.

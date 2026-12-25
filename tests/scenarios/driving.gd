@@ -25,6 +25,7 @@ func test_get_into_a_parked_car() -> void:
 	await press("interact")
 	check(player().vehicle == car, "sitting in the car")
 	check(not player().rig.visible, "driver hidden in a closed car")
+	check(car.row == null and car.mesh.visible, "no longer part of the melted row of parked cars")
 	await wait(0.4)
 	check(UI.hud.doing_label.text.contains("km/h"), "speed in the HUD (%s)" % UI.hud.doing_label.text)
 	await shot("in_car", {"car": car.global_position + Vector3(0, 1, 0)})

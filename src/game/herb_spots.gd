@@ -74,7 +74,7 @@ static func place_burg(world: World, parent: Node3D) -> void:
 
 ## Collects an area's herbs: `finish` builds them under `parent`.
 class Batch:
-	var batcher := InstanceBatcher.new(65.0)
+	var batcher := InstanceBatcher.new(65.0, true)     # picked herbs vanish
 	var parent: Node3D
 	var name := ""
 	var spots: Array[Dictionary] = []

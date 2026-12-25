@@ -27,6 +27,7 @@ var _actor: Actor
 var _area := ""              # where the controlled actor stood last frame
 var _asked := false          # answered at this gate: not again until the player steps away
 var _car_hint := false
+var _wait := 0.0             # seconds until the next look (on foot)
 
 
 func _init(controller: PlayerController) -> void:
@@ -36,7 +37,11 @@ func _init(controller: PlayerController) -> void:
 
 func update() -> void:
 	var a := pc.actor
-	if a == null or world.switching or world.loading():
+	_wait -= pc.get_process_delta_time()
+	if a == null or _wait > 0.0 and a == _actor and a.vehicle == null:
+		return
+	_wait = 0.06
+	if world.switching or world.loading():
 		return
 	if a != _actor:
 		_actor = a        # a switch is no crossing: the new character keeps its dogs
@@ -46,8 +51,7 @@ func update() -> void:
 		for line in leave_behind(here, false, _area):
 			GameState.toast.emit(line, "info")
 	_area = here
-	var others_awake := world.areas.keys().any(func(o: String) -> bool: return o != here and world.area_awake(o))
-	if world.player_area != here or not world.area_awake(here) or (world.split_areas and others_awake):
+	if world.player_area != here or not world.area_awake(here) or (world.split_areas and _others_awake(here)):
 		world.enter_area(here)   # put there (switch, test, dev option): no question
 		return
 	var p := a.ground_pos()
@@ -60,6 +64,13 @@ func update() -> void:
 			if not world.area(id).is_built() and approaching(id, p):
 				world.load_area(id)        # built in time, so walking through is seamless
 				break
+
+
+func _others_awake(here: String) -> bool:
+	for o: String in world.areas:
+		if o != here and world.area_awake(o):
+			return true
+	return false
 
 
 static func gate_pos(id: String) -> Vector2:

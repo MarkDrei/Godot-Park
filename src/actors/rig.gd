@@ -6,77 +6,91 @@ extends Node3D
 var skel: Skeleton3D
 var height := 1.75                      # top of the head, for bubbles
 var idx := {}                           # bone name -> index
-var rest := {}                          # bone index -> rest origin
+var rest := PackedVector3Array()        # by bone: its origin at rest
 var hand_bone := "hand_r"
 var item_id := ""
 var phase := 0.0
-var lod := 0                            # 0 full, 1 reduced, 2 culled
+var lod := 0                            # 2: not shown, no poses
 var time := 0.0
 var anim_time := 0.0                    # seconds since the current animation began
 
 var _anim_name := ""
 var _anim_serial := 0
-var _target := {}                       # bone -> Vector3 euler
-var _current := {}
-var _pos_target := {}                   # bone -> Vector3 offset
-var _pos_current := {}
+var _target := PackedVector3Array()     # by bone: euler angles
+var _current := PackedVector3Array()
+var _pos_target := PackedVector3Array() # by bone: offset
+var _pos_current := PackedVector3Array()
+var _shifted := PackedInt32Array()      # the bones that ever had an offset
 var _scale := {}                        # bone -> Vector3 scale
 var _held: MeshInstance3D
 var _attach: BoneAttachment3D
 var _emotes: Array = []                 # [{node, age}]
 var _speech: Label3D
 var _speech_time := 0.0
-var _accum := 0.0
 
 
 func _init_skeleton(s: Skeleton3D) -> void:
 	skel = s
 	add_child(skel)
-	for i in skel.get_bone_count():
+	var n := skel.get_bone_count()
+	for i in n:
 		idx[skel.get_bone_name(i)] = i
-		rest[i] = skel.get_bone_rest(i).origin
+		rest.append(skel.get_bone_rest(i).origin)
+	for a: PackedVector3Array in [_target, _current, _pos_target, _pos_current]:
+		a.resize(n)
 	(skel.get_node("Body") as MeshInstance3D).visibility_range_end = 140.0
 
 
 ## Target rotation (euler, radians) for a bone this frame.
 func rot(bone: String, euler: Vector3) -> void:
-	_target[bone] = euler
+	var i: int = idx.get(bone, -1)
+	if i >= 0:
+		_target[i] = euler
 
 
 func add_rot(bone: String, euler: Vector3) -> void:
-	_target[bone] = _target.get(bone, Vector3.ZERO) + euler
+	var i: int = idx.get(bone, -1)
+	if i >= 0:
+		_target[i] += euler
 
 
 func offset(bone: String, v: Vector3) -> void:
-	_pos_target[bone] = v
+	var i: int = idx.get(bone, -1)
+	if i >= 0:
+		_pos_target[i] = v
+		if not _shifted.has(i):
+			_shifted.append(i)
 
 
 func set_bone_scale(bone: String, s: Vector3) -> void:
-	if idx.has(bone):
+	if _scale.get(bone, Vector3.ONE) != s and idx.has(bone):
 		_scale[bone] = s
 		skel.set_bone_pose_scale(idx[bone], s)
 
 
 func clear_pose() -> void:
-	_target.clear()
-	_pos_target.clear()
+	_target.fill(Vector3.ZERO)
+	_pos_target.fill(Vector3.ZERO)
 
 
-## Applies the targets with smoothing; `sharpness` ~ 1/seconds.
+## Applies the targets with smoothing; `sharpness` ~ 1/seconds. Bones that stay where they are
+## cost nothing.
 func apply_pose(delta: float, sharpness := 12.0) -> void:
 	var k := clampf(delta * sharpness, 0.0, 1.0)
-	for bone: String in idx:
-		var tgt: Vector3 = _target.get(bone, Vector3.ZERO)
-		var cur: Vector3 = _current.get(bone, Vector3.ZERO)
-		cur = cur.lerp(tgt, k)
-		_current[bone] = cur
-		var i: int = idx[bone]
-		skel.set_bone_pose_rotation(i, Quaternion.from_euler(cur))
-		var pt: Vector3 = _pos_target.get(bone, Vector3.ZERO)
-		var pc: Vector3 = _pos_current.get(bone, Vector3.ZERO)
-		pc = pc.lerp(pt, k)
-		_pos_current[bone] = pc
-		skel.set_bone_pose_position(i, rest[i] + pc)
+	for i in _target.size():
+		var cur := _current[i]
+		var way := _target[i] - cur
+		if way.length_squared() > 4e-7:
+			cur += way * k
+			_current[i] = cur
+			skel.set_bone_pose_rotation(i, Quaternion.from_euler(cur))
+	for i in _shifted:
+		var cur := _pos_current[i]
+		var way := _pos_target[i] - cur
+		if way.length_squared() > 1e-8:
+			cur += way * k
+			_pos_current[i] = cur
+			skel.set_bone_pose_position(i, rest[i] + cur)
 
 
 # --- Items -------------------------------------------------------------------
@@ -161,6 +175,10 @@ func is_speaking() -> bool:
 	return _speech_time > 0.0
 
 
+func has_overlays() -> bool:
+	return _speech_time > 0.0 or not _emotes.is_empty()
+
+
 func update_overlays(delta: float) -> void:
 	for i in range(_emotes.size() - 1, -1, -1):
 		var e: Dictionary = _emotes[i]
@@ -184,7 +202,7 @@ func update_overlays(delta: float) -> void:
 			_speech.visible = false
 
 
-## Called by the actor every frame. `st` describes the desired pose.
+## Moves the body on by `delta` seconds (Actor.show_pose). `st` describes the desired pose.
 func animate(delta: float, st: Dictionary) -> void:
 	time += delta
 	anim_time += delta
@@ -192,16 +210,10 @@ func animate(delta: float, st: Dictionary) -> void:
 		_anim_name = st.get("anim", "idle")
 		_anim_serial = st.get("serial", 0)
 		anim_time = 0.0
-	update_overlays(delta)
+	if has_overlays():
+		update_overlays(delta)
 	if lod >= 2:
 		return
-	if lod == 1:
-		# Reduced update rate for distant characters.
-		_accum += delta
-		if _accum < 0.1:
-			return
-		delta = _accum
-	_accum = 0.0
 	clear_pose()
 	pose(delta, st)
 	apply_pose(delta, st.get("sharpness", 10.0))

@@ -11,7 +11,7 @@
 # --- No scenarios ------------------------------------------------------------------------
 doc/* *.md tests/scenario_map.txt tests/test_* tests/smoke_test.gd tests/unit/* tests/web/* scripts/* deploy/* Dockerfile nginx.conf .gitignore .gitattributes .dockerignore export_presets.cfg icon.svg* : -
 *.uid : -
-tools/* scripts/voices.py tests/voice_lines_dump.gd tests/voice_lines_dump.tscn tests/gallery* tests/game_film.gd : -
+tools/* scripts/voices.py tests/voice_lines_dump.gd tests/voice_lines_dump.tscn tests/gallery* tests/game_film.gd tests/bench.gd : -
 assets/voice/* src/core/voice_lines.gd : voices
 assets/map/* : areas screens burg coast
 
@@ -21,8 +21,8 @@ src/autoload/* src/ui/ui.gd src/ui/ui_theme.gd src/ui/hud.gd src/camera/* : *
 src/game/game.gd src/game/gameplay.gd src/game/player_controller.gd src/game/dev_options.gd : *
 src/world/world.gd src/world/world_builder.gd src/world/areas/area.gd src/world/areas/park_area.gd : *
 src/world/park_decorator.gd src/world/terrain_builder.gd src/world/tree_planter.gd src/world/vegetation.gd : *
-src/world/instance_batcher.gd src/world/map_image.gd src/world/environment_controller.gd src/world/projectile.gd : *
-src/actors/actor.gd src/actors/needs.gd src/actors/rig.gd src/actors/human_rig.gd : *
+src/world/instance_batcher.gd src/world/static_batch.gd src/world/map_image.gd src/world/environment_controller.gd src/world/projectile.gd : *
+src/actors/actor.gd src/actors/crowd.gd src/actors/needs.gd src/actors/rig.gd src/actors/human_rig.gd : *
 src/ai/brain.gd src/ai/activity.gd src/ai/activities.gd src/ai/human_brain.gd : *
 src/core/park_map.gd src/core/navigator.gd src/core/park_layout.gd src/core/cast.gd src/core/items.gd src/core/achievements.gd : *
 src/minigames/minigame.gd src/interact/interactable.gd src/interact/seat.gd src/game/quest_module.gd src/game/conversations.gd : *

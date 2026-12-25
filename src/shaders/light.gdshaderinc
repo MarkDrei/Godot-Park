@@ -2,60 +2,88 @@
 // sky from above, light thrown back by the ground from below, the sun with its shadows and the
 // shadows of the clouds, haze that takes on the colour of the horizon, and the final tone curve.
 //
-// Why not the engine's own lighting: the web renderer (Compatibility) draws a sun with shadows in
-// a second pass and adds it to the first one in sRGB, which burns out bright ground and leaves
-// dark colours black. Here the second pass adds exactly what is missing to the right sum. The
-// engine also expects sRGB in ALBEDO, while the meshes carry linear vertex colours.
+// Why not the engine's own lighting: the web renderer (Compatibility) adds a sun with shadows to
+// the rest of the picture in sRGB, which burns out bright ground and leaves dark colours black. So
+// fragment() works out everything but the shadow, light() puts it together and hands over the
+// finished colour. There is always one main light, the sun or the moon (EnvironmentController): it is
+// the one that calls light(). ALBEDO and EMISSION stay 0: whatever goes through them costs a gamma
+// curve more in every pixel (doc/performance.md).
 //
 // A shader includes this after common.gdshaderinc, uses
-//   render_mode ambient_light_disabled, fog_disabled, specular_schlick_ggx;
-// and ends fragment() with LIGHT_UP(colour, world normal, world position, ambient occlusion,
-// glow, material), all colours linear; material = vec4(wrap, gloss, shine, glow-through).
+//   render_mode ambient_light_disabled, fog_disabled;
+// ends vertex() with AIR(world position) and fragment() with LIGHT_UP(colour, world normal, world
+// position, ambient occlusion, glow, material), all colours linear; material = vec4(wrap, gloss,
+// shine, glow-through). `#define DULL` before the include: no shine at all, `#define THIN`: the
+// light may shine through (material.w).
 #include "res://src/shaders/air.gdshaderinc"
 
-varying vec3 lit_colour;
-varying vec3 lit_base;               // all light but the lamps' and the sun's
-varying vec4 lit_haze;               // colour, amount
-varying vec4 lit_material;
-varying float lit_clouds;
+global uniform vec4 main_dir;        // xyz to the main light: the sun by day, the moon at night
+global uniform vec4 main_light;      // rgb its light
 
-global uniform sampler2D lamp_map : filter_linear, repeat_disable;   // LandMaps: brightness, height of the lamp
+varying mediump vec3 v_air;          // haze (air_between), sunlight between the clouds; worked out per vertex
 
-// The warm light of the lamps and fires near a point at night (all of them, drawn into a map).
-vec3 lamp_light(vec3 p) {
-	if (night_amount < 0.05) {
-		return vec3(0.0);
+varying mediump vec3 lit_base;       // all light but the main light's and the lamps'
+varying mediump vec3 lit_main;       // what the main light adds where it is not shaded
+varying mediump vec3 lit_colour;
+varying mediump vec4 lit_material;
+
+#define AIR(world) \
+	v_air = vec3(air_between((world) - CAMERA_POSITION_WORLD, (world).y), cloud_shadow((world).xz));
+
+// After fragment() has bent a normal (world space): the lamps look at NORMAL, and they burn at night only.
+#define LAMPS_SEE(n_world) \
+	if (night_amount > 0.05) { \
+		NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz); \
 	}
-	vec2 l = textureLod(lamp_map, (p.xz + vec2(390.0, 270.0)) / vec2(1040.0, 540.0), 0.0).rg;
-	float over = p.y + 1.0 - l.g * 32.0;       // above the lamp it gets dark soon
-	return vec3(1.55, 1.02, 0.54) * (l.r * smoothstep(0.1, 0.75, night_amount) * (1.0 - smoothstep(-0.6, 3.5, over)));
+
+// How much of a light from `l` a surface facing `n` throws back at the eye (`v` from it to the eye):
+// x evenly, y as a shine, z shining through it.
+mediump vec3 thrown(mediump vec3 n, mediump vec3 l, vec3 v, mediump vec4 material) {
+	mediump float facing = dot(n, l);
+	mediump vec3 out_ = vec3(max((facing + material.x) / (1.0 + material.x), 0.0), 0.0, 0.0);
+#ifndef DULL
+	if (material.z > 0.002) {
+		out_.y = pow(max(dot(n, normalize(l + normalize(v))), 0.0), material.y) * material.z * smoothstep(-0.05, 0.1, facing);
+	}
+#endif
+#ifdef THIN
+	mediump float against = max(-dot(normalize(v), l), 0.0);
+	out_.z = material.w * (0.25 + 0.75 * against * against * against) * (1.0 - out_.x * 0.6);
+#endif
+	return out_;
 }
 
-#define LIGHT_UP(colour, normal, world, ao, glow, material) \
+#ifdef THIN
+#define THROWN(t) (lit_colour * (t.x + t.z * vec3(1.25, 1.1, 0.45)) + t.y)
+#else
+#define THROWN(t) (lit_colour * t.x + t.y)
+#endif
+
+#define LIGHT_UP(colour, normal, world, ao, glow, material) { \
+	mediump vec3 l_normal = (normal); \
 	lit_colour = (colour); \
-	lit_base = lit_colour * (sky_dome((normal).y) * (ao) + lamp_light(world) * (0.6 + 0.4 * abs((normal).y))) + (glow); \
-	lit_haze = haze_at((world) - CAMERA_POSITION_WORLD, (world).y); \
 	lit_material = (material); \
-	lit_clouds = cloud_shadow((world).xz); \
+	mediump vec3 l_around = sky_dome(l_normal.y) * (ao); \
+	if (night_amount >= 0.05) { \
+		l_around += lamp_light(world) * (0.6 + 0.4 * abs(l_normal.y)); \
+	} \
+	lit_base = lit_colour * l_around + (glow); \
+	mediump vec3 l_thrown = thrown(l_normal, main_dir.xyz, CAMERA_POSITION_WORLD - (world), lit_material); \
+	lit_main = main_light.rgb * v_air.z * THROWN(l_thrown); \
 	ALBEDO = vec3(0.0); \
-	METALLIC = 1.0; \
-	ROUGHNESS = 1.0; \
-	EMISSION = to_srgb(finish(lit_base, lit_haze));
+	}
+
+// The finished colour of a surface that throws back `c`.
+mediump vec3 through_the_air(mediump vec3 c) {
+	return tone(mix(c, haze.rgb + haze_sun.rgb * v_air.y, 1.0 - exp(-v_air.x)));
+}
 
 void light() {
-	float facing = dot(NORMAL, LIGHT);
-	float wrap = lit_material.x;
-	float diffuse = max((facing + wrap) / (1.0 + wrap), 0.0);
-	vec3 power = LIGHT_COLOR / PI * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? lit_clouds : 1.0);
-	float shine = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), lit_material.y) * lit_material.z * smoothstep(-0.05, 0.1, facing);
-	// Thin leaves glow when the light comes through them towards the eye.
-	float through = lit_material.w * (0.25 + 0.75 * pow(max(-dot(VIEW, LIGHT), 0.0), 3.0)) * (1.0 - diffuse * 0.6);
-	vec3 add = power * (lit_colour * (diffuse + through * vec3(1.25, 1.1, 0.45)) + shine);
-	if (LIGHT_IS_DIRECTIONAL && sun_dir.w > 0.5 && SPECULAR_AMOUNT > 0.75) {
-		// The sun's own pass is added in sRGB: hand over the difference to the right sum.
-		SPECULAR_LIGHT = to_linear(to_srgb(finish(lit_base + add, lit_haze)) - to_srgb(finish(lit_base, lit_haze)));
+	if (LIGHT_IS_DIRECTIONAL) {
+		SPECULAR_LIGHT = through_the_air(lit_base + lit_main * ATTENUATION);
 	} else {
-		DIFFUSE_LIGHT += add;   // only a running sum: METALLIC 1 keeps it out of the picture
-		SPECULAR_LIGHT = finish(lit_base + DIFFUSE_LIGHT, lit_haze) - finish(lit_base, lit_haze);
+		mediump vec3 t = thrown(NORMAL, LIGHT, VIEW, lit_material);
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * THROWN(t);   // a running sum: ALBEDO 0 keeps it out of the picture
+		SPECULAR_LIGHT = through_the_air(lit_base + lit_main + DIFFUSE_LIGHT);
 	}
 }

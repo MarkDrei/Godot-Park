@@ -124,12 +124,51 @@ static func turn_path(lane: Dictionary, next: Dictionary) -> PackedVector2Array:
 ## sees the town then, and the traffic was half the cost of a frame (doc/testing-notes.md).
 func _rest(on: bool) -> void:
 	resting = on
+
+
+## The cars take turns (like the people, Crowd): seconds between two steps of one that is close,
+## further away, not on the screen. In between they glide on.
+const PACE := [0.08, 0.12, 0.24]
+var _light_time := 0.0
+var _frame := 0
+
+
+func _physics_process(delta: float) -> void:
+	if resting or delta <= 0.0:
+		return
+	_frame += 1
 	for a: Agent in agents:
-		if a.car and is_instance_valid(a.car):
-			a.car.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+		a.since += delta
+		if a.due > _frame or not is_instance_valid(a.car) or a.car.ai != a or a.car.driver != null:
+			continue
+		var c := a.car
+		if not c.can_process():
+			continue
+		var seen := world.crowd.sees(c.position, 170.0)
+		var pace: float = PACE[2] if not seen else (PACE[0] if c.position.distance_squared_to(world.focus) < 2000.0 else PACE[1])
+		var frames := maxi(1, int(pace / delta))
+		a.due = _frame + frames
+		a.drive(a.since, frames * delta if seen else 0.0)
+		a.since = 0.0
+		if c.gliding and not _gliding.has(c):
+			_gliding.append(c)
+
+
+var _gliding: Array[Car] = []         # on the way between two steps
+var _lights_wait := 0
 
 
 func _process(delta: float) -> void:
+	for i in range(_gliding.size() - 1, -1, -1):
+		if not is_instance_valid(_gliding[i]) or not _gliding[i].glide_on(delta):
+			_gliding.remove_at(i)
+	_light_time += delta
+	_lights_wait -= 1
+	if _lights_wait > 0:
+		return
+	_lights_wait = 6
+	delta = _light_time
+	_light_time = 0.0
 	var away := world.focus.x < ParkLayout.CITY_EDGE - REST_MARGIN
 	if away != resting:
 		_rest(away)
@@ -171,9 +210,15 @@ func crossing_at(p: Vector2) -> Dictionary:
 	return {}
 
 
-## Light heads: one per arm, facing the cars that come in on it. The lit lamp moves.
+const LAMPS := {"red": [3.35, Color("ff3020")], "yellow": [3.05, Color("ffc020")], "green": [2.75, Color("30e060")]}
+var _lamps: MultiMesh                    # the lit lamps of all heads
+
+
+## Light heads: one per arm, facing the cars that come in on it. The lit lamp moves. (The heads
+## melt into the town, all lamps are one draw call.)
 func build_lights(parent: Node3D) -> void:
-	var mats := {"red": _lamp_mat(Color("ff3020")), "yellow": _lamp_mat(Color("ffc020")), "green": _lamp_mat(Color("30e060"))}
+	var town := StaticBatch.of(world.area("city").root)
+	var poses: Array[Transform3D] = []
 	for i in crossings.size():
 		var c: Dictionary = crossings[i]
 		if not c["lights"]:
@@ -186,31 +231,36 @@ func build_lights(parent: Node3D) -> void:
 			var across: float = c["hz"] if arm.x != 0.0 else c["hx"]
 			var post := p + arm * (along + 1.2) + Car.right_of(incoming) * (across + 0.9)
 			var yaw := atan2(-incoming.x, -incoming.y)    # the head faces the incoming cars
-			var head := MeshInstance3D.new()
-			head.mesh = CityModels.traffic_light()
-			head.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(post.x, ParkMap.CURB_Y, post.y))
-			parent.add_child(head)
+			var head := Transform3D(Basis(Vector3.UP, yaw), Vector3(post.x, ParkMap.CURB_Y, post.y))
+			town.add(CityModels.traffic_light(), head)
 			world.map.add_obstacle_circle(post, 0.15, ParkMap.BLOCK_WALKERS)
-			var lamp := MeshInstance3D.new()
-			lamp.mesh = CityModels.lamp_disc()
-			head.add_child(lamp)
-			c["heads"].append({"axis": "x" if arm.x != 0.0 else "z", "lamp": lamp, "mats": mats})
-		_show_lights(c)
-
-
-static func _lamp_mat(col: Color) -> StandardMaterial3D:
+			c["heads"].append({"axis": "x" if arm.x != 0.0 else "z", "lamp": poses.size(), "at": head})
+			poses.append(head)
+	_lamps = MultiMesh.new()
+	_lamps.transform_format = MultiMesh.TRANSFORM_3D
+	_lamps.use_colors = true
+	_lamps.mesh = CityModels.lamp_disc()
+	_lamps.instance_count = poses.size()
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "TrafficLamps"
+	mmi.multimesh = _lamps
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = col
-	return m
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	mmi.material_override = m
+	parent.add_child(mmi)
+	for c: Dictionary in crossings:
+		if c["lights"]:
+			_show_lights(c)
 
 
 func _show_lights(c: Dictionary) -> void:
 	for h: Dictionary in c["heads"]:
-		var state := light(c, h["axis"])
-		var lamp: MeshInstance3D = h["lamp"]
-		lamp.material_override = h["mats"][state]
-		lamp.position = Vector3(0, {"red": 3.35, "yellow": 3.05, "green": 2.75}[state], 0.16)
+		var lamp: Array = LAMPS[light(c, h["axis"])]
+		_lamps.set_instance_transform(h["lamp"], (h["at"] as Transform3D) * Transform3D(Basis(), Vector3(0, lamp[0], 0.16)))
+		_lamps.set_instance_color(h["lamp"], lamp[1])
 
 
 # --- AI cars ---------------------------------------------------------------------------
@@ -316,6 +366,9 @@ class Agent extends RefCounted:
 	var state := "lane"                # lane (towards the stop line), cross (in the crossing)
 	var stuck := 0.0
 	var honk_wait := 0.0
+	var due := randi() % 12            # physics frame of the next step (Traffic)
+	var since := 0.0                   # seconds since the last one
+	var _near: Array[Car] = []         # cars close by in this step
 
 	func _init(t: Traffic, c: Car, l: Dictionary) -> void:
 		traffic = t
@@ -335,9 +388,13 @@ class Agent extends RefCounted:
 	func crossing() -> Dictionary:
 		return traffic.crossings[lane["to"]]
 
-	func drive(c: Car, delta: float) -> void:
-		var p := c.pos2()
+	## `delta` seconds of driving; the car glides for `ahead` seconds to where that takes it.
+	func drive(delta: float, ahead: float) -> void:
+		var c := car
+		var p := c.here()
 		var f := c.forward2()
+		_near = traffic.world.city.cars_near(p, 30.0)
+		_near.erase(c)
 		# Progress: drop passed points.
 		while path.size() > 1 and (path[0] - p).dot(f) < 1.0 and p.distance_to(path[0]) < 6.0:
 			path.remove_at(0)
@@ -369,14 +426,15 @@ class Agent extends RefCounted:
 			v = TURN_SPEED
 		var brake: float = c.spec["brake"] * 0.55
 		if state == "lane" and not _may_enter(cr):
-			v = minf(v, sqrt(2.0 * brake * maxf(0.0, to_stop - 0.8)))
-		var gap := _gap_to_cars(c)
+			v = minf(v, sqrt(2.0 * brake * maxf(0.0, to_stop - 0.8 - c.speed * delta * 0.5)))
+		var gap := _gap_to_cars(p, f)
 		if gap < INF:
-			v = minf(v, sqrt(2.0 * brake * maxf(0.0, gap - 2.2)))
+			v = minf(v, sqrt(2.0 * brake * maxf(0.0, gap - 2.2 - c.speed * delta * 0.5)))
 		var throttle := clampf((v - c.speed) * 0.8, -1.0, 1.0)
 		if v < 0.2 and c.speed < 0.5:
 			throttle = -0.05 if c.speed > 0.05 else 0.0
 		c.set_input(throttle, steer)
+		c.cruise(delta, ahead, _near)
 		# Waiting: honk now and then at a car in the way; count towards a respawn.
 		if c.speed < 0.3 and (gap < 6.0 or c.auto_braked):
 			stuck += delta
@@ -405,7 +463,7 @@ class Agent extends RefCounted:
 	func _may_enter(cr: Dictionary) -> bool:
 		if cr["holder"] == self:
 			return true
-		var to_stop := (lane["b"] as Vector2 - car.pos2()).dot(lane["dir"])
+		var to_stop := (lane["b"] as Vector2 - car.here()).dot(lane["dir"])
 		if to_stop > 14.0:
 			return true      # far away: no decision yet
 		var l := Traffic.light(cr, lane["axis"])
@@ -414,7 +472,7 @@ class Agent extends RefCounted:
 		if cr["holder"] != null and is_instance_valid((cr["holder"] as Agent).car):
 			return false
 		# Only the first car in the queue reserves (a car behind it would block the crossing).
-		if _gap_to_cars(car) < to_stop:
+		if _gap_to_cars(car.here(), car.forward2()) < to_stop:
 			return false
 		# Nobody else (the player too) standing in the crossing, room on the next lane.
 		var q: Vector2 = cr["pos"]
@@ -432,29 +490,42 @@ class Agent extends RefCounted:
 
 	## Distance along the way to the nearest car on it (bumper to bumper), or INF. The way
 	## bends through crossings, so cars in the other lane of a turn don't count.
-	func _gap_to_cars(c: Car) -> float:
-		var p := c.pos2()
-		var half := c.length() * 0.5
-		# The way ahead in 1 m steps, and only the cars near it (no parked cars beside the road).
-		var pts := _samples(p, half, 24.0)
+	func _gap_to_cars(p: Vector2, f: Vector2) -> float:
+		var half := car.length() * 0.5
+		# Only cars near the way ahead (no parked cars beside the road), mostly none.
+		var near: Array[Car] = []
+		for other in _near:
+			var d := other.here() - p
+			if d.dot(f) > -half and d.length_squared() < 729.0:
+				near.append(other)
+		if near.is_empty():
+			return INF
+		var pts := _samples(p, half, 24.0)       # … in 1 m steps
 		var box := Rect2(pts[0], Vector2.ZERO)
 		for q in pts:
 			box = box.expand(q)
 		box = box.grow(5.5)
-		var near: Array[Car] = []
-		for other: Car in traffic.world.city.cars_near(p, 30.0):
-			if other != c and box.has_point(other.pos2()):
-				near.append(other)
+		near = near.filter(func(o: Car) -> bool: return box.has_point(o.here()))
 		if near.is_empty():
 			return INF
-		var margin := c.width() * 0.5 - 0.2
-		var d := half
-		for q in pts:
-			for other in near:
-				if other.contains(q, margin):
-					return maxf(0.0, d - half - _depth_into(other, q))
-			d += 1.0
-		return INF
+		var margin := car.width() * 0.5 - 0.2
+		var best := INF
+		for other in near:
+			var at := other.here()
+			var of := other.forward2()
+			var or_ := Car.right_of(of)
+			var hl := other.length() * 0.5 + margin
+			var hw := other.width() * 0.5 + margin
+			var d := half
+			for q in pts:
+				if d >= best:
+					break
+				var way := q - at
+				if absf(way.dot(of)) <= hl and absf(way.dot(or_)) <= hw:
+					best = d
+					break
+				d += 1.0
+		return maxf(0.0, best - half - 0.25) if best < INF else INF
 
 	## Points on the way every metre from `from` to `to` metres ahead (one walk along it;
 	## past its end like _ahead).
@@ -474,7 +545,3 @@ class Agent extends RefCounted:
 			out.append(path[path.size() - 1] if not path.is_empty() else p + car.forward2() * d)
 			d += 1.0
 		return out
-
-	## How far q lies inside the other car's footprint along our way (≈ its half length).
-	func _depth_into(other: Car, q: Vector2) -> float:
-		return 0.0 if other.contains(q, -0.5) else 0.5

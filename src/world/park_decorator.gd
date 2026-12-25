@@ -42,8 +42,13 @@ func build() -> void:
 	_city_fence()
 	_fair_fence()
 	batch.build(world.static_root, "Props")
-	east_batch.build(world.static_root, "EastBackdrop")
-	world.static_root.get_node("EastBackdrop").add_child(_east_city)
+	# With a pot of its own: it goes when the town comes (CityArea), the park's scenery stays.
+	var east := Node3D.new()
+	east.name = "EastBackdrop"
+	world.static_root.add_child(east)
+	east_batch.build(east, "Props")
+	east.add_child(_east_city)
+	StaticBatch.finish(east)
 
 
 # --- Helpers -------------------------------------------------------------------
@@ -118,12 +123,7 @@ func _pier_and_stones() -> void:
 	var from: Vector2 = pier["from"]
 	var to: Vector2 = pier["to"]
 	var deck: float = ParkLayout.WATER_Y + pier["height"] + 0.43
-	var mi := MeshInstance3D.new()
-	mi.mesh = PropModels.pier(from.distance_to(to), pier["width"], deck)
-	mi.position = Vector3(from.x, 0, from.y)
-	mi.rotation.y = yaw_to(from, to)
-	mi.name = "Pier"
-	world.static_root.add_child(mi)
+	set_down(PropModels.pier(from.distance_to(to), pier["width"], deck), Transform3D(Basis(Vector3.UP, yaw_to(from, to)), Vector3(from.x, 0, from.y)))
 	# Rowboats moored beside the pier, a life buoy at the end.
 	for i in 2:
 		var bp := to + Vector2(-2.2 if i == 0 else 2.2, 2.0 + i * 1.5)
@@ -138,11 +138,7 @@ func _pier_and_stones() -> void:
 	buoy.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
 	buoy.torus(Vector3.ZERO, 0.3, 0.09, 12, 5, Color("e8442e"))
 	buoy.pop()
-	var bm := MeshInstance3D.new()
-	bm.mesh = buoy.commit()
-	bm.position = Vector3(to.x + 0.75, deck + 0.05, to.y + 1.0)
-	bm.rotation = Vector3(PI / 2, 0, 0)
-	world.static_root.add_child(bm)
+	set_down(buoy.commit(), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(to.x + 0.75, deck + 0.05, to.y + 1.0)))
 	for s: Vector2 in ParkLayout.STEPPING_STONES:
 		batch.add(PropModels.stepping_stone(), Transform3D(Basis(Vector3.UP, s.x), Vector3(s.x, ParkLayout.WATER_Y - 0.05, s.y)))
 	world.landmarks.append({"id": "pier", "name": "Bootssteg", "pos": Vector3(to.x, deck + 1.0, to.y)})
@@ -154,7 +150,7 @@ func _pavilion() -> void:
 	var c := ParkLayout.place("pavilion")
 	var yaw := 0.55
 	var ground := gy(c)
-	add(PropModels.pavilion(), c, yaw, 0.0, true, "Pavilion")
+	add(PropModels.pavilion(), c, yaw, 0.0, true)
 	map.platforms.append({"center": c, "radius": 5.0, "height": ground + 0.66})
 	# Columns and railing block the sides, the front stays open.
 	for cz in range(-7, 8):
@@ -182,7 +178,7 @@ func _pavilion() -> void:
 func _fountain() -> void:
 	var c := ParkLayout.place("fountain")
 	var ground := gy(c)
-	add(PropModels.fountain(), c, 0.0, 0.0, true, "Fountain")
+	add(PropModels.fountain(), c, 0.0, 0.0, true)
 	map.add_obstacle_circle(c, 3.9)
 	world.fountain_pos = Vector3(c.x, ground, c.y)
 	world.landmarks.append({"id": "fountain", "name": "Brunnen", "pos": Vector3(c.x, ground + 2.0, c.y)})
@@ -229,7 +225,7 @@ func _fountain() -> void:
 func _statue() -> void:
 	var c := ParkLayout.place("statue")
 	var yaw := yaw_to(c, Vector2(14, 17))
-	add(PropModels.duck_statue(), c, yaw, 0.0, true, "DuckStatue")
+	add(PropModels.duck_statue(), c, yaw, 0.0, true)
 	map.add_obstacle_rect(c, Vector2(1.9, 1.9), -yaw)
 	world.statue_pos = Vector3(c.x, gy(c), c.y)
 	var plate := c + fwd(yaw) * 0.83
@@ -253,12 +249,12 @@ func _food_court() -> void:
 			"kiosk":
 				mesh = PropModels.kiosk()
 				size = Vector2(5.6, 3.2)
-		add(mesh, p, yaw, 0.0, true, id)
+		add(mesh, p, yaw, 0.0, true)
 		map.add_obstacle_rect(p, size, -yaw)
 		if id in ["donut_stand", "kiosk"]:
 			map.add_roof(p, Vector2(4.6, 3.8) if id == "kiosk" else Vector2(3.2, 2.4), -yaw, gy(p) + (3.5 if id == "kiosk" else 2.8))
 		if id == "donut_stand":
-			var donut := add(PropModels.giant_donut(), p, yaw, 3.7, true, "GiantDonut")
+			var donut := add_own(PropModels.giant_donut(), p, yaw, 3.7, true, "GiantDonut")
 			donut.add_to_group("spinning")
 		var counter := p + fwd(yaw) * (size.y * 0.5 + 0.9)
 		# Carts: the vendor stands behind the cart; donut stand and kiosk: inside, behind
@@ -269,7 +265,7 @@ func _food_court() -> void:
 	for id: String in ["vending_west", "vending_east"]:
 		var p := ParkLayout.place(id)
 		var yaw := yaw_to(p, ParkLayout.PLACES[id]["face"])
-		add(PropModels.snack_machine(), p, yaw, 0.0, true, id)
+		add(PropModels.snack_machine(), p, yaw, 0.0, true)
 		map.add_obstacle_rect(p, Vector2(1.1, 0.9), -yaw)
 		var front := p + fwd(yaw) * 1.3
 		world.shop_spots[id] = {"pos": Vector3(front.x, gy(front), front.y), "yaw": yaw + PI,
@@ -277,7 +273,7 @@ func _food_court() -> void:
 	var kiosk := ParkLayout.place("kiosk")
 	var ky := yaw_to(kiosk, center)
 	var machine := kiosk + right(ky) * 3.1 + fwd(ky) * 0.6
-	add(PropModels.bottle_machine(), machine, ky, 0.0, true, "BottleMachine")
+	add(PropModels.bottle_machine(), machine, ky, 0.0, true)
 	map.add_obstacle_rect(machine, Vector2(1.0, 0.8), -ky)
 	world.bottle_machine = Vector3(machine.x, gy(machine), machine.y) + Vector3(fwd(ky).x, 0, fwd(ky).y) * 0.9
 	world.landmarks.append({"id": "donut", "name": "Riesendonut", "pos": Vector3(-2, gy(Vector2(-2, 41)) + 3.6, 41)})
@@ -303,7 +299,7 @@ func _playground() -> void:
 func _boule() -> void:
 	var area: Dictionary = ParkLayout.AREAS["boule"]
 	var c: Vector2 = area["pos"]
-	add(PropModels.boule_border(), c, 0.0, 0.0, false, "BouleCourt")
+	add(PropModels.boule_border(), c, 0.0, 0.0, false)
 	for bx: float in [-95.0, -89.0]:
 		new_bench(Vector2(bx, -11.3), PI)
 	var post := Vector2(c.x - 6.0, c.y - 3.9)
@@ -337,7 +333,7 @@ func _chess() -> void:
 		world.register_bench(b, false)
 		world.chess_tables.append(b)
 	var board := c + Vector2(0, 2.0)
-	add(PropModels.giant_board(), board, 0.0, 0.07, false, "GiantBoard")
+	add(PropModels.giant_board(), board, 0.0, 0.07, false)
 	world.giant_board = Vector3(board.x, gy(board) + 0.13, board.y)
 	var pieces := [["king", true, Vector2(-6.2, 3.8)], ["queen", false, Vector2(6.2, 3.8)], ["rook", true, Vector2(-6.2, -0.5)],
 		["knight", false, Vector2(6.2, -0.5)], ["pawn", true, Vector2(-5.0, 4.4)], ["pawn", false, Vector2(5.0, 4.4)]]
@@ -351,7 +347,7 @@ func _chess() -> void:
 func _shell_game() -> void:
 	var c := ParkLayout.place("shell_game")
 	var yaw := yaw_to(c, Vector2(0, 80))
-	add(PropModels.folding_table(), c, yaw, 0.07, true, "ShellTable")
+	add(PropModels.folding_table(), c, yaw, 0.07, true)
 	map.add_obstacle_rect(c, Vector2(1.0, 0.6), -yaw, ParkMap.BLOCK_PEOPLE)
 	world.shell_table = {"pos": Vector3(c.x, gy(c) + 0.07 + 0.82, c.y), "yaw": yaw}
 
@@ -470,18 +466,11 @@ func _fence_and_gates() -> void:
 	ck.box(Vector3(0, 0.6, 0), Vector3(1.0, 1.6, 9.0), PropModels.STONE, PropModels.STONE_LIGHT)
 	for z in range(-3, 4):
 		ck.beam(Vector3(-0.55, -0.6, z * 0.6), Vector3(-0.55, 0.0, z * 0.6), Vector2(0.06, 0.06), PropModels.IRON)
-	var cm := MeshInstance3D.new()
-	cm.mesh = ck.commit()
-	cm.position = Vector3(culvert.x + 0.5, ParkLayout.WATER_Y, culvert.y - 1.0)
-	world.static_root.add_child(cm)
+	set_down(ck.commit(), Transform3D(Basis(), Vector3(culvert.x + 0.5, ParkLayout.WATER_Y, culvert.y - 1.0)))
 	for id: String in gates:
 		var gp: Vector2 = gates[id]
 		var yaw := 0.0 if id in ["gate_n", "gate_s"] else PI / 2
-		var mi := MeshInstance3D.new()
-		mi.mesh = PropModels.gate(5.0)
-		mi.position = Vector3(gp.x, 0.0, gp.y)
-		mi.rotation.y = yaw
-		world.static_root.add_child(mi)
+		set_down(PropModels.gate(5.0), Transform3D(Basis(Vector3.UP, yaw), Vector3(gp.x, 0.0, gp.y)))
 		var inward := (Vector2.ZERO - gp).normalized()
 		for s: float in [-1.0, 1.0]:
 			var n := Vector3(sin(yaw), 0, cos(yaw)) * 0.05 * s
@@ -729,11 +718,7 @@ func _signposts() -> void:
 			var d := (tp - j).normalized()
 			var arrow_yaw := atan2(-d.y, d.x)
 			var y := ground + 2.3 - shown * 0.33
-			var arrow := MeshInstance3D.new()
-			arrow.mesh = PropModels.sign_arrow()
-			arrow.position = Vector3(p.x, y, p.y)
-			arrow.rotation = Vector3(0, arrow_yaw, 0)
-			world.static_root.add_child(arrow)
+			set_down(PropModels.sign_arrow(), Transform3D(Basis(Vector3.UP, arrow_yaw), Vector3(p.x, y, p.y)))
 			# Text on both faces.
 			var label_pos := Vector3(p.x, y, p.y) + Vector3(d.x, 0, d.y) * 0.62
 			for s: float in [1.0, -1.0]:

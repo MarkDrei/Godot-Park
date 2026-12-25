@@ -225,11 +225,12 @@ func test_whole_map_and_sleeping_areas() -> void:
 	UI.close_screens()
 
 
-## The baked map image (scripts/bake_map.sh) shows the Oststadt and the Westpark as they are drawn
-## once loaded.
+## The baked map image (scripts/bake_map.sh), which the map screen shows, is what the world would be
+## drawn as now.
 func test_baked_map_is_up_to_date() -> void:
 	await city()
 	await fair()
 	await burg()
-	var stale := MapImage.stale_parts()
+	await coast()
+	var stale := MapImage.stale_parts(world)
 	check(stale.is_empty(), "baked map up to date, run scripts/bake_map.sh (differs: %s)" % ", ".join(stale))
